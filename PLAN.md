@@ -1,0 +1,34 @@
+# Plan for the standalone (no emulation)
+
+## What "standalone" means here
+Plain C++ that builds to a normal 32-bit Windows program. Nothing interprets or translates ARM code, nothing emulates the 3DS kernel, services, GPU command lists or DSP.
+The game's own logic is decompiled; everything the original got from the system or the SDK is replaced by PC code with the same behaviour.
+
+## Layers (bottom to top)
+1. `src/platform`  window, OpenGL context, input, clock, files, audio output. (done: window/input/clock/files)
+2. `src/ctr`       the 3DS SDK API the game calls, re-implemented on PC: memory heaps (malloc), critical sections / threads / events (Win32), file access, math, the
+                   texture / model / shader formats the SDK loads. Most of the executed code is this layer (see below). It is NOT decompiled line by line; each function is replaced by a
+                   PC implementation of its documented behaviour (memcpy is memcpy, a critical section is a critical section). Resource packs (done: `ctr/pack.cpp`).
+3. `src/game1/engine` engine objects: scene manager, UI/menu system, sprite and model drawing (decompiled, structures with original offsets).
+4. `src/game1/<scene>` scenes: title, island, dungeon, battle... (decompiled).
+Rendering: the engine's draw calls (draw model/sprite with material) go to a PC renderer that issues OpenGL directly with GLSL written for the game's shader programs. No PICA command lists.
+
+## Method per function (all of it verified, nothing guessed)
+1. `python tools/fn.py 1 <addr>` (disassemble with literal-pool values), read callers/callees.
+2. Write it in `src/game1/*.cpp` with `GFUNC(0x<addr>, ret, Name, (args))`; callees not written yet are stubs in `stubs.inc`.
+3. Prove it inside the recompilation (local harness): `DENPA_SHADOW=1` runs every call of the C++ function and of the original from the same memory state and compares the
+   return value, saved registers and every byte written. Zero mismatches over a real run = done.
+4. Standalone build calls the same C++; a stub that is still needed stops the program with its address (so the next function to write is always the first one it prints).
+
+## Where the executed code is (game 1, boot to title and intro)
+2,644 functions are executed. Rough split by address: 0x10xxxx-0x1fxxxx game + engine (about 1,400), 0x20xxxx-0x2dxxxx SDK, libc, math, compression (about 1,200).
+Worklists (addresses only): `worklists/first_use_order.txt` (order of first execution: boot sequence), `title_hot_functions.txt` (call counts while the title is shown),
+`small_leaf_functions.txt` (687 small functions without calls).
+
+## Milestones
+- [x] 32-bit build, platform layer, pack loader (all 1,476 resources verified), shadow verification, GFUNC dual build.
+- [ ] SDK layer: heap, critical section, events/threads, file API on top of the pack loader, math (replace by PC code; verify behaviour with the shadow harness where the original is called).
+- [ ] Engine core: application object, scene manager, frame loop (0x100584 loop, 0x10318c frame update), input.
+- [ ] Renderer: 2D sprite/UI draw interface + GLSL for the title's shaders; texture decode (the game's texture formats) straight to GL.
+- [ ] Title scene (vtable 0x2deab8; methods 0x175c18 update, 0x1760f4 tick, 0x176174 enter done; 0x175d74 menu logic, ctor 0x1761b8, dtor 0x1765cc to do).
+- [ ] Title screen visible in the standalone window.
