@@ -1,6 +1,6 @@
 // Game 1 engine structures, reconstructed from the machine code. Offsets are the original ones (checked with static_assert).
 #pragma once
-#include "../ctr/types.h"
+#include "../ctr/guest.h"
 #include <cstddef>
 #ifndef DENPA_ORACLE
 static_assert(sizeof(void*) == 4, "the standalone build is 32-bit");
@@ -18,4 +18,4 @@ static_assert(offsetof(App, nominal_frame_time) == 0x114, "App layout");
 static_assert(offsetof(App, has_rate_override) == 0x118, "App layout");
 static_assert(offsetof(App, target_fps) == 0x11a, "App layout");
 static_assert(offsetof(App, active) == 0x11d, "App layout");
-bool FrameRateIs60(const App* app);
+bool FrameRateIs60(App* app);

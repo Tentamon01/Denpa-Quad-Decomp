@@ -22,4 +22,32 @@ template <class T> struct Ptr { u32 v; T* get() const { return G<T>(v); } T* ope
 #else
   #define GUEST_GLOBAL(T, name, addr) inline T& name() { static T v{}; return v; }
 #endif
-void guest_unimplemented(u32 addr);                         // standalone: a function that is not decompiled yet was reached
+void guest_unimplemented(u32 addr);
+
+// A decompiled function with its original address:  GFUNC(0x1760f4, bool, TitleScene_Tick, (TitleScene* t)) { ... }
+// Standalone: an ordinary function. Oracle build: the same function plus an automatic override registration that reads the arguments from the guest registers
+// (ints/enums/pointers from r0-r3 in order, floats from s0...) and puts the result in r0 (or s0 for float).
+#ifdef DENPA_ORACLE
+  #include <tuple>
+  #include <type_traits>
+  template <class T> inline T ov_arg(CPU& c, int& ri, int& fi) {
+      if constexpr (std::is_floating_point_v<T>) return (T)c.s.f[fi++];
+      else if constexpr (std::is_pointer_v<T>) return G<std::remove_pointer_t<T>>(c.r[ri++]);
+      else return (T)c.r[ri++];
+  }
+  template <class R, class... A> inline void ov_invoke(CPU& c, R (*f)(A...)) {
+      int ri = 0, fi = 0; static_assert(sizeof...(A) <= 4, "stack arguments are not supported by the override shim");
+      std::tuple<A...> args{ov_arg<A>(c, ri, fi)...};
+      if constexpr (std::is_void_v<R>) std::apply(f, args);
+      else if constexpr (std::is_floating_point_v<R>) c.s.f[0] = (float)std::apply(f, args);
+      else if constexpr (std::is_pointer_v<R>) c.r[0] = addr_of(std::apply(f, args));
+      else c.r[0] = (u32)std::apply(f, args);
+      c.pc = c.r[14];
+  }
+  #define GFUNC(addr, ret, name, args) ret name args; \
+      static void name##_shim(CPU& c) { ov_invoke(c, &name); } \
+      static struct name##_reg { name##_reg() { override_register(addr, name##_shim, #name); } } name##_reg_instance; \
+      ret name args
+#else
+  #define GFUNC(addr, ret, name, args) ret name args
+#endif                         // standalone: a function that is not decompiled yet was reached
