@@ -3,6 +3,7 @@
 #include "ctr/csar.h"
 #include "ctr/cstm.h"
 #include "ctr/mixer.h"
+#include "ctr/cbnk.h"
 #include "platform/platform.h"
 #include <cstdio>
 #include <windows.h>
@@ -53,4 +54,17 @@ int play_stream(const char* root, const char* name, double seconds, const char* 
     }
     if (!platform::audio_start(48000, fill_cb, m)) { printf("no sound device\n"); return 1; }
     printf("playing %s for %.0f s\n", name, seconds); Sleep((DWORD)(seconds * 1000)); platform::audio_stop(); return 0;
+}
+
+// `--dump-banks <data dir>`: parses every bank and prints how many instruments, regions and waves each has, plus the range of the region fields
+int dump_banks(const char* root) {
+    platform::set_data_root(root); Csar c; if (!csar_open(c)) return 1; unsigned banks = 0, bad = 0;
+    for (u32 i = 0; i < c.files.size(); ++i) {
+        u32 size; const u8* f = csar_file(c, i, &size); if (!f || memcmp(f, "CBNK", 4)) continue;
+        Bank b; if (!bank_parse(f, size, b)) { ++bad; printf("BAD bank file %u\n", i); continue; }
+        unsigned inst = 0, badwave = 0; int rk0 = 999, rk1 = -1; for (auto& m : b.map) if (!m.empty()) ++inst;
+        for (auto& r : b.regions) { if (r.wave_id >= b.waves.size()) ++badwave; if (r.root_key < rk0) rk0 = r.root_key; if (r.root_key > rk1) rk1 = r.root_key; }
+        printf("bank file %u: %zu waves, %u instruments, %zu regions, %u regions with a bad wave number, root keys %d..%d\n", i, b.waves.size(), inst, b.regions.size(), badwave, rk0, rk1); ++banks;
+    }
+    printf("%u banks, %u bad\n", banks, bad); return bad ? 1 : 0;
 }
