@@ -81,3 +81,6 @@ u32 Tween_Step(u32 t, float dt);
 float Tween_Ease(u32 mode, float u);
 u32 Tween3_Update(u32 t, float dt);
 u32 Tween3_Step(u32 t, float dt);
+void Pool_StopLink(u32 pool, u32 h1, u32 h2, u32 flag);
+u32 Channel_Set(u32 obj, u32 ch, u32 flag, u32 idx, float v);
+u32 Channel_Set2(u32 obj, u32 ch, u32 flag, u32 idx, float v);

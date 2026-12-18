@@ -63,6 +63,7 @@ Worklists (addresses only): `worklists/first_use_order.txt` (order of first exec
 | Slot_Destroy, Ptr_Destroy | 0x1ddab8 / 0x1e6e04 | no probe set up yet: unverified | 0 calls |
 | tween.cpp: Tween_Update (+ wrapper Tween_Step) | 0x1ff5b8 / 0x209d4c | alone, with a tween block built by `DENPA_PROBE` pokes: all 10 easing curves (both halves of the two in-out curves), the loop case and the finished case; memory, registers, calls. The 792 calls of the plain title run only hit the early exits and proved nothing about the math | 1605 calls, 0 mismatches, float results identical bit for bit |
 | Tween3_Update (+ wrapper Tween3_Step) | 0x1d274c / 0x1cdd50 | alone, probe-built tween: all 10 curves (two steps each), loop and finished cases | 22 calls, 0 mismatches, bit-exact (wrapper not reached) |
+| page.cpp: Channel_Set2 (+ Channel_Set inside it), Pool_StopLink | 0x1b4764 0x1b47c0 0x1dc764 | Channel_Set2 in the title run (through SceneBase_Request, whose call-trace differences are the nested-decompiled artifact); Pool_StopLink alone with a probe-built 16-slot pool (valid / invalid / equal handles) | 5 / 4 calls, 0 memory or register mismatches |
 | Inventory_Add (re-run with the probe) | 0x1e62f8 | probe: memory, registers, calls | 2 calls, 0 mismatches |
 | Bgm_Update | 0x1ecff8 | alone: memory, registers, calls | 3 calls (one path: follow-scene); the fade-out and scene-change branches are untested |
 | Handle_Release | 0x1d6984 | written from the disassembly, not reached in the title run | unverified |

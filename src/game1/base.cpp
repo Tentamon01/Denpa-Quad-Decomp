@@ -12,7 +12,7 @@ GFUNC(0x28b5e4, bool, SceneBase_Query_B, ()) { return Range_Valid(*G<u32>(g_2ef7
 // 0x28b60c: forwards a request with the constant 0.0 / mode 2 (tail call of 0x1b4764)
 GFUNC(0x28b60c, u32, SceneBase_Request, ()) {
     static const float K = 0.3f;                         // float at 0x28b630 (0x3e99999a)
-    return sub_1B4764(*G<u32>(g_2ef784()), 0, 0, 2, K);
+    return Channel_Set2(*G<u32>(g_2ef784()), 0, 0, 2, K);
 }
 
 // 0x1d6984: releases a reference and resets the handle (slot 0 of the vtable at 0x2deae0)
