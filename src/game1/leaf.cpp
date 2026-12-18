@@ -91,3 +91,23 @@ GFUNC(0x1dc2dc, u32, SmallList_Destroy, (u32 list)) {
     *G<u32>(list + 4) = 0;
     return list;
 }
+
+// The title's list of UI elements (cursor at +0x2d8 of the object at 0x2ec8d0): selects an element, makes its first word the current UI id and sets float slot 0
+static void Ui_SelectElementImpl(s32 idx_wanted) {
+    const u32 ui = *G<u32>(0x2ec8d0), cur = ui + 0x2d8;
+    s32 idx = -1;
+    if (*G<u32>(*G<u32>(ui + 0x2dc)) > (u32)idx_wanted && idx_wanted >= 0) { *G<u32>(cur + 0xc) = (u32)idx_wanted; *G<u8>(cur + 0x14) = 1; idx = idx_wanted; }
+    const u32 elem = Cursor_ElementAddr(cur, idx);
+    *G<u32>(cur + 0x10) = elem;
+    const u32 state = *G<u32>(0x2ef870);
+    *G<u32>(state + 0x124) = *G<u32>(elem);
+    Ui_SetFloat(state, 0, *G<float>(elem + 4));
+}
+// 0x1ecce8: element `idx`; 0x1ecc84: element 1 when there is one, else the default element
+GFUNC(0x1ecce8, void, Ui_SelectElement, (u32 idx)) { Ui_SelectElementImpl((s32)idx); }
+GFUNC(0x1ecc84, void, Ui_SelectElement1, ()) {
+    const u32 ui = *G<u32>(0x2ec8d0);
+    Ui_SelectElementImpl(*G<u32>(*G<u32>(ui + 0x2dc)) > 1 ? 1 : -1);
+}
+// 0x20dae4: the same allocator wrapper as Game_Alloc (second copy)
+GFUNC(0x20dae4, u32, Game_Alloc_B, (u32 size)) { return Game_Alloc(size); }

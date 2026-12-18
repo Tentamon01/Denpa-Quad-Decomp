@@ -45,3 +45,7 @@ void Object_CacheFloat(u32 o);
 u32 Game_Free_B(u32 p);
 u32 SmallList_Destroy(u32 list);
 void App_SetTargetFps(u32 app, u32 fps);
+void HandlePool_Start(u32 pool, u32 handle, u32 flag);
+void Ui_SelectElement(u32 idx);
+void Ui_SelectElement1();
+u32 Game_Alloc_B(u32 size);

@@ -126,3 +126,21 @@ GFUNC(0x1ed4f8, u32, HandlePool_Broadcast, (u32 pool, u32 flag)) {
     }
     return r0;
 }
+
+// 0x1f2bd8: starts the object of `handle`: it runs (state 3) at once when its flag (+0x10) is set, otherwise it waits (state 2). With `flag` a global is told first.
+GFUNC(0x1f2bd8, void, HandlePool_Start, (u32 pool, u32 handle, u32 flag)) {
+    if (handle == 0) return;
+    const u32 e = PoolSlot(pool, handle);
+    if (!e) return;
+    if (flag) sub_197BB4(pool, *G<u8>(e + 0xc));
+    if (*G<u8>(e + 0x10) != 0) {
+        const u32 obj = *G<u32>(e);
+        if (vcall(obj, VF_HAS_FLAG)) vcall(obj, VF_SET_FLAG, 0);
+        vcall(obj, VF_PREPARE);
+        *G<u8>(e + 0xd) = 3;
+    } else {
+        *G<u8>(e + 0xd) = 2;
+        *G<u32>(e + 8) = 0;
+    }
+    HandlePool_UpdateSlot(pool, e);
+}

@@ -67,13 +67,13 @@ GFUNC_R5(0x1761b8, TitleScene*, TitleScene_Create, (TitleScene* self)) {
     for (int i = 0; i < 4; ++i) Forward_2ef990(g_pack_loader(), PACKS[i]);
     sub_2969F0(addr_of(t) + 4);
     Object_CacheFloat(addr_of(t) + 4);
-    u32 p = sub_20DAE4(0x88, pool);
+    u32 p = Game_Alloc_B(0x88);
     if (p) p = sub_29D1E8(p, addr_of(t) + 4, (u32)(s32)(s8)t->flag_3fc);
     t->obj_3dc = p;
-    p = sub_20DAE4(0x74, pool);
+    p = Game_Alloc_B(0x74);
     if (p) p = sub_160CA4(p, addr_of(t) + 4);
     t->obj_3e0 = p;
-    p = sub_20DAE4(0x124, pool);
+    p = Game_Alloc_B(0x124);
     if (p) p = sub_290798(p, addr_of(t) + 4);
     t->obj_3e4 = p;
     t->menu_3e8 = HandlePool_Add(g_menu_list(), t->obj_3dc, 0);
@@ -95,7 +95,7 @@ GFUNC_R5(0x1761b8, TitleScene*, TitleScene_Create, (TitleScene* self)) {
     }
     const u32 page_obj = (&t->menu_3e8)[t->page_3f4];
     sub_1ECD50(g_menu_list(), page_obj, 1);
-    sub_1F2BD8(g_menu_list(), page_obj, 0);
+    HandlePool_Start(g_menu_list(), page_obj, 0);
     u32 arg_w = 0, arg_h = 0, arg_flag = 0;          // arguments of the final 0x1f7aa8 call
     bool use_ui_object; u32 threshold;
     if (!from_save) {
@@ -122,7 +122,7 @@ GFUNC_R5(0x1761b8, TitleScene*, TitleScene_Create, (TitleScene* self)) {
     sub_1F7AA8(arg_w, arg_h, arg_flag, 0, 0.5f);
     App_SetTargetFps(g_ui(), 0x3c);
     sub_1F6CE8(g_ui(), 0x1e, 0, 0, -1.0f, -1.0f);
-    sub_1ECCE8(3);
+    Ui_SelectElement(3);
     Global_SetFlagA(0);
     return t;
 }
@@ -130,7 +130,7 @@ GFUNC_R5(0x1761b8, TitleScene*, TitleScene_Create, (TitleScene* self)) {
 // 0x1765cc: deleting destructor (vtable slot 1): releases what the constructor loaded, then frees the memory.
 GFUNC(0x1765cc, void, TitleScene_Destroy, (TitleScene* t)) {
     t->vtable = vtable_addr(TITLE_VTABLE);
-    sub_1ECC84(TITLE_VTABLE);
+    Ui_SelectElement1();
     App_SetTargetFps(g_ui(), 0x1e);
     sub_296B0C(addr_of(t) + 4);
     sub_1ED230(g_menu_list());
