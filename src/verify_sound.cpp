@@ -89,3 +89,13 @@ int render_seq(const char* root, u32 sound_id, double seconds, const char* out_p
     write_wav(out_path, o); printf("sound %u: %u frames, peak %lld, %lld non-silent frames, song %s\n", sound_id, frames, peak, nonzero, seq_playing(q) ? "still playing" : "finished");
     return peak > 100 ? 0 : 1;
 }
+
+// `--list-sounds <data dir>`: every sound with its kind, file and name
+int list_sounds(const char* root) {
+    platform::set_data_root(root); Csar c; if (!csar_open(c)) return 1; unsigned named = 0;
+    for (u32 i = 0; i < c.sounds.size(); ++i) {
+        SoundInfo si; csar_sound(c, i, si); const char* kind = si.kind == 0x2201 ? "stream" : si.kind == 0x2202 ? "wave" : si.kind == 0x2203 ? "sequence" : "?";
+        const char* name = csar_sound_name(c, i); if (*name) ++named; printf("%3u %-9s file %-3u %s\n", i, kind, si.file_id, name);
+    }
+    printf("%zu sounds, %u with names (%zu strings in the archive)\n", c.sounds.size(), named, c.names.size()); return named == c.sounds.size() ? 0 : 1;
+}

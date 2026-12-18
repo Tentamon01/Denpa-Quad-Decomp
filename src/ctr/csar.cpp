@@ -30,7 +30,23 @@ bool csar_open(Csar& c) {
     c.sounds = info_table(c, base, 0); c.banks = info_table(c, base, 2); c.wave_archives = info_table(c, base, 3);
     c.groups = info_table(c, base, 4); c.players = info_table(c, base, 5); c.files = info_table(c, base, 6);
     c.file_block = file + 8;
+    // STRG: {u16 flag, u16 pad, u32 offset-of-table} refs; the string table at STRG+0x18 holds {count, then {flag 0x1f01, pad, offset, size} per string},
+    // offsets relative to the table's start; strings are NUL terminated and stored in item order
+    for (u32 i = 0; i < n; ++i) {
+        const u8* e = d + 0x14 + 12 * i; const u32 off = rd32(e + 4); if (memcmp(d + off, "STRG", 4)) continue;
+        const u8* table = d + off + 8 + rd32(d + off + 12); const u32 count = rd32(table);
+        for (u32 k = 0; k < count; ++k) {
+            const u8* ent = table + 4 + 12 * k; const u32 so = rd32(ent + 4), sz = rd32(ent + 8);
+            const u8* str = table + so; if (str + sz > d + size) { c.names.push_back(""); continue; }
+            c.names.push_back(std::string((const char*)str, strnlen((const char*)str, sz)));
+        }
+    }
     return true;
+}
+const char* csar_sound_name(const Csar& c, u32 sound) { return sound < c.sounds.size() && sound < c.names.size() ? c.names[sound].c_str() : ""; }
+bool csar_find_sound(const Csar& c, const char* name, u32* sound) {
+    for (u32 i = 0; i < c.sounds.size() && i < c.names.size(); ++i) if (c.names[i] == name) { *sound = i; return true; }
+    return false;
 }
 bool csar_sound(const Csar& c, u32 sound, SoundInfo& o) {
     if (sound >= c.sounds.size()) return false; const u8* s = c.data.data() + c.sounds[sound];

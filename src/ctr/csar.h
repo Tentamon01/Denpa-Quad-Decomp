@@ -19,9 +19,13 @@ struct SeqSoundInfo { u32 file_id = 0, start_offset = 0, track_mask = 0xffff; st
 struct Csar {
     std::vector<u8> data;
     std::vector<u32> sounds, banks, wave_archives, groups, players, files;   // offsets in `data` of each INFO entry
+    std::vector<std::string> names;                                          // STRG: names in item order (the sounds come first, then sets, banks, ...)
     u32 file_block = 0;                                                      // offset of the FILE block's data
 };
 bool csar_open(Csar& c);                                                     // reads romfs/sound/sound.bcsar
+// the name of a sound (e.g. "BGM_ILD_ROOT", "SE_SYS_ENTER"), or "" if unknown; and the reverse lookup
+const char* csar_sound_name(const Csar& c, u32 sound);
+bool csar_find_sound(const Csar& c, const char* name, u32* sound);
 bool csar_sound(const Csar& c, u32 sound, SoundInfo& out);
 bool csar_sequence_sound(const Csar& c, u32 sound, SeqSoundInfo& out);
 // the file id of a wave archive item id (file type 5, index in the wave archive table)
