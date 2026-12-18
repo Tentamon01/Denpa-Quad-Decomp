@@ -24,6 +24,13 @@ template <class T> struct Ptr { u32 v; T* get() const { return G<T>(v); } T* ope
 #endif
 void guest_unimplemented(u32 addr);
 
+// Scratch space for a local variable whose address is passed to a callee (in the oracle the callee is translated code and needs a guest address, not a host stack address).
+#ifdef DENPA_ORACLE
+inline u32 scratch_addr(int slot) { return g_ov_cpu->r[13] - 0x10000u + (u32)slot * 16u; }
+#else
+inline u32 scratch_addr(int slot) { static u32 buf[16][4]; return (u32)(uintptr_t)buf[slot & 15]; }
+#endif
+
 inline u32& hidden_r5() { static u32 v = 0; return v; }   // value of r5 the caller left for the callee (an allocator pool in the scene factory)
 
 // A decompiled function with its original address:  GFUNC(0x1760f4, bool, TitleScene_Tick, (TitleScene* t)) { ... }

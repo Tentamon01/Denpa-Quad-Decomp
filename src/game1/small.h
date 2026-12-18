@@ -1,0 +1,12 @@
+#pragma once
+#include "../ctr/types.h"
+u32 Table_EntryAddr(u32 obj, u32 index);
+u32 Forward_2ef990(u32 unused, u32 arg);
+u32 ClearPendingSlot();
+u32 App_Field2d(u32);
+u32 App_Field25(u32);
+u32 App_FlagBit(u32 unused, u32 id);
+u32 App_Counter(u32 n);
+u32 App_FlagPair(u32 app, u32 id);
+u32 SmallList_Init(u32 obj);
+u32 Object_SetAndNotify(u32 obj, u32 v0, u32 v1);

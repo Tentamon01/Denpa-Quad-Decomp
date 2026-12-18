@@ -1,11 +1,12 @@
 // Title scene (vtable 0x2deab8). Names are guesses from behaviour.
 #include "title.h"
 #include "stubs.h"
+#include "small.h"
 
 // 0x1760f4: once an entry is chosen, hand it to the scene host and report "done"; otherwise advance the menu by the frame time.
 GFUNC(0x1760f4, bool, TitleScene_Tick, (TitleScene* t)) {
     if (t->selected != -1) {
-        sub_1ED154(g_scene_host(), (u32)t->selected, 0);
+        Object_SetAndNotify(g_scene_host(), (u32)t->selected, 0);
         return true;
     }
     const float dt = *G<float>(g_frame_time_p());
@@ -31,7 +32,7 @@ static u32 count_set(const u32* p) { u32 n = 0; for (int i = 0; i < 5; ++i) if (
 // raises flag_3fd, which fires the "page turn" (0x163178). Finally tells the menu list whether the scene is idle.
 GFUNC(0x175c18, u32, TitleScene_Update, (TitleScene* t)) {
     bool busy = sub_1DC580(addr_of(t) + 0x3b0) != 0;
-    const u32 chosen = sub_1DC564();
+    const u32 chosen = ClearPendingSlot();
     if (chosen != 0xFFFFFFFFu) t->selected = (s32)chosen;
     if (t->flag_3fe) {
         if ((count_set(t->list_3b4.get()) | t->count_3b0) == 0) {
@@ -57,13 +58,13 @@ GFUNC_R5(0x1761b8, TitleScene*, TitleScene_Create, (TitleScene* self)) {
     const u32 pool = hidden_r5();
     self->vtable = TITLE_VTABLE;
     u32 base = sub_29824C(addr_of(self) + 4);
-    TitleScene* t = G<TitleScene>(sub_1DC370(base + 0x3ac) - 0x3b0);
+    TitleScene* t = G<TitleScene>(SmallList_Init(base + 0x3ac) - 0x3b0);
     t->obj_3dc = 0; t->obj_3e0 = 0; t->selected = -1; t->obj_3e4 = 0;
     t->flag_3fc = 0; t->flag_3fd = 0; t->flag_3fe = 0;
     const u32 host_mode = G<SceneHost>(g_scene_host())->mode;
     bool from_save = host_mode != 0;
     if (host_mode == 2) t->flag_3fc = 1;
-    for (int i = 0; i < 4; ++i) sub_1ED424(g_pack_loader(), PACKS[i]);
+    for (int i = 0; i < 4; ++i) Forward_2ef990(g_pack_loader(), PACKS[i]);
     sub_2969F0(addr_of(t) + 4);
     sub_297294(addr_of(t) + 4);
     u32 p = sub_20DAE4(0x88, pool);
@@ -81,11 +82,11 @@ GFUNC_R5(0x1761b8, TitleScene*, TitleScene_Create, (TitleScene* self)) {
     t->page_3f4 = 1;
     if (from_save) {
         t->page_3f4 = 0;
-    } else if (*G<u32>(sub_1ED418(g_scene_host(), 1)) == 3) {
+    } else if (*G<u32>(Table_EntryAddr(g_scene_host(), 1)) == 3) {
         const u32 app = *G<u32>(g_app());
         if (*G<u16>(app + 0x1108) != 1 && sub_1E8998(app, 2) != 0 && sub_1E89DC() == 0) t->page_3f4 = 2;
     }
-    if (*G<u32>(sub_1ED418(g_scene_host(), 1)) == 3) {
+    if (*G<u32>(Table_EntryAddr(g_scene_host(), 1)) == 3) {
         const u32 app = *G<u32>(g_app());
         if (*G<u16>(app + 0x1108) == 0xd) {
             if (sub_1E8998(app, 2) != 0 && sub_2AD9F4(app + 0x3fc) == 0x37) t->page_3f4 = 2;
@@ -113,7 +114,7 @@ GFUNC_R5(0x1761b8, TitleScene*, TitleScene_Create, (TitleScene* self)) {
         arg_h = *G<u16>(r + 2);
         arg_w = *G<u16>(r);
         if (arg_h != 0) {
-            const u32 m = *G<u32>(sub_1ED418(g_scene_host(), 1));
+            const u32 m = *G<u32>(Table_EntryAddr(g_scene_host(), 1));
             if (m == 5 || m == 8 || m == 9) arg_flag = 1;
         }
     }
@@ -132,7 +133,7 @@ GFUNC(0x1765cc, void, TitleScene_Destroy, (TitleScene* t)) {
     sub_1F6C24(g_ui(), 0x1e);
     sub_296B0C(addr_of(t) + 4);
     sub_1ED230(g_menu_list());
-    const bool keep_sound = t->selected == 3 && sub_1EE00C(*G<u32>(g_app()) + 0x3fc) == 0xd;
+    const bool keep_sound = t->selected == 3 && App_Field2d(*G<u32>(g_app()) + 0x3fc) == 0xd;
     if (!keep_sound) {
         sub_1E1674(0);
         sub_1ECB78(g_sound(), 0, 0);
@@ -156,7 +157,7 @@ GFUNC(0x175d74, void, TitleScene_HandleMenu, (TitleScene* t)) {
         sub_1ECFF8(*G<u16>(r), *G<u16>(r + 2), 0, 0, UI_SCALE);
     };
     auto check_back = [&] {                                                          // 0x176070
-        if (sub_1EE00C(g_app() + 0x3fc) == 0xd) return;
+        if (App_Field2d(g_app() + 0x3fc) == 0xd) return;
         ui_update();
     };
     auto after_state = [&] {                                                         // 0x17605c
@@ -175,15 +176,15 @@ GFUNC(0x175d74, void, TitleScene_HandleMenu, (TitleScene* t)) {
         if (v == 3) {
             if (t->flag_3fc != 0) { t->selected = SEL_QUIT; ui_update(); return; }
             const u32 app = g_app();
-            if (sub_1EDF24(8) == 5 && sub_1ED5F0(app) != 3 && sub_1E3CF4(app, 0x102) == 0) {
+            if (App_Counter(8) == 5 && App_Field25(app) != 3 && App_FlagPair(app, 0x102) == 0) {
                 sub_1E62F8(app, 0x102, 1);
                 sub_1E62F8(app, 0x103, 1);
                 sub_1E62F8(app, 0x23, 1);
             }
-            if (sub_1EDF24(4) >= 3 && sub_1E3CF4(app, 0x106) == 0) sub_1E62F8(app, 0x106, 1);
-            if (sub_1EDF24(7) >= 3 && sub_1DC524(app, 0x22) == 0) sub_1E62F8(app, 0x22, 1);
-            if (sub_1EDF24(9) >= 3 && sub_1DC524(app, 0x24) == 0) sub_1E62F8(app, 0x24, 1);
-            if ((sub_1F2970(app, 0x47) >= 2 || sub_1F2970(app, 0x48) >= 2) && sub_1DC524(app, 0x25) == 0) sub_1E62F8(app, 0x25, 1);
+            if (App_Counter(4) >= 3 && App_FlagPair(app, 0x106) == 0) sub_1E62F8(app, 0x106, 1);
+            if (App_Counter(7) >= 3 && App_FlagBit(app, 0x22) == 0) sub_1E62F8(app, 0x22, 1);
+            if (App_Counter(9) >= 3 && App_FlagBit(app, 0x24) == 0) sub_1E62F8(app, 0x24, 1);
+            if ((sub_1F2970(app, 0x47) >= 2 || sub_1F2970(app, 0x48) >= 2) && App_FlagBit(app, 0x25) == 0) sub_1E62F8(app, 0x25, 1);
             if (sub_16A67C(addr_of(t) + 0x3b0, addr_of(t) + 4, addr_of(t), t->obj_3e0, 0.0f, 0.0f, t->obj_3e4, 1) != 0) {
                 t->selected = SEL_NEW; go_page(1); return;
             }
