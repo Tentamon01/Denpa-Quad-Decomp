@@ -24,6 +24,8 @@ template <class T> struct Ptr { u32 v; T* get() const { return G<T>(v); } T* ope
 #endif
 void guest_unimplemented(u32 addr);
 
+inline u32& hidden_r5() { static u32 v = 0; return v; }   // value of r5 the caller left for the callee (an allocator pool in the scene factory)
+
 // A decompiled function with its original address:  GFUNC(0x1760f4, bool, TitleScene_Tick, (TitleScene* t)) { ... }
 // Standalone: an ordinary function. Oracle build: the same function plus an automatic override registration that reads the arguments from the guest registers
 // (ints/enums/pointers from r0-r3 in order, floats from s0...) and puts the result in r0 (or s0 for float).
@@ -48,6 +50,12 @@ void guest_unimplemented(u32 addr);
       static void name##_shim(CPU& c) { ov_invoke(c, &name); } \
       static struct name##_reg { name##_reg() { override_register(addr, name##_shim, #name); } } name##_reg_instance; \
       ret name args
+  // same, for a function that (through the compiler) reads r5 as left by its caller: the value is made available as hidden_r5()
+  #define GFUNC_R5(addr, ret, name, args) ret name args; \
+      static void name##_shim(CPU& c) { hidden_r5() = c.r[5]; ov_invoke(c, &name); } \
+      static struct name##_reg { name##_reg() { override_register(addr, name##_shim, #name); } } name##_reg_instance; \
+      ret name args
 #else
   #define GFUNC(addr, ret, name, args) ret name args
+  #define GFUNC_R5(addr, ret, name, args) ret name args
 #endif                         // standalone: a function that is not decompiled yet was reached

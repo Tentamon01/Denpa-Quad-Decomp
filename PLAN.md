@@ -32,3 +32,13 @@ Worklists (addresses only): `worklists/first_use_order.txt` (order of first exec
 - [ ] Renderer: 2D sprite/UI draw interface + GLSL for the title's shaders; texture decode (the game's texture formats) straight to GL.
 - [ ] Title scene (vtable 0x2deab8; methods 0x175c18 update, 0x1760f4 tick, 0x176174 enter done; 0x175d74 menu logic, ctor 0x1761b8, dtor 0x1765cc to do).
 - [ ] Title screen visible in the standalone window.
+
+## Verified so far (shadow harness, game 1)
+| function | address | what was compared | result |
+|---|---|---|---|
+| FrameRateIs60 | 0x20d830 | memory, saved registers, r0 | 752 calls, 0 mismatches |
+| TitleScene_Tick | 0x1760f4 | memory, registers, r0, calls to other functions | 115 calls, 0 mismatches |
+| TitleScene_Update | 0x175c18 | same | 114 calls, 0 mismatches (call 115 enters a blocking kernel wait, which the nested run cannot follow) |
+| TitleScene_Create | 0x1761b8 | the object's 0x400 bytes, registers, all 25 calls with arguments | 1 call, 0 mismatches |
+| TitleScene_Enter / Destroy | 0x176174 / 0x1765cc | written from the disassembly, not exercised by a test run yet | unverified |
+Known limit of the harness: a function whose callee blocks on a kernel object cannot be run nested (see `DENPA_SHADOW_OBJ`, `DENPA_SHADOW_EVERY`).

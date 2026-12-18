@@ -48,3 +48,96 @@ GFUNC(0x175c18, u32, TitleScene_Update, (TitleScene* t)) {
     if ((count_set(t->list_3b4.get()) | t->count_3b0) != 0) busy = true;
     return sub_1ED4F8(g_menu_list(), busy ? 0u : 1u);
 }
+
+static const u32 TITLE_VTABLE = 0x2deab8;
+static const u32 PACKS[4] = { 0xfb50f315, 0x570c7bf7, 0x38c1b821, 0x49c917b7 };   // resource packs the scene needs (RomFS files FB50F315, 570C7BF7, 38C1B821, 49C917B7)
+
+// 0x1761b8: constructor. (r5 on entry is the allocator pool the scene factory 0x144340 was called with.)
+GFUNC_R5(0x1761b8, TitleScene*, TitleScene_Create, (TitleScene* self)) {
+    const u32 pool = hidden_r5();
+    self->vtable = TITLE_VTABLE;
+    u32 base = sub_29824C(addr_of(self) + 4);
+    TitleScene* t = G<TitleScene>(sub_1DC370(base + 0x3ac) - 0x3b0);
+    t->obj_3dc = 0; t->obj_3e0 = 0; t->selected = -1; t->obj_3e4 = 0;
+    t->flag_3fc = 0; t->flag_3fd = 0; t->flag_3fe = 0;
+    const u32 host_mode = G<SceneHost>(g_scene_host())->mode;
+    bool from_save = host_mode != 0;
+    if (host_mode == 2) t->flag_3fc = 1;
+    for (int i = 0; i < 4; ++i) sub_1ED424(g_pack_loader(), PACKS[i]);
+    sub_2969F0(addr_of(t) + 4);
+    sub_297294(addr_of(t) + 4);
+    u32 p = sub_20DAE4(0x88, pool);
+    if (p) p = sub_29D1E8(p, addr_of(t) + 4, (u32)(s32)(s8)t->flag_3fc);
+    t->obj_3dc = p;
+    p = sub_20DAE4(0x74, pool);
+    if (p) p = sub_160CA4(p, addr_of(t) + 4);
+    t->obj_3e0 = p;
+    p = sub_20DAE4(0x124, pool);
+    if (p) p = sub_290798(p, addr_of(t) + 4);
+    t->obj_3e4 = p;
+    t->menu_3e8 = sub_1ECE40(g_menu_list(), t->obj_3dc, 0);
+    t->menu_3ec = sub_1ECE40(g_menu_list(), t->obj_3e0, 0);
+    t->menu_3f0 = sub_1ECE40(g_menu_list(), t->obj_3e4, 0);
+    t->page_3f4 = 1;
+    if (from_save) {
+        t->page_3f4 = 0;
+    } else if (*G<u32>(sub_1ED418(g_scene_host(), 1)) == 3) {
+        const u32 app = *G<u32>(g_app());
+        if (*G<u16>(app + 0x1108) != 1 && sub_1E8998(app, 2) != 0 && sub_1E89DC() == 0) t->page_3f4 = 2;
+    }
+    if (*G<u32>(sub_1ED418(g_scene_host(), 1)) == 3) {
+        const u32 app = *G<u32>(g_app());
+        if (*G<u16>(app + 0x1108) == 0xd) {
+            if (sub_1E8998(app, 2) != 0 && sub_2AD9F4(app + 0x3fc) == 0x37) t->page_3f4 = 2;
+            else t->page_3f4 = 1;
+        }
+    }
+    const u32 page_obj = (&t->menu_3e8)[t->page_3f4];
+    sub_1ECD50(g_menu_list(), page_obj, 1);
+    sub_1F2BD8(g_menu_list(), page_obj, 0);
+    u32 arg_w = 0, arg_h = 0, arg_flag = 0;          // arguments of the final 0x1f7aa8 call
+    bool use_ui_object; u32 threshold;
+    if (!from_save) {
+        sub_16A67C(addr_of(t) + 0x3b0, addr_of(t) + 4, addr_of(t), t->obj_3e0, 0.0f, 0.0f, t->obj_3e4, 0);
+        if ((count_set(t->list_3b4.get()) | t->count_3b0) == 0) t->flag_3fd = 1;
+        else t->flag_3fe = 1;
+        use_ui_object = (t->page_3f4 == 2); threshold = 6;
+    } else {
+        use_ui_object = true; threshold = 2;
+    }
+    if (use_ui_object) {
+        UiObject* o = G<UiObject>(g_ui_object());
+        if (*o->p4.get() > threshold) { o->f0c = threshold; o->b14 = 1; }
+        const u32 r = sub_1F8408(addr_of(o));
+        o->f10 = r;
+        arg_h = *G<u16>(r + 2);
+        arg_w = *G<u16>(r);
+        if (arg_h != 0) {
+            const u32 m = *G<u32>(sub_1ED418(g_scene_host(), 1));
+            if (m == 5 || m == 8 || m == 9) arg_flag = 1;
+        }
+    }
+    sub_1F7AA8(arg_w, arg_h, arg_flag, 0, 0.5f);
+    sub_1F6C24(g_ui(), 0x3c);
+    sub_1F6CE8(g_ui(), 0x1e, 0, 0, -1.0f, -1.0f);
+    sub_1ECCE8(3);
+    sub_1A79D4(0);
+    return t;
+}
+
+// 0x1765cc: deleting destructor (vtable slot 1): releases what the constructor loaded, then frees the memory.
+GFUNC(0x1765cc, void, TitleScene_Destroy, (TitleScene* t)) {
+    t->vtable = TITLE_VTABLE;
+    sub_1ECC84(TITLE_VTABLE);
+    sub_1F6C24(g_ui(), 0x1e);
+    sub_296B0C(addr_of(t) + 4);
+    sub_1ED230(g_menu_list());
+    const bool keep_sound = t->selected == 3 && sub_1EE00C(*G<u32>(g_app()) + 0x3fc) == 0xd;
+    if (!keep_sound) {
+        sub_1E1674(0);
+        sub_1ECB78(g_sound(), 0, 0);
+    }
+    sub_20DC54(g_2ef708());
+    for (int i = 3; i >= 0; --i) sub_108A80(g_pack_loader(), PACKS[i]);
+    sub_20DB3C(sub_1DC2DC(addr_of(t) + 0x3b0) - 0x3ac - 4);
+}
