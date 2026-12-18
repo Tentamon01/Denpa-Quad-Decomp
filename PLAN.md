@@ -64,9 +64,13 @@ Harness notes (with every override active at once the shadow replay can fault in
 handles) can differ between the two runs: use `DENPA_SHADOW_OBJ=Name=<hex size>` to compare only the object, and rely on the call-trace comparison. `DENPA_OVERRIDE_ONLY=Name` tests one function with its callers still translated.
 The title scene's still-unwritten vtable slots: 0x28b60c, 0x28b5bc, 0x28b5e4 (shared base-class handlers), 0x1d6984.
 
-## Where the title screen stands (end of this session)
-Decompiled and checked: scene object (create/enter/update/tick/menu/destroy), shared base handlers, the table/cursor/bit-field layer that reads
-save-data and flag tables, the background-music state function, and about a dozen helpers. Still translated (stubs, see `src/game1/stubs.inc`):
-the UI object system (0x1dc3b8, 0x1dc580), the sound player (0x1fb088, 0x1df090), 
-the resource manager above the pack loader, and everything the title *draws* (sprites, text, 3D). None of that exists as PC code yet, so the
-standalone prints "not decompiled yet" at the first of them. Done since: the allocator wrapper (PC allocator replaces the SDK expanded heap) and virtual calls (`vcall`, `vtable_addr`, `GVTABLE_SLOT`: in the standalone a class's vtable is a table of PC function pointers, in the oracle the original guest vtable). The next pieces that give visible progress are, in order: the sound player (PC audio), the UI object system, then the 2D draw path with a PC renderer.
+## Where the title screen stands
+Decompiled and shadow-checked (see the table above): the scene object (create/enter/update/tick/menu/destroy), shared base handlers, the table/cursor/bit-field
+layer (reads and writes), the background-music state function, the allocator wrapper (the PC allocator replaces the SDK heap), PC virtual-call tables
+(`vtable_addr`, `GVTABLE_SLOT`, `vcall`), the 16-slot handle pool (add, start, update, state machine, broadcast), the resource manager's release path
+(free lists, resource unlink, pack release), the UI element selection, and about thirty small leaf functions.
+Still translated (31 stubs in `src/game1/stubs.inc`): the sound player (0x1fb088, 0x1df090 and the sound engine behind them), the UI page/dialog system
+(0x1dc3b8, 0x1dc580, 0x29805c, 0x29824c, 0x160ca4), the transition and animation helpers (0x1b4764, 0x1b4680, 0x1e9840, 0x1ecb78), the SDK services (time/process
+checks 0x2093c4 and 0x20d308, expanded-heap alloc/free 0x20a23c and 0x205e84, which the PC replaces), and everything the title *draws* (sprites, text, 3D).
+The standalone prints "not decompiled yet" at the first of them it reaches. Next, in order: the sound player (PC audio), the UI page/dialog system, then the 2D
+draw path with a PC renderer.
