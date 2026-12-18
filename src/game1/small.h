@@ -76,3 +76,5 @@ u32 PageList_Ctor(u32 o, u32 param);
 void PageList_Delete(u32 o);
 void Slot_Destroy(u32 arr, u32 entry);
 void Ptr_Destroy(u32 pp);
+u32 Tween_Update(u32 t, float dt);
+u32 Tween_Step(u32 t, float dt);
