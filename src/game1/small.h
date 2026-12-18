@@ -17,3 +17,6 @@ u32 BitTable_Read(u32 obj, u32 index, u32 bitpos);
 void Table_ReadWords(u32 obj, u32 index, u32 entry, u32 out);
 void Table_ReadBytes(u32 obj, u32 index, u32 entry, u32 out);
 void Bgm_Update(u32 mode, float seconds);
+u32 Game_Alloc(u32 size);
+u32 HandlePool_CallSlot10(u32 pool, u32 handle);
+void Heap_Init();

@@ -1,6 +1,7 @@
 // Standalone decompiled Denpa Men (game 1). No translated code, no 3DS emulation: this is plain C++ for the PC.
 #include "platform/platform.h"
 #include "game1/engine.h"
+#include "game1/small.h"
 #include <cstring>
 #include <windows.h>
 
@@ -9,6 +10,7 @@ int main(int argc, char** argv) {
     if (argc > 2 && !strcmp(argv[1], "--verify-packs")) return verify_packs(argv[2], argc > 3 && !strcmp(argv[3], "--crc"));
     if (argc > 1) platform::set_data_root(argv[1]);
     if (!platform::init("Denpa Men (standalone decompilation)", 400, 480)) { platform::log("could not open a window"); return 1; }
+    Heap_Init();
     App app; memset(&app, 0, sizeof app);
     app.active = 1; app.has_rate_override = 1; app.target_fps = 60; app.nominal_frame_time = 1.0f / 60.0f;
     platform::log("FrameRateIs60 -> %d", FrameRateIs60(&app));

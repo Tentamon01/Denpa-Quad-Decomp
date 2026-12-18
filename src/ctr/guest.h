@@ -31,6 +31,29 @@ inline u32 scratch_addr(int slot) { return g_ov_cpu->r[13] - 0x10000u + (u32)slo
 inline u32 scratch_addr(int slot) { static u32 buf[16][4]; return (u32)(uintptr_t)buf[slot & 15]; }
 #endif
 
+
+// Virtual calls. In the oracle a vtable is the original guest address and a call goes to whatever function (translated or decompiled) the guest vtable holds.
+// In the standalone a vtable is a table of PC function pointers: GVTABLE_SLOT registers one slot of the table that stands for the original vtable at `guest_vt`.
+#ifdef DENPA_ORACLE
+  inline u32 vtable_addr(u32 guest_vt) { return guest_vt; }
+  #define GVTABLE_SLOT(guest_vt, slot, func)
+  inline u32 vcall(u32 obj, u32 slot, u32 a1 = 0, u32 a2 = 0, u32 a3 = 0) {
+      const u32 vt = *G<u32>(obj), fn = *G<u32>(vt + slot * 4);
+      return guest_call(fn, obj, a1, a2, a3, 0.0f, 0.0f, 0, 0);
+  }
+#else
+  u32  vtable_addr(u32 guest_vt);                                    // the PC table standing for the original vtable
+  [[noreturn]] void vcall_missing(const u32* vtable, u32 slot);   // the function in that slot is not decompiled yet
+  void vtable_set(u32 guest_vt, u32 slot, const void* fn);
+  struct VtableSlotReg { VtableSlotReg(u32 vt, u32 slot, const void* fn) { vtable_set(vt, slot, fn); } };
+  #define GVTABLE_SLOT(guest_vt, slot, func) static VtableSlotReg vtreg_##func##_##slot((guest_vt), (slot), (const void*)&(func));
+  inline u32 vcall(u32 obj, u32 slot, u32 a1 = 0, u32 a2 = 0, u32 a3 = 0) {
+      const u32* vt = *(const u32**)(uintptr_t)obj;
+      if (!vt[slot]) vcall_missing(vt, slot);
+      return ((u32(*)(u32, u32, u32, u32))(uintptr_t)vt[slot])(obj, a1, a2, a3);
+  }
+#endif
+
 inline u32& hidden_r5() { static u32 v = 0; return v; }   // value of r5 the caller left for the callee (an allocator pool in the scene factory)
 
 // A decompiled function with its original address:  GFUNC(0x1760f4, bool, TitleScene_Tick, (TitleScene* t)) { ... }

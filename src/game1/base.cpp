@@ -15,10 +15,10 @@ GFUNC(0x28b60c, u32, SceneBase_Request, ()) {
     return sub_1B4764(*G<u32>(g_2ef784()), 0, 0, 2, K);
 }
 
-// 0x1d6984: releases a reference and resets the handle (vtable slot 10 of the title scene's UI helper)
+// 0x1d6984: releases a reference and resets the handle (slot 0 of the vtable at 0x2deae0)
 struct Handle { u32 vtable; u32 target; u32 f08; s32 f0c; u32 f10; u8 f14; };
 GFUNC(0x1d6984, void, Handle_Release, (Handle* h)) {
-    h->vtable = 0x2deae0;
+    h->vtable = vtable_addr(0x2deae0);
     u32 target = h->target;
     if (target == 0) return;
     u16* count = G<u16>(target + 0x2c);
@@ -28,3 +28,4 @@ GFUNC(0x1d6984, void, Handle_Release, (Handle* h)) {
     h->f14 = 0;
     h->f10 = 0;
 }
+GVTABLE_SLOT(0x2deae0, 0, Handle_Release)

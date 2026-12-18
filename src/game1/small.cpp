@@ -51,7 +51,7 @@ GFUNC(0x1dc370, u32, SmallList_Init, (u32 obj)) {
     *G<u16>(obj + 0x14) = 0;
     *G<u8>(obj + 0x18) = 0;
     *G<u8>(obj + 0x19) = 0xFF;
-    const u32 p = sub_20C340(0x14);
+    const u32 p = Game_Alloc(0x14);
     *G<u32>(obj + 4) = p;
     for (u32 i = 0; i < 5; ++i) *G<u32>(p + i * 4) = 0;
     return obj;
@@ -204,4 +204,15 @@ GFUNC(0x1ecff8, void, Bgm_Update, (u32 mode, float seconds)) {
     sub_1FB088(g_sound_player(), cur, (u32)fade);
     bgm()->previous = 0;
     bgm()->current = 0;
+}
+
+// 0x2a19f8: a pool of 16 handle slots (20 bytes each, {object, handle, ...}); a handle is valid when its low 16 bits name a slot whose stored handle is the same
+// (the upper bits tell a reused slot apart). A valid handle calls virtual function 10 of its object; an invalid one returns 1.
+GFUNC(0x2a19f8, u32, HandlePool_CallSlot10, (u32 pool, u32 handle)) {
+    if (handle == 0) return 1;
+    const u32 idx = handle & 0xffff;
+    if (idx >= 0x10) return 1;
+    const u32 slot = pool + idx * 20;
+    if (*G<u32>(slot + 4) != handle) return 1;
+    return vcall(*G<u32>(slot), 10, 0);
 }

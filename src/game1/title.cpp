@@ -56,7 +56,7 @@ static const u32 PACKS[4] = { 0xfb50f315, 0x570c7bf7, 0x38c1b821, 0x49c917b7 }; 
 // 0x1761b8: constructor. (r5 on entry is the allocator pool the scene factory 0x144340 was called with.)
 GFUNC_R5(0x1761b8, TitleScene*, TitleScene_Create, (TitleScene* self)) {
     const u32 pool = hidden_r5();
-    self->vtable = TITLE_VTABLE;
+    self->vtable = vtable_addr(TITLE_VTABLE);
     u32 base = sub_29824C(addr_of(self) + 4);
     TitleScene* t = G<TitleScene>(SmallList_Init(base + 0x3ac) - 0x3b0);
     t->obj_3dc = 0; t->obj_3e0 = 0; t->selected = -1; t->obj_3e4 = 0;
@@ -129,7 +129,7 @@ GFUNC_R5(0x1761b8, TitleScene*, TitleScene_Create, (TitleScene* self)) {
 
 // 0x1765cc: deleting destructor (vtable slot 1): releases what the constructor loaded, then frees the memory.
 GFUNC(0x1765cc, void, TitleScene_Destroy, (TitleScene* t)) {
-    t->vtable = TITLE_VTABLE;
+    t->vtable = vtable_addr(TITLE_VTABLE);
     sub_1ECC84(TITLE_VTABLE);
     sub_1F6C24(g_ui(), 0x1e);
     sub_296B0C(addr_of(t) + 4);
@@ -148,7 +148,7 @@ GFUNC(0x1765cc, void, TitleScene_Destroy, (TitleScene* t)) {
 // Page 0 is the main menu, pages 1 and 2 are sub menus; the page object's state 1, 2, 3 says what the player did on it.
 GFUNC(0x175d74, void, TitleScene_HandleMenu, (TitleScene* t)) {
     enum { SEL_BACK = 3, SEL_QUIT = 0xf, SEL_NEW = 5 };
-    if (sub_2A19F8(g_menu_list(), (&t->menu_3e8)[t->page_3f4]) == 0) return;
+    if (HandlePool_CallSlot10(g_menu_list(), (&t->menu_3e8)[t->page_3f4]) == 0) return;
     auto ui_update = [&] {                                                           // 0x176088
         UiObject* ui = G<UiObject>(g_ui_object());
         s32 idx = -1;
@@ -215,3 +215,8 @@ GFUNC(0x175d74, void, TitleScene_HandleMenu, (TitleScene* t)) {
     default: after_state(); return;
     }
 }
+
+GVTABLE_SLOT(0x2deab8, 1, TitleScene_Destroy)
+GVTABLE_SLOT(0x2deab8, 4, TitleScene_Update)
+GVTABLE_SLOT(0x2deab8, 5, TitleScene_Tick)
+GVTABLE_SLOT(0x2deab8, 6, TitleScene_Enter)
