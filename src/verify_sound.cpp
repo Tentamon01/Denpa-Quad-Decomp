@@ -4,8 +4,10 @@
 #include "ctr/cstm.h"
 #include "ctr/mixer.h"
 #include "ctr/cbnk.h"
+#include "ctr/sequencer.h"
 #include "platform/platform.h"
 #include <cstdio>
+#define NOMINMAX
 #include <windows.h>
 static void write_wav(const char* path, const Wave& w) {
     FILE* f = fopen(path, "wb"); if (!f) return; const u32 n = (u32)w.pcm[0].size(), ch = w.channels, bytes = n * ch * 2;
@@ -67,4 +69,17 @@ int dump_banks(const char* root) {
         printf("bank file %u: %zu waves, %u instruments, %zu regions, %u regions with a bad wave number, root keys %d..%d\n", i, b.waves.size(), inst, b.regions.size(), badwave, rk0, rk1); ++banks;
     }
     printf("%u banks, %u bad\n", banks, bad); return bad ? 1 : 0;
+}
+
+// `--render-seq <data dir> <sound id> <seconds> <out.wav>`: plays a sequence sound through the sequencer and mixer OFFLINE (no sound card) into a wav file
+int render_seq(const char* root, u32 sound_id, double seconds, const char* out_path) {
+    platform::set_data_root(root); Csar c; if (!csar_open(c)) return 1;
+    Mixer* m = mixer_create(48000); Sequencer* q = seq_create(&c, m);
+    if (!seq_start_sound(q, sound_id, 1.0f)) { printf("sound %u is not a playable sequence sound\n", sound_id); return 1; }
+    const u32 frames = (u32)(seconds * 48000); std::vector<s16> out(frames * 2); u32 done = 0; const u32 chunk = 512;
+    while (done < frames) { const u32 n = std::min(chunk, frames - done); mixer_render(m, out.data() + done * 2, n); done += n; }
+    Wave o; o.rate = 48000; o.channels = 2; o.loop_end = frames; o.pcm[0].resize(frames); o.pcm[1].resize(frames); long long peak = 0, nonzero = 0;
+    for (u32 i = 0; i < frames; ++i) { o.pcm[0][i] = out[2 * i]; o.pcm[1][i] = out[2 * i + 1]; peak = std::max<long long>(peak, abs(out[2 * i])); if (out[2 * i]) ++nonzero; }
+    write_wav(out_path, o); printf("sound %u: %u frames, peak %lld, %lld non-silent frames, song %s\n", sound_id, frames, peak, nonzero, seq_playing(q) ? "still playing" : "finished");
+    return peak > 100 ? 0 : 1;
 }

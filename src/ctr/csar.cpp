@@ -92,3 +92,21 @@ bool cwav_decode(const u8* w, u32 size, Wave& o) {
     }
     return true;
 }
+
+bool csar_sequence_sound(const Csar& c, u32 sound, SeqSoundInfo& o) {
+    SoundInfo si; if (!csar_sound(c, sound, si) || si.kind != 0x2203) return false;
+    const u8* d = c.data.data(); const u8* body = d + si.body; o.file_id = si.file_id;
+    const u8* bt = body + rd32(body + 4); const u32 n = rd32(bt);
+    o.track_mask = rd32(body + 8); const u32 flags = rd32(body + 12); const u8* q = body + 16;
+    if (flags & 1) { o.start_offset = rd32(q); q += 4; }
+    if (flags & 2) { o.priority = (u8)rd32(q); q += 4; }
+    for (u32 i = 0; i < n; ++i) {
+        const u32 item = rd32(bt + 4 + 4 * i), idx = item & 0xffffff; if ((item >> 24) != 3 || idx >= c.banks.size()) return false;
+        o.bank_files.push_back(rd32(d + c.banks[idx]));
+    }
+    return true;
+}
+bool csar_archive_file(const Csar& c, u32 item, u32* file_id) {
+    const u32 idx = item & 0xffffff; if ((item >> 24) != 5 || idx >= c.wave_archives.size()) return false;
+    *file_id = rd32(c.data.data() + c.wave_archives[idx]); return true;
+}

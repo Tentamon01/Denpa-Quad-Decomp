@@ -8,9 +8,11 @@
 int dump_sound(const char* root, const char* outdir);
 int verify_packs(const char* root, bool print_crc);
 int dump_banks(const char* root);
+int render_seq(const char* root, u32 sound_id, double seconds, const char* out_path);
 int play_stream(const char* root, const char* name, double seconds, const char* wav_out);
 int main(int argc, char** argv) {
     if (argc > 4 && !strcmp(argv[1], "--play-stream")) return play_stream(argv[2], argv[3], atof(argv[4]), argc > 6 && !strcmp(argv[5], "--silent") ? argv[6] : nullptr);
+    if (argc > 5 && !strcmp(argv[1], "--render-seq")) return render_seq(argv[2], (u32)atoi(argv[3]), atof(argv[4]), argv[5]);
     if (argc > 2 && !strcmp(argv[1], "--dump-banks")) return dump_banks(argv[2]);
     if (argc > 3 && !strcmp(argv[1], "--dump-sound")) return dump_sound(argv[2], argv[3]);
     if (argc > 2 && !strcmp(argv[1], "--verify-packs")) return verify_packs(argv[2], argc > 3 && !strcmp(argv[3], "--crc"));

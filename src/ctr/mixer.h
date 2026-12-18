@@ -10,4 +10,8 @@ u32  mixer_play(Mixer*, const Wave* wave, float volume, float pan /* -1 left .. 
 void mixer_stop(Mixer*, u32 voice);
 void mixer_set(Mixer*, u32 voice, float volume, float pan, float pitch);
 bool mixer_playing(Mixer*, u32 voice);
+// a generator (the sequencer): called from the audio thread, adds `frames` stereo float frames (interleaved, 16-bit scale) into acc
+typedef void (*MixSource)(void* user, float* acc, u32 frames, u32 rate);
+void mixer_add_source(Mixer*, MixSource fn, void* user);
+void mixer_remove_source(Mixer*, void* user);
 void mixer_render(Mixer*, s16* out_stereo, u32 frames);   // mix `frames` stereo frames (thread safe against the calls above)

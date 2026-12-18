@@ -14,6 +14,8 @@ struct Wave {
 };
 // one sound's entry in the INFO table
 struct SoundInfo { u32 file_id = 0, player_id = 0; u32 kind = 0; /* 0x2201 stream, 0x2202 wave, 0x2203 sequence */ u32 body = 0; /* offset of the kind-specific part, in the archive */ u8 volume = 0; };
+// a sequence sound: which sequence file, where to start in it, which banks (the bank table: item ids, file type 3), and which tracks may run
+struct SeqSoundInfo { u32 file_id = 0, start_offset = 0, track_mask = 0xffff; std::vector<u32> bank_files; u8 priority = 64; };
 struct Csar {
     std::vector<u8> data;
     std::vector<u32> sounds, banks, wave_archives, groups, players, files;   // offsets in `data` of each INFO entry
@@ -21,6 +23,9 @@ struct Csar {
 };
 bool csar_open(Csar& c);                                                     // reads romfs/sound/sound.bcsar
 bool csar_sound(const Csar& c, u32 sound, SoundInfo& out);
+bool csar_sequence_sound(const Csar& c, u32 sound, SeqSoundInfo& out);
+// the file id of a wave archive item id (file type 5, index in the wave archive table)
+bool csar_archive_file(const Csar& c, u32 item_id, u32* file_id);
 // file `file_id`'s bytes inside the archive (internal files only); sets *size
 const u8* csar_file(const Csar& c, u32 file_id, u32* size);
 // the wave `index` of the wave archive whose file id is `archive_file` (decoded)
