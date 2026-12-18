@@ -62,6 +62,7 @@ Worklists (addresses only): `worklists/first_use_order.txt` (order of first exec
 | ctor.cpp: Obj_Zero16, SubObj_Dtor, VecCtor, VecDtor, PageList_Ctor, PageList_Delete | 0x1f6b88 0x1e9eb8 0x20c120 0x20c734 0x290798 0x290808 | each alone (the list object built and deleted with `DENPA_PROBE=20c340:200;290798:$:5;290808:$`): memory, registers (VecCtor: call-trace differences = its callback calls) | 78 / 74 / 1248 / 32 / 2 / 2 calls, 0 memory or register mismatches |
 | Slot_Destroy, Ptr_Destroy | 0x1ddab8 / 0x1e6e04 | no probe set up yet: unverified | 0 calls |
 | tween.cpp: Tween_Update (+ wrapper Tween_Step) | 0x1ff5b8 / 0x209d4c | alone, with a tween block built by `DENPA_PROBE` pokes: all 10 easing curves (both halves of the two in-out curves), the loop case and the finished case; memory, registers, calls. The 792 calls of the plain title run only hit the early exits and proved nothing about the math | 1605 calls, 0 mismatches, float results identical bit for bit |
+| Tween3_Update (+ wrapper Tween3_Step) | 0x1d274c / 0x1cdd50 | alone, probe-built tween: all 10 curves (two steps each), loop and finished cases | 22 calls, 0 mismatches, bit-exact (wrapper not reached) |
 | Inventory_Add (re-run with the probe) | 0x1e62f8 | probe: memory, registers, calls | 2 calls, 0 mismatches |
 | Bgm_Update | 0x1ecff8 | alone: memory, registers, calls | 3 calls (one path: follow-scene); the fade-out and scene-change branches are untested |
 | Handle_Release | 0x1d6984 | written from the disassembly, not reached in the title run | unverified |

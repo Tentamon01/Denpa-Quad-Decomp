@@ -78,3 +78,6 @@ void Slot_Destroy(u32 arr, u32 entry);
 void Ptr_Destroy(u32 pp);
 u32 Tween_Update(u32 t, float dt);
 u32 Tween_Step(u32 t, float dt);
+float Tween_Ease(u32 mode, float u);
+u32 Tween3_Update(u32 t, float dt);
+u32 Tween3_Step(u32 t, float dt);

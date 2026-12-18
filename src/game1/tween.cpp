@@ -7,7 +7,7 @@ static u32 bits(float f) { u32 b; memcpy(&b, &f, 4); return b; }
 
 // A tween (0x24 bytes): +4 running, +8 start, +0xc end, +0x10 -> the float it writes, +0x14 duration, +0x18 elapsed, +0x1c time lost per loop, +0x20 easing curve (0..9), +0x21 loops.
 // The eased progress for curve `mode` at linear progress u (0..1)
-static float Ease(u32 mode, float u) {
+float Tween_Ease(u32 mode, float u) {
     const float one = 1.0f, two = 2.0f, half = 0.5f;
     switch (mode) {
     case 0: return u;
@@ -61,7 +61,7 @@ GFUNC(0x1ff5b8, u32, Tween_Update, (u32 t, float dt)) {
 #ifdef DENPA_ORACLE
     ++g_mode_hits[mode];
 #endif
-    const float e = Ease(mode, u);
+    const float e = Tween_Ease(mode, u);
     const float start = *G<float>(t + 8), end = *G<float>(t + 0xc);
     *G<float>(*G<u32>(t + 0x10)) = start + (end - start) * e;
     *G<u32>(t + 4) = 1;
@@ -69,3 +69,36 @@ GFUNC(0x1ff5b8, u32, Tween_Update, (u32 t, float dt)) {
 }
 // 0x209d4c: the same through a wrapper function
 GFUNC(0x209d4c, u32, Tween_Step, (u32 t, float dt)) { return Tween_Update(t, dt); }
+
+// The vector version (a 3 float value): +4 running, +8 start, +0x14 end, +0x20 -> output (3 floats), +0x24 duration, +0x28 elapsed, +0x2c time lost per loop, +0x30 curve, +0x31 loops.
+// 0x1d274c; 0x1cdd50 is a wrapper around it.
+GFUNC(0x1d274c, u32, Tween3_Update, (u32 t, float dt)) {
+    if (*G<u32>(t + 4) == 0) return 0;
+    float elapsed = *G<float>(t + 0x28) + dt;
+    *G<float>(t + 0x28) = elapsed;
+    float u = 0.0f;
+    if (!(0.0f > elapsed)) {
+        const float dur = *G<float>(t + 0x24);
+        u = elapsed / dur;
+        if (!((s32)bits(u) < 0x3f800000)) {
+            if (*G<u8>(t + 0x31) == 0) {
+                for (u32 i = 0; i < 3; ++i) *G<float>(*G<u32>(t + 0x20) + i * 4) = *G<float>(t + 0x14 + i * 4);
+                *G<u32>(t + 4) = 0;
+                return 1;
+            }
+            u = u - 1.0f;
+            elapsed = elapsed - (dur - *G<float>(t + 0x2c));
+            *G<float>(t + 0x28) = elapsed;
+        }
+    }
+    const u32 mode = *G<u8>(t + 0x30);
+    if (mode >= 10) return 0;
+    const float e = Tween_Ease(mode, u);
+    for (u32 i = 0; i < 3; ++i) {                              // out = (end - start) * e + start, per component
+        const float start = *G<float>(t + 8 + i * 4), end = *G<float>(t + 0x14 + i * 4);
+        *G<float>(*G<u32>(t + 0x20) + i * 4) = (end - start) * e + start;
+    }
+    *G<u32>(t + 4) = 1;
+    return 1;
+}
+GFUNC(0x1cdd50, u32, Tween3_Step, (u32 t, float dt)) { return Tween3_Update(t, dt); }
