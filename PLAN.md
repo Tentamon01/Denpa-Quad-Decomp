@@ -49,6 +49,9 @@ Worklists (addresses only): `worklists/first_use_order.txt` (order of first exec
 | BitTable_Read, Table_ReadWords, Table_ReadBytes | 0x1b5d54 / 0x1e76e0 / 0x1e7ea8 | each alone: memory, registers, calls | 137 / 3 / 16 calls, 0 mismatches |
 | Game_Alloc | 0x20c340 | alone: memory, registers, r0, calls (the pool itself is replaced by the PC allocator in the standalone; the wrapper and its call into the pool are checked) | 99 calls, 0 mismatches |
 | HandlePool_CallSlot10 | 0x2a19f8 | alone: memory, registers, r0, calls | 146 calls, 0 mismatches (the valid-handle path is not reached by the title run; the virtual call itself is `vcall`) |
+| BitTable_Write, Table_WriteWords, Table_WriteBytes | 0x1b5bf4 / 0x1ddbdc / 0x1e7d84 | each alone: memory, registers, calls (r0 of void functions is not meaningful) | 238 / 10 / 48 calls, 0 mismatches |
+| HandlePool_Add, Party_Member, Object_ClearA50, Ui_SetFloat | 0x1ece40 / 0x1e6e30 / 0x1e989c / 0x1f74a0 | each alone: memory, registers, calls | 3 / 78 / 1 / 2 calls, 0 mismatches |
+| Inventory_Add | 0x1e62f8 | not reached by the title run: unverified | 0 calls |
 | Bgm_Update | 0x1ecff8 | alone: memory, registers, calls | 3 calls (one path: follow-scene); the fade-out and scene-change branches are untested |
 | Handle_Release | 0x1d6984 | written from the disassembly, not reached in the title run | unverified |
 

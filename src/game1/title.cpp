@@ -76,9 +76,9 @@ GFUNC_R5(0x1761b8, TitleScene*, TitleScene_Create, (TitleScene* self)) {
     p = sub_20DAE4(0x124, pool);
     if (p) p = sub_290798(p, addr_of(t) + 4);
     t->obj_3e4 = p;
-    t->menu_3e8 = sub_1ECE40(g_menu_list(), t->obj_3dc, 0);
-    t->menu_3ec = sub_1ECE40(g_menu_list(), t->obj_3e0, 0);
-    t->menu_3f0 = sub_1ECE40(g_menu_list(), t->obj_3e4, 0);
+    t->menu_3e8 = HandlePool_Add(g_menu_list(), t->obj_3dc, 0);
+    t->menu_3ec = HandlePool_Add(g_menu_list(), t->obj_3e0, 0);
+    t->menu_3f0 = HandlePool_Add(g_menu_list(), t->obj_3e4, 0);
     t->page_3f4 = 1;
     if (from_save) {
         t->page_3f4 = 0;
@@ -179,14 +179,14 @@ GFUNC(0x175d74, void, TitleScene_HandleMenu, (TitleScene* t)) {
             if (t->flag_3fc != 0) { t->selected = SEL_QUIT; ui_update(); return; }
             const u32 app = g_app();
             if (App_Counter(8) == 5 && App_Field25(app) != 3 && App_FlagPair(app, 0x102) == 0) {
-                sub_1E62F8(app, 0x102, 1);
-                sub_1E62F8(app, 0x103, 1);
-                sub_1E62F8(app, 0x23, 1);
+                Inventory_Add(app, 0x102, 1);
+                Inventory_Add(app, 0x103, 1);
+                Inventory_Add(app, 0x23, 1);
             }
-            if (App_Counter(4) >= 3 && App_FlagPair(app, 0x106) == 0) sub_1E62F8(app, 0x106, 1);
-            if (App_Counter(7) >= 3 && App_FlagBit(app, 0x22) == 0) sub_1E62F8(app, 0x22, 1);
-            if (App_Counter(9) >= 3 && App_FlagBit(app, 0x24) == 0) sub_1E62F8(app, 0x24, 1);
-            if ((Object_Lookup(app, 0x47) >= 2 || Object_Lookup(app, 0x48) >= 2) && App_FlagBit(app, 0x25) == 0) sub_1E62F8(app, 0x25, 1);
+            if (App_Counter(4) >= 3 && App_FlagPair(app, 0x106) == 0) Inventory_Add(app, 0x106, 1);
+            if (App_Counter(7) >= 3 && App_FlagBit(app, 0x22) == 0) Inventory_Add(app, 0x22, 1);
+            if (App_Counter(9) >= 3 && App_FlagBit(app, 0x24) == 0) Inventory_Add(app, 0x24, 1);
+            if ((Object_Lookup(app, 0x47) >= 2 || Object_Lookup(app, 0x48) >= 2) && App_FlagBit(app, 0x25) == 0) Inventory_Add(app, 0x25, 1);
             if (sub_16A67C(addr_of(t) + 0x3b0, addr_of(t) + 4, addr_of(t), t->obj_3e0, 0.0f, 0.0f, t->obj_3e4, 1) != 0) {
                 t->selected = SEL_NEW; go_page(1); return;
             }

@@ -158,6 +158,112 @@ GFUNC(0x1e7ea8, void, Table_ReadBytes, (u32 obj, u32 index, u32 entry, u32 out))
     Table_ReadEntry(obj, index, entry, out, [](u32 o, u32 i, u32 v) { *G<u8>(o + i) = (u8)v; });
 }
 
+// 0x1b5bf4: writes `value` (cut to the table's bit width) at bit position `bitpos` of table `index`; the inverse of BitTable_Read
+GFUNC(0x1b5bf4, void, BitTable_Write, (u32 obj, u32 index, u32 value, u32 bitpos)) {
+    const u32 rec6 = *G<u8>(Cursor_Select(obj + 0xc, index) + 6);
+    const u32 block = Cursor_Select(obj + 0x24, rec6 & 3);
+    u32* d = G<u32>(*G<u32>(block));
+    const u32 width = *G<u8>(Cursor_Select(obj + 0xc, index) + 6) >> 2;
+    auto mask = [](u32 w) -> u32 { return w >= 32 ? 0xFFFFFFFFu : ((1u << w) - 1u); };
+    u32 clz = 0;                                              // number of leading zero bits (32 for 0)
+    while (clz < 32 && !((value << clz) & 0x80000000u)) ++clz;
+    if (32 - clz > width) value &= mask(width);
+    const u32 word = bitpos >> 5, shift = bitpos & 31;
+    if (width > 1) {
+        const u32 m = mask(width);
+        d[word] = (d[word] & ~(m << shift)) | (value << shift);
+        const u32 end = width + shift;
+        if (end >= 32) {                                      // the value continues in the next word
+            const u32 spill = end - 32;
+            const u32 amount = width - spill;                 // ARM: a register shift by 32 or more gives 0
+            d[word + 1] = (d[word + 1] & ~mask(spill)) | (amount >= 32 ? 0u : (value >> amount));
+        }
+        return;
+    }
+    d[word] = value ? (d[word] | (1u << shift)) : (d[word] & ~(1u << shift));
+}
+
+// Common part of 0x1e7d84 (bytes) and the word version: writes the `n` fields of entry `entry` of table `index` from in[]
+template <class Load>
+static void Table_WriteEntry(u32 obj, u32 index, u32 entry, u32 in, Load load) {
+    u32 rec = Cursor_Select(obj + 0xc, index);
+    if (entry >= *G<u16>(rec + 4)) return;
+    rec = Cursor_Select(obj + 0xc, index);
+    const u32 data = *G<u32>(rec);
+    rec = Cursor_Select(obj + 0xc, index);
+    const u32 field_bytes = *G<u8>(rec + 6) >> 2;
+    rec = Cursor_Select(obj + 0xc, index);
+    const u32 n = *G<u8>(rec + 7);
+    u32 pos = data + field_bytes * n * entry;
+    for (u32 i = 0; i < n; ++i) { BitTable_Write(obj, index, load(in, i), pos); pos += field_bytes; }
+}
+// 0x1ddbdc: writes entry `entry` of table `index` from 32-bit values; 0x1e7d84: from bytes
+GFUNC(0x1ddbdc, void, Table_WriteWords, (u32 obj, u32 index, u32 entry, u32 in)) {
+    Table_WriteEntry(obj, index, entry, in, [](u32 p, u32 i) { return *G<u32>(p + i * 4); });
+}
+GFUNC(0x1e7d84, void, Table_WriteBytes, (u32 obj, u32 index, u32 entry, u32 in)) {
+    Table_WriteEntry(obj, index, entry, in, [](u32 p, u32 i) { return (u32)*G<u8>(p + i); });
+}
+
+// 0x1e62f8: adds `count` (may be negative) of item `id` to the inventory, clamped to 0..99. A first-time gain of an item whose table flag (+0x18) is set
+// is also recorded in the "seen items" bit table (table 0x55, one bit per item).
+GFUNC(0x1e62f8, void, Inventory_Add, (u32 app_obj, u32 id, s32 count)) {
+    if (count > 0) {
+        const u32 ui = *G<u32>(0x2ec8d0);                       // a global that holds the item-table object
+        const u32 cur = ui + 0x134;
+        const u32 limit = *G<u32>(*G<u32>(ui + 0x138));
+        s32 idx = -1;
+        if (limit > id) { *G<u32>(cur + 0xc) = id; *G<u8>(cur + 0x14) = 1; idx = (s32)id; }
+        const u32 elem = Cursor_ElementAddr(cur, idx);
+        *G<u32>(cur + 0x10) = elem;
+        if (*G<u8>(elem + 0x18) != 0) {
+            const u32 app = g_app();
+            const u32 tmp = scratch_addr(2);
+            *G<u32>(tmp) = 0;
+            const u32 word = 1 + (id >> 5), bit = id & 31;
+            Table_ReadWords(app, 0x55, word, tmp);
+            *G<u32>(tmp) |= 1u << bit;
+            Table_WriteWords(app, 0x55, word, tmp);
+        }
+    }
+    const u32 a = scratch_addr(0), b = a + 4;
+    Table_ReadBytes(app_obj, 0xa, id, a);
+    Table_ReadBytes(app_obj, 0xb, id, b);
+    s32 total = (s32)*G<u8>(a) + (s32)*G<u8>(b) + count;
+    if (total < 0) total = 0; else if (total > 99) total = 99;
+    *G<u8>(a) = (u8)(total - (s32)*G<u8>(b));
+    Table_WriteBytes(app_obj, 0xa, id, a);
+}
+
+// ---- the pool of 16 handle slots (20 bytes each: {object, handle, state@8, kind@0xc, phase@0xd, flag@0xe, ...}); a generation counter is at pool+0x140 ----
+// 0x1ece40: puts `obj` into the first free slot and returns its handle (slot index + generation * 0x10000), also stored in obj+4; 0 when the pool is full
+GFUNC(0x1ece40, u32, HandlePool_Add, (u32 pool, u32 obj, u32 flag)) {
+    if (obj == 0) return 0;
+    u32 idx = 0;
+    while (*G<u32>(pool + idx * 20) != 0) { idx = (idx + 1) & 0xffff; if (idx >= 16) return 0; }
+    u16* gen = G<u16>(pool + 0x140);
+    *gen = (u16)(*gen + 1);
+    if (*gen == 0xffff) *gen = 1;
+    const u32 handle = idx + ((u32)*gen << 16);
+    *G<u32>(obj + 4) = handle;
+    const u32 e = pool + idx * 20;
+    *G<u32>(e) = obj;
+    *G<u32>(e + 4) = handle;
+    *G<u8>(e + 0xd) = 0;
+    *G<u32>(e + 8) = 0;
+    *G<u8>(e + 0xc) = (u8)flag;
+    *G<u8>(e + 0xe) = 1;
+    *G<u8>(e + 0xf) = 0; *G<u8>(e + 0x10) = 0; *G<u8>(e + 0x12) = 0; *G<u8>(e + 0x11) = 0; *G<u8>(e + 0x13) = 0;
+    return handle;
+}
+
+// 0x1e6e30: address of record `i` in an array of 0x6f0 byte records (party members)
+GFUNC(0x1e6e30, u32, Party_Member, (u32 base, u32 i)) { return base + i * 0x6f0; }
+// 0x1e989c: clears four fields of the object
+GFUNC(0x1e989c, void, Object_ClearA50, (u32 obj)) { *G<u32>(obj + 0xa50) = 0; *G<u32>(obj + 0xa54) = 0; *G<u32>(obj + 0xa58) = 0; *G<u32>(obj + 0xa5c) = 0; }
+// 0x1f74a0: stores a float in slot `i` of the UI state's float array (+0x128)
+GFUNC(0x1f74a0, void, Ui_SetFloat, (u32 obj, u32 i, float v)) { *G<float>(obj + 0x128 + i * 4) = v; }
+
 // ---- background music state (0x2ef608) ----
 struct BgmState { u8 busy; u8 follow_scene; u8 pad2[2]; u16 current; u16 forced; u16 previous; };
 inline BgmState* bgm() { return G<BgmState>(0x2ef608); }
