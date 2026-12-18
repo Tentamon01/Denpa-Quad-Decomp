@@ -94,7 +94,7 @@ GFUNC_R5(0x1761b8, TitleScene*, TitleScene_Create, (TitleScene* self)) {
         }
     }
     const u32 page_obj = (&t->menu_3e8)[t->page_3f4];
-    sub_1ECD50(g_menu_list(), page_obj, 1);
+    HandlePool_Begin(g_menu_list(), page_obj, 1);
     HandlePool_Start(g_menu_list(), page_obj, 0);
     u32 arg_w = 0, arg_h = 0, arg_flag = 0;          // arguments of the final 0x1f7aa8 call
     bool use_ui_object; u32 threshold;

@@ -6,7 +6,7 @@ GUEST_GLOBAL(u32, g_2ef830, 0x2ef830)
 
 // The original asks the kernel for the process id of two handles and only goes on when they are the same (it is a check that the code runs in the game's own process).
 // On the PC there is one process, so the answer is always yes.
-static bool InCurrentProcess() {
+bool InCurrentProcess() {
 #ifdef DENPA_ORACLE
     const u32 out = scratch_addr(3);
     s32 r = (s32)sub_2093C4(out, *G<u32>(0x2eff10));
@@ -143,4 +143,17 @@ GFUNC(0x1f2bd8, void, HandlePool_Start, (u32 pool, u32 handle, u32 flag)) {
         *G<u32>(e + 8) = 0;
     }
     HandlePool_UpdateSlot(pool, e);
+}
+
+// 0x1ecd50: begins the object of `handle`. A slot that is not running yet is marked "wait" (+0xd = 1, +8 = 0) when `now` is 0 or the check fails;
+// otherwise, if the object is ready (virtual 6), its flag is cleared (virtual 11 when virtual 12 says it is set) and the slot is set running (+0x10)
+GFUNC(0x1ecd50, void, HandlePool_Begin, (u32 pool, u32 handle, u32 now)) {
+    if (handle == 0) return;
+    const u32 e = PoolSlot(pool, handle);
+    if (!e || *G<u8>(e + 0x10) != 0) return;
+    if (now == 0 || !InCurrentProcess()) { *G<u8>(e + 0xd) = 1; *G<u32>(e + 8) = 0; return; }
+    const u32 obj = *G<u32>(e);
+    if (!vcall(obj, VF_IS_READY)) return;
+    if (vcall(obj, VF_HAS_FLAG)) vcall(obj, VF_SET_FLAG, 0);
+    *G<u8>(e + 0x10) = 1;
 }
