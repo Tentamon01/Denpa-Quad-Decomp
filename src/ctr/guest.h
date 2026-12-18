@@ -26,7 +26,7 @@ void guest_unimplemented(u32 addr);
 
 // Scratch space for a local variable whose address is passed to a callee (in the oracle the callee is translated code and needs a guest address, not a host stack address).
 #ifdef DENPA_ORACLE
-inline u32 scratch_addr(int slot) { return g_ov_cpu->r[13] - 0x10000u + (u32)slot * 16u; }
+inline u32 scratch_addr(int slot) { return g_ov_cpu->r[13] + (u32)slot * 16u; }   // inside the 0x100 byte frame ov_invoke reserves below the caller's sp
 #else
 inline u32 scratch_addr(int slot) { static u32 buf[16][4]; return (u32)(uintptr_t)buf[slot & 15]; }
 #endif
@@ -41,6 +41,10 @@ inline u32 scratch_addr(int slot) { static u32 buf[16][4]; return (u32)(uintptr_
       const u32 vt = *G<u32>(obj), fn = *G<u32>(vt + slot * 4);
       return guest_call(fn, obj, a1, a2, a3, 0.0f, 0.0f, 0, 0);
   }
+  inline u32 vcallf(u32 obj, u32 slot, float f) {                       // virtual call with one float argument
+      const u32 vt = *G<u32>(obj), fn = *G<u32>(vt + slot * 4);
+      return guest_call(fn, obj, 0, 0, 0, f, 0.0f, 0, 0);
+  }
 #else
   u32  vtable_addr(u32 guest_vt);                                    // the PC table standing for the original vtable
   [[noreturn]] void vcall_missing(const u32* vtable, u32 slot);   // the function in that slot is not decompiled yet
@@ -51,6 +55,11 @@ inline u32 scratch_addr(int slot) { static u32 buf[16][4]; return (u32)(uintptr_
       const u32* vt = *(const u32**)(uintptr_t)obj;
       if (!vt[slot]) vcall_missing(vt, slot);
       return ((u32(*)(u32, u32, u32, u32))(uintptr_t)vt[slot])(obj, a1, a2, a3);
+  }
+  inline u32 vcallf(u32 obj, u32 slot, float f) {
+      const u32* vt = *(const u32**)(uintptr_t)obj;
+      if (!vt[slot]) vcall_missing(vt, slot);
+      return ((u32(*)(u32, float))(uintptr_t)vt[slot])(obj, f);
   }
 #endif
 
@@ -70,10 +79,12 @@ inline u32& hidden_r5() { static u32 v = 0; return v; }   // value of r5 the cal
   template <class R, class... A> inline void ov_invoke(CPU& c, R (*f)(A...)) {
       int ri = 0, fi = 0; static_assert(sizeof...(A) <= 4, "stack arguments are not supported by the override shim");
       std::tuple<A...> args{ov_arg<A>(c, ri, fi)...};
+      c.r[13] -= 0x100;                                  // scratch frame (scratch_addr); callees run below it
       if constexpr (std::is_void_v<R>) std::apply(f, args);
       else if constexpr (std::is_floating_point_v<R>) c.s.f[0] = (float)std::apply(f, args);
       else if constexpr (std::is_pointer_v<R>) c.r[0] = addr_of(std::apply(f, args));
       else c.r[0] = (u32)std::apply(f, args);
+      c.r[13] += 0x100;
       c.pc = c.r[14];
   }
   #define GFUNC(addr, ret, name, args) ret name args; \

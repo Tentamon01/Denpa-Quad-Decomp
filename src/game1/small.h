@@ -28,3 +28,6 @@ u32 HandlePool_Add(u32 pool, u32 obj, u32 flag);
 u32 Party_Member(u32 base, u32 i);
 void Object_ClearA50(u32 obj);
 void Ui_SetFloat(u32 obj, u32 i, float v);
+void HandlePool_UpdateSlot(u32 pool, u32 slot);
+void HandlePool_UpdateAll(u32 pool, float dt);
+u32 HandlePool_Broadcast(u32 pool, u32 flag);

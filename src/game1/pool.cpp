@@ -1,0 +1,128 @@
+// The pool of 16 handle slots (see HandlePool_Add in small.cpp): every slot holds an object with virtual functions and a small state machine.
+#include "stubs.h"
+#include "small.h"
+
+GUEST_GLOBAL(u32, g_2ef830, 0x2ef830)
+
+// The original asks the kernel for the process id of two handles and only goes on when they are the same (it is a check that the code runs in the game's own process).
+// On the PC there is one process, so the answer is always yes.
+static bool InCurrentProcess() {
+#ifdef DENPA_ORACLE
+    const u32 out = scratch_addr(3);
+    s32 r = (s32)sub_2093C4(out, *G<u32>(0x2eff10));
+    if (r < 0) sub_20D308((u32)r);
+    const u32 a = *G<u32>(out);
+    r = (s32)sub_2093C4(out, *G<u32>(0x2d114c));
+    if (r < 0) sub_20D308((u32)r);
+    return a == *G<u32>(out);
+#else
+    return true;
+#endif
+}
+
+// the object's virtual functions used by the state machine (index = byte offset / 4)
+enum { VF_DESTROY = 1, VF_STOP = 2, VF_IS_STOPPED = 3, VF_UPDATE = 4, VF_BROADCAST = 5, VF_IS_READY = 6, VF_PREPARE = 7, VF_IS_DONE = 8, VF_HAS_FLAG = 12, VF_SET_FLAG = 11 };
+
+// the slot of `handle` in the pool, or 0 when the handle is stale
+static u32 PoolSlot(u32 pool, u32 handle) {
+    const u32 idx = handle & 0xffff;
+    if (idx >= 0x10) return 0;
+    const u32 e = pool + idx * 20;
+    return *G<u32>(e + 4) == handle ? e : 0;
+}
+
+// 0x1d1c0c: advances the state machine of one slot (state at +0xd: 0 free, 1/2 starting, 3..7 see below)
+GFUNC(0x1d1c0c, void, HandlePool_UpdateSlot, (u32 pool, u32 e)) {
+    if (*G<u8>(e + 0xd) == 0) return;
+    if (!InCurrentProcess()) return;
+    const u32 obj = *G<u32>(e);
+    auto clear_link = [&] {                                   // the slot this one is linked to (+8) goes back to state 2
+        const u32 h = *G<u32>(e + 8);
+        if (h != 0) {
+            const u32 other = PoolSlot(pool, h);
+            if (other) { *G<u8>(other + 0xd) = 2; *G<u32>(other + 8) = 0; }
+            *G<u32>(e + 8) = 0;
+        }
+    };
+    if (*G<u8>(e + 0x10) == 0 && (*G<u8>(e + 0xd) == 1 || *G<u8>(e + 0xd) == 2)) {
+        if (vcall(obj, VF_IS_READY)) {
+            if (vcall(obj, VF_HAS_FLAG)) vcall(obj, VF_SET_FLAG, 0);
+            *G<u8>(e + 0x10) = 1;
+        }
+    }
+    switch ((u32)*G<u8>(e + 0xd)) {
+    case 2:
+        if (*G<u8>(e + 0x10) == 0) return;
+        if (vcall(obj, VF_HAS_FLAG)) vcall(obj, VF_SET_FLAG, 0);
+        vcall(obj, VF_PREPARE);
+        *G<u8>(e + 0xd) = 3;
+        return;
+    case 3:
+        if (!vcall(obj, VF_IS_DONE)) return;
+        if (!vcall(obj, VF_HAS_FLAG)) vcall(obj, VF_SET_FLAG, 1);
+        *G<u8>(e + 0xd) = 0;
+        return;
+    case 4:
+        if (vcall(obj, VF_IS_DONE)) return;
+        *G<u8>(e + 0xd) = 0;
+        if (*G<u8>(e + 0x13) != 0) sub_197A78(pool, *G<u8>(pool + 0x142));
+        if (*G<u8>(e + 0x12) != 0) {
+            if (*G<u8>(e + 0x10) != 0) { vcall(obj, VF_STOP); *G<u8>(e + 0x10) = 0; }
+            *G<u8>(e + 0x12) = 0;
+            *G<u8>(e + 0xd) = 6;
+            return;
+        }
+        clear_link();
+        return;
+    case 5:
+        if (*G<u8>(e + 0x10) != 0) {
+            if (vcall(obj, VF_HAS_FLAG)) vcall(obj, VF_SET_FLAG, 0);
+            vcall(obj, VF_STOP);
+            *G<u8>(e + 0x10) = 0;
+        }
+        *G<u8>(e + 0xd) = 6;
+        *G<u32>(e + 8) = 0;
+        return;
+    case 6:
+        if (!vcall(obj, VF_IS_STOPPED)) return;
+        clear_link();
+        *G<u8>(e + 0xd) = 0;
+        return;
+    case 7: {
+        if (!vcall(obj, VF_IS_STOPPED)) return;
+        const u32 h = *G<u32>(e + 4);
+        if (h == 0) return;
+        const u32 slot = PoolSlot(pool, h);
+        if (!slot) return;
+        const u32 o = *G<u32>(slot);
+        if (o) vcall(o, VF_DESTROY);
+        *G<u32>(slot) = 0;
+        return;
+    }
+    default: return;
+    }
+}
+
+// 0x1ed494: updates every used slot: slots whose flag (+0x10) is set get their object's update function (float = time step), then the state machine runs
+GFUNC(0x1ed494, void, HandlePool_UpdateAll, (u32 pool, float dt)) {
+    for (u32 i = 0; i < 16; ++i) {
+        const u32 e = pool + i * 20;
+        const u32 obj = *G<u32>(e);
+        if (obj == 0) continue;
+        if (*G<u8>(e + 0x10) != 0) vcallf(obj, VF_UPDATE, dt);
+        HandlePool_UpdateSlot(pool, e);
+    }
+}
+
+// 0x1ed4f8: calls every used object's broadcast function; with `flag` the global at 0x2ef830 is prepared first
+// (the result is what the last slot left in r0: 0 for an empty slot, else the object's return value; the title scene returns it)
+GFUNC(0x1ed4f8, u32, HandlePool_Broadcast, (u32 pool, u32 flag)) {
+    if (flag) sub_1E6CBC(g_2ef830());
+    u32 r0 = 0;
+    for (u32 i = 0; i < 16; ++i) {
+        const u32 obj = *G<u32>(pool + i * 20);
+        r0 = obj;
+        if (obj) r0 = vcall(obj, VF_BROADCAST);
+    }
+    return r0;
+}

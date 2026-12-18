@@ -10,7 +10,7 @@ GFUNC(0x1760f4, bool, TitleScene_Tick, (TitleScene* t)) {
         return true;
     }
     const float dt = *G<float>(g_frame_time_p());
-    sub_1ED494(g_menu_list(), 0, 0, 0, dt);
+    HandlePool_UpdateAll(g_menu_list(), dt);
     sub_29805C(addr_of(t) + 4, 0, 0, 0, dt);
     TitleScene_HandleMenu(t);
     return false;
@@ -47,7 +47,7 @@ GFUNC(0x175c18, u32, TitleScene_Update, (TitleScene* t)) {
         sub_1E9840(addr_of(t) + 4, 0);
     }
     if ((count_set(t->list_3b4.get()) | t->count_3b0) != 0) busy = true;
-    return sub_1ED4F8(g_menu_list(), busy ? 0u : 1u);
+    return HandlePool_Broadcast(g_menu_list(), busy ? 0u : 1u);
 }
 
 static const u32 TITLE_VTABLE = 0x2deab8;
