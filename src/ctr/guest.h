@@ -63,6 +63,14 @@ inline u32 scratch_addr(int slot) { static u32 buf[16][4]; return (u32)(uintptr_
   }
 #endif
 
+
+// Calls a function through a stored function pointer (a callback field of a structure). Oracle: the pointer is a guest address; standalone: a PC function pointer.
+#ifdef DENPA_ORACLE
+  inline u32 fcall(u32 fn, u32 a0 = 0, u32 a1 = 0, u32 a2 = 0, u32 a3 = 0) { return guest_call(fn, a0, a1, a2, a3, 0.0f, 0.0f, 0, 0); }
+#else
+  inline u32 fcall(u32 fn, u32 a0 = 0, u32 a1 = 0, u32 a2 = 0, u32 a3 = 0) { return ((u32(*)(u32, u32, u32, u32))(uintptr_t)fn)(a0, a1, a2, a3); }
+#endif
+
 inline u32& hidden_r5() { static u32 v = 0; return v; }   // value of r5 the caller left for the callee (an allocator pool in the scene factory)
 
 // A decompiled function with its original address:  GFUNC(0x1760f4, bool, TitleScene_Tick, (TitleScene* t)) { ... }

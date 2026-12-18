@@ -49,3 +49,8 @@ void HandlePool_Start(u32 pool, u32 handle, u32 flag);
 void Ui_SelectElement(u32 idx);
 void Ui_SelectElement1();
 u32 Game_Alloc_B(u32 size);
+void FreeList_Release(u32 pool, u32 node);
+u32 Heap_FreeNonNull(u32 heap, u32 ptr);
+void Resource_Free(u32 loader, u32 node, u32 callback);
+void Pack_ReleaseNow(u32 loader, u32 id);
+void Pack_Release(u32 loader, u32 id);

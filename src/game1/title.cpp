@@ -140,7 +140,7 @@ GFUNC(0x1765cc, void, TitleScene_Destroy, (TitleScene* t)) {
         sub_1ECB78(g_sound(), 0, 0);
     }
     sub_20DC54(g_2ef708());
-    for (int i = 3; i >= 0; --i) sub_108A80(g_pack_loader(), PACKS[i]);
+    for (int i = 3; i >= 0; --i) Pack_Release(g_pack_loader(), PACKS[i]);
     Game_Free(SmallList_Destroy(addr_of(t) + 0x3b0) - 0x3ac - 4);
 }
 
