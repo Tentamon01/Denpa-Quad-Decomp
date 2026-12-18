@@ -108,8 +108,9 @@ GFUNC_R5(0x1761b8, TitleScene*, TitleScene_Create, (TitleScene* self)) {
     }
     if (use_ui_object) {
         UiObject* o = G<UiObject>(g_ui_object());
-        if (*o->p4.get() > threshold) { o->f0c = threshold; o->b14 = 1; }
-        const u32 r = sub_1F8408(addr_of(o));
+        s32 idx = -1;
+        if (*o->p4.get() > threshold) { o->f0c = threshold; o->b14 = 1; idx = (s32)threshold; }
+        const u32 r = Cursor_ElementAddr(addr_of(o), idx);
         o->f10 = r;
         arg_h = *G<u16>(r + 2);
         arg_w = *G<u16>(r);
@@ -150,8 +151,9 @@ GFUNC(0x175d74, void, TitleScene_HandleMenu, (TitleScene* t)) {
     if (sub_2A19F8(g_menu_list(), (&t->menu_3e8)[t->page_3f4]) == 0) return;
     auto ui_update = [&] {                                                           // 0x176088
         UiObject* ui = G<UiObject>(g_ui_object());
-        if (*ui->p4.get() > (u32)t->selected) { ui->f0c = (u32)t->selected; ui->b14 = 1; }
-        const u32 r = sub_1F8408(addr_of(ui));
+        s32 idx = -1;
+        if (*ui->p4.get() > (u32)t->selected) { ui->f0c = (u32)t->selected; ui->b14 = 1; idx = t->selected; }
+        const u32 r = Cursor_ElementAddr(addr_of(ui), idx);
         ui->f10 = r;
         static const float UI_SCALE = 0.3f;                                          // float at 0x2d1b38
         sub_1ECFF8(*G<u16>(r), *G<u16>(r + 2), 0, 0, UI_SCALE);
@@ -184,7 +186,7 @@ GFUNC(0x175d74, void, TitleScene_HandleMenu, (TitleScene* t)) {
             if (App_Counter(4) >= 3 && App_FlagPair(app, 0x106) == 0) sub_1E62F8(app, 0x106, 1);
             if (App_Counter(7) >= 3 && App_FlagBit(app, 0x22) == 0) sub_1E62F8(app, 0x22, 1);
             if (App_Counter(9) >= 3 && App_FlagBit(app, 0x24) == 0) sub_1E62F8(app, 0x24, 1);
-            if ((sub_1F2970(app, 0x47) >= 2 || sub_1F2970(app, 0x48) >= 2) && App_FlagBit(app, 0x25) == 0) sub_1E62F8(app, 0x25, 1);
+            if ((Object_Lookup(app, 0x47) >= 2 || Object_Lookup(app, 0x48) >= 2) && App_FlagBit(app, 0x25) == 0) sub_1E62F8(app, 0x25, 1);
             if (sub_16A67C(addr_of(t) + 0x3b0, addr_of(t) + 4, addr_of(t), t->obj_3e0, 0.0f, 0.0f, t->obj_3e4, 1) != 0) {
                 t->selected = SEL_NEW; go_page(1); return;
             }

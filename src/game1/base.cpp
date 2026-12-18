@@ -1,12 +1,13 @@
 // Small handlers shared by the scene classes (vtable slots of the scene base class).
 #include "title.h"
 #include "stubs.h"
+#include "small.h"
 
 GUEST_GLOBAL(u32, g_2ef784, 0x2ef784)     // pointer to a pointer to the object these handlers talk to
 
 // 0x28b5bc and 0x28b5e4 (two identical copies of the same code): is the thing at the object asking for "2"?
-GFUNC(0x28b5bc, bool, SceneBase_Query_A, ()) { return sub_1DC85C(*G<u32>(g_2ef784()), 2) != 0; }
-GFUNC(0x28b5e4, bool, SceneBase_Query_B, ()) { return sub_1DC85C(*G<u32>(g_2ef784()), 2) != 0; }
+GFUNC(0x28b5bc, bool, SceneBase_Query_A, ()) { return Range_Valid(*G<u32>(g_2ef784()), 2) != 0; }
+GFUNC(0x28b5e4, bool, SceneBase_Query_B, ()) { return Range_Valid(*G<u32>(g_2ef784()), 2) != 0; }
 
 // 0x28b60c: forwards a request with the constant 0.0 / mode 2 (tail call of 0x1b4764)
 GFUNC(0x28b60c, u32, SceneBase_Request, ()) {

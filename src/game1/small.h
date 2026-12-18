@@ -10,3 +10,6 @@ u32 App_Counter(u32 n);
 u32 App_FlagPair(u32 app, u32 id);
 u32 SmallList_Init(u32 obj);
 u32 Object_SetAndNotify(u32 obj, u32 v0, u32 v1);
+u32 Cursor_ElementAddr(u32 cursor, s32 index);
+u32 Object_Lookup(u32 obj, u32 index);
+u32 Range_Valid(u32 obj, u32 mode);
