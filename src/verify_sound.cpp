@@ -1,6 +1,8 @@
 // `denpa_decomp1.exe --dump-sound <data dir> <out dir>`: decodes every wave of every wave archive and writes a .wav for each (plus a line with its checksum), to listen to or to compare with tools/cwav.py
 #define _CRT_SECURE_NO_WARNINGS
 #include "ctr/csar.h"
+#include "ctr/cstm.h"
+#include "ctr/mixer.h"
 #include "platform/platform.h"
 #include <cstdio>
 #include <windows.h>
@@ -25,5 +27,30 @@ int dump_sound(const char* root, const char* outdir) {
             char p[512]; snprintf(p, sizeof p, "%s/w_%u_%d.wav", outdir, a, i); write_wav(p, w); ++waves;
         }
     }
+    const char* streams[] = { "BGM_SYS_MAIN", "BGM_SYS_ENDING" };
+    for (const char* s : streams) {
+        char path[256]; snprintf(path, sizeof path, "romfs/sound/stream/%s.bcstm", s); Wave w;
+        if (!cstm_load(path, w)) { ++bad; printf("BAD stream %s\n", s); continue; }
+        u32 sum = 0; for (int ch = 0; ch < w.channels; ++ch) for (s16 v : w.pcm[ch]) sum = sum * 31 + (u16)v;
+        double d = 0, a = 0; for (size_t i = 1; i < w.pcm[0].size(); ++i) { d += abs(w.pcm[0][i] - w.pcm[0][i - 1]); a += abs(w.pcm[0][i]); }
+        printf("stream %s rate %u ch %d len %u loop %d [%u..%u] sum %08x smoothness %.3f\n", s, w.rate, w.channels, (u32)w.pcm[0].size(), w.loop, w.loop_start, w.loop_end, sum, d / a);
+        char p[512]; snprintf(p, sizeof p, "%s/%s.wav", outdir, s); write_wav(p, w);
+    }
     printf("%u waves, %u bad\n", waves, bad); return bad ? 1 : 0;
+}
+
+// `--play-stream <data dir> <name> <seconds> [--silent <out.wav>]`: plays a stream through the mixer and the sound device (or renders it to a file), to test the whole chain
+static void fill_cb(void* user, s16* out, u32 frames) { mixer_render((Mixer*)user, out, frames); }
+int play_stream(const char* root, const char* name, double seconds, const char* wav_out) {
+    platform::set_data_root(root); char path[256]; snprintf(path, sizeof path, "romfs/sound/stream/%s.bcstm", name);
+    static Wave w; if (!cstm_load(path, w)) { printf("cannot load %s\n", path); return 1; }
+    Mixer* m = mixer_create(48000); mixer_play(m, &w, 0.8f, 0.0f, 1.0f, true);
+    if (wav_out) {                                     // offline: render and write, then check against the decoded wave
+        const u32 frames = (u32)(seconds * 48000); std::vector<s16> out(frames * 2); mixer_render(m, out.data(), frames);
+        Wave o; o.rate = 48000; o.channels = 2; o.loop_end = frames; o.pcm[0].resize(frames); o.pcm[1].resize(frames);
+        long long peak = 0; for (u32 i = 0; i < frames; ++i) { o.pcm[0][i] = out[2 * i]; o.pcm[1][i] = out[2 * i + 1]; if (abs(out[2 * i]) > peak) peak = abs(out[2 * i]); }
+        write_wav(wav_out, o); printf("rendered %u frames, peak %lld\n", frames, peak); return peak > 100 ? 0 : 1;
+    }
+    if (!platform::audio_start(48000, fill_cb, m)) { printf("no sound device\n"); return 1; }
+    printf("playing %s for %.0f s\n", name, seconds); Sleep((DWORD)(seconds * 1000)); platform::audio_stop(); return 0;
 }

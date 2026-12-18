@@ -11,4 +11,7 @@ double time_seconds();                                 // monotonic clock
 bool read_file(const char* relative_path, void** data, u32* size);   // a file from the game's data folder (decomp\data\<game>\romfs\...)
 void set_data_root(const char* dir);
 void log(const char* fmt, ...);
+// Sound output: calls fill(out, frames) from an audio thread for 16-bit stereo at `rate`. Returns false if there is no sound device.
+bool audio_start(u32 rate, void (*fill)(void* user, s16* out_stereo, u32 frames), void* user);
+void audio_stop();
 }
