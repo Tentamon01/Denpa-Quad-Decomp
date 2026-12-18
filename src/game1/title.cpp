@@ -20,8 +20,8 @@ GFUNC(0x1760f4, bool, TitleScene_Tick, (TitleScene* t)) {
 GFUNC(0x176174, bool, TitleScene_Enter, (TitleScene* t)) {
     t->flag_3c8 = 1;
     t->flag_3fe = 0;
-    if (sub_277520(g_app_state()) != 0) return false;
-    sub_28B634(addr_of(t));
+    if (Object_SByte14a(g_app_state()) != 0) return false;
+    Scene_StartTransition();
     return true;
 }
 
@@ -66,7 +66,7 @@ GFUNC_R5(0x1761b8, TitleScene*, TitleScene_Create, (TitleScene* self)) {
     if (host_mode == 2) t->flag_3fc = 1;
     for (int i = 0; i < 4; ++i) Forward_2ef990(g_pack_loader(), PACKS[i]);
     sub_2969F0(addr_of(t) + 4);
-    sub_297294(addr_of(t) + 4);
+    Object_CacheFloat(addr_of(t) + 4);
     u32 p = sub_20DAE4(0x88, pool);
     if (p) p = sub_29D1E8(p, addr_of(t) + 4, (u32)(s32)(s8)t->flag_3fc);
     t->obj_3dc = p;
@@ -84,12 +84,12 @@ GFUNC_R5(0x1761b8, TitleScene*, TitleScene_Create, (TitleScene* self)) {
         t->page_3f4 = 0;
     } else if (*G<u32>(Table_EntryAddr(g_scene_host(), 1)) == 3) {
         const u32 app = *G<u32>(g_app());
-        if (*G<u16>(app + 0x1108) != 1 && sub_1E8998(app, 2) != 0 && sub_1E89DC() == 0) t->page_3f4 = 2;
+        if (*G<u16>(app + 0x1108) != 1 && Flag23_IsSet(app, 2) != 0 && Global_GetFlagB() == 0) t->page_3f4 = 2;
     }
     if (*G<u32>(Table_EntryAddr(g_scene_host(), 1)) == 3) {
         const u32 app = *G<u32>(g_app());
         if (*G<u16>(app + 0x1108) == 0xd) {
-            if (sub_1E8998(app, 2) != 0 && sub_2AD9F4(app + 0x3fc) == 0x37) t->page_3f4 = 2;
+            if (Flag23_IsSet(app, 2) != 0 && App_Field28(app + 0x3fc) == 0x37) t->page_3f4 = 2;
             else t->page_3f4 = 1;
         }
     }
@@ -120,10 +120,10 @@ GFUNC_R5(0x1761b8, TitleScene*, TitleScene_Create, (TitleScene* self)) {
         }
     }
     sub_1F7AA8(arg_w, arg_h, arg_flag, 0, 0.5f);
-    sub_1F6C24(g_ui(), 0x3c);
+    App_SetTargetFps(g_ui(), 0x3c);
     sub_1F6CE8(g_ui(), 0x1e, 0, 0, -1.0f, -1.0f);
     sub_1ECCE8(3);
-    sub_1A79D4(0);
+    Global_SetFlagA(0);
     return t;
 }
 
@@ -131,7 +131,7 @@ GFUNC_R5(0x1761b8, TitleScene*, TitleScene_Create, (TitleScene* self)) {
 GFUNC(0x1765cc, void, TitleScene_Destroy, (TitleScene* t)) {
     t->vtable = vtable_addr(TITLE_VTABLE);
     sub_1ECC84(TITLE_VTABLE);
-    sub_1F6C24(g_ui(), 0x1e);
+    App_SetTargetFps(g_ui(), 0x1e);
     sub_296B0C(addr_of(t) + 4);
     sub_1ED230(g_menu_list());
     const bool keep_sound = t->selected == 3 && App_Field2d(*G<u32>(g_app()) + 0x3fc) == 0xd;
@@ -141,7 +141,7 @@ GFUNC(0x1765cc, void, TitleScene_Destroy, (TitleScene* t)) {
     }
     sub_20DC54(g_2ef708());
     for (int i = 3; i >= 0; --i) sub_108A80(g_pack_loader(), PACKS[i]);
-    sub_20DB3C(sub_1DC2DC(addr_of(t) + 0x3b0) - 0x3ac - 4);
+    Game_Free(SmallList_Destroy(addr_of(t) + 0x3b0) - 0x3ac - 4);
 }
 
 // 0x175d74: reads what the player did on the current page and turns it into the chosen entry (t->selected), then updates the UI object.

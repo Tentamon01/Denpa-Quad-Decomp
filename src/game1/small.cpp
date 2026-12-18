@@ -62,8 +62,8 @@ GFUNC(0x1ed154, u32, Object_SetAndNotify, (u32 obj, u32 v0, u32 v1)) {
     *G<u32>(obj + 0x18) = v0;
     *G<u32>(obj + 0x1c) = v1;
     *G<u32>(obj + 0x28) |= 8;
-    sub_1BA7C0(g_2ef77c(), *G<u32>(obj + 0x28), v1);
-    return sub_28C9A8(g_2ef780());
+    Pair_Reset(g_2ef77c());
+    return Object_ResetControl(g_2ef780());
 }
 
 // A "cursor" over a table: +4 is the table, +0xc the current index, +0x10 the current element, +0x14 a flag.
