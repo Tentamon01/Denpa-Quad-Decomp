@@ -2,7 +2,6 @@
 // Signature of every stub: u32 sub_<ADDR>(u32 a0, u32 a1, u32 a2, u32 a3, float f0) -> r0.
 STUB(29805C)
 STUB(1DC580)
-STUB(1E9840)
 STUB(163178)
 STUB(29824C)
 STUB(2969F0)

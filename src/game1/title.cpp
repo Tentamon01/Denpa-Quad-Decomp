@@ -41,10 +41,10 @@ GFUNC(0x175c18, u32, TitleScene_Update, (TitleScene* t)) {
         }
     }
     if (t->flag_3fd) {
-        sub_1E9840(addr_of(t) + 4, 1);
+        Fade_Set(addr_of(t) + 4, 1);
         sub_163178(0);
         t->flag_3fd = 0;
-        sub_1E9840(addr_of(t) + 4, 0);
+        Fade_Set(addr_of(t) + 4, 0);
     }
     if ((count_set(t->list_3b4.get()) | t->count_3b0) != 0) busy = true;
     return HandlePool_Broadcast(g_menu_list(), busy ? 0u : 1u);

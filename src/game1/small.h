@@ -63,3 +63,8 @@ void Voice_SetFade2(u32 v, u32 out, s32 frames);
 s32 SoundPlayer_FindVoice(u32 player, u32 id);
 u32 Sound_FadeOut(u32 player, u32 id, s32 frames);
 u32 Sound_Fade2Out(u32 player, u32 id, s32 frames);
+u32 FadeObj_Ctor(u32 o);
+void Fade_Start(u32 pool, float a, float b);
+void HandlePool_Stop(u32 pool, u32 handle, u32 now, u32 notify);
+void Fade_Hide(u32 pool, float a);
+void Fade_Set(u32 obj, s32 on);

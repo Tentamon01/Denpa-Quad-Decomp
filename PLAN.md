@@ -58,13 +58,17 @@ Worklists (addresses only): `worklists/first_use_order.txt` (order of first exec
 | FreeList_Release, Heap_FreeNonNull, Resource_Free, Pack_ReleaseNow, Pack_Release | 0x20ba08 / 0x20de00 / 0x20ba2c / 0x108abc / 0x108a80 | each alone: memory, registers, calls (Resource_Free: call-trace difference = its direct call of Heap_FreeNonNull, which is decompiled too; the callback call matches) | 42 / 407 / 38 / (inside Pack_Release) / 4 calls, 0 memory or register mismatches |
 | sound.cpp: List_Remove, List_InsertBefore, Voice_Insert, Voice_Resort, Voice_FadeOut, SoundPlayer_FindVoice, Sound_FadeOut | 0x207e9c 0x207710 0x139c90 0x139c68 0x200258 0x1f90fc 0x1fb088 | each alone: memory, registers, r0, calls (Sound_FadeOut: call-trace difference = the virtual call made by its direct callee) | 329 / 1001 / 15 / 1 / 1 / 19 / 13 calls, 0 memory or register mismatches (Voice_FadeOut's float fade math matched bit for bit once) |
 | Voice_SetFade2, Sound_Fade2Out | 0x264fe0 / 0x1df090 | not reached by the title run: unverified | 0 calls |
-| Inventory_Add | 0x1e62f8 | not reached by the title run: unverified | 0 calls |
+| ui.cpp: FadeObj_Ctor, Fade_Start, Fade_Hide, HandlePool_Stop (through Fade_Hide), Fade_Set | 0x28f26c 0x1d4ef4 0x1ecef0 0x1ecf08 0x1e9840 | each alone, run with `DENPA_PROBE` because the title run never reaches them: memory, registers (call-trace differences are nested-decompiled artifacts). The probe caught a wrong float constant (0.6 and 0.2, not 0.3 and 0.4): constants must be read from the literal pool, not guessed from a disassembly listing | 1 / 1 / 1 / 1 / 2 calls, 0 memory or register mismatches after the fix |
+| Inventory_Add (re-run with the probe) | 0x1e62f8 | probe: memory, registers, calls | 2 calls, 0 mismatches |
 | Bgm_Update | 0x1ecff8 | alone: memory, registers, calls | 3 calls (one path: follow-scene); the fade-out and scene-change branches are untested |
 | Handle_Release | 0x1d6984 | written from the disassembly, not reached in the title run | unverified |
 
 Harness notes (with every override active at once the shadow replay can fault inside nested overrides; run the functions individually with `DENPA_OVERRIDE_ONLY`, as above; a function that calls another overridden function reports call-trace differences, because the replay runs the callee's override too; verify such callers with `DENPA_OVERRIDE_ONLY=<name>`): a call whose callee blocks on a kernel object is run (other threads keep going) but cannot be replayed, so it is counted as 'blocked, not verified'. Kernel-dependent memory (timestamps,
 handles) can differ between the two runs: use `DENPA_SHADOW_OBJ=Name=<hex size>` to compare only the object, and rely on the call-trace comparison. `DENPA_OVERRIDE_ONLY=Name` tests one function with its callers still translated.
 The title scene's still-unwritten vtable slots: 0x28b60c, 0x28b5bc, 0x28b5e4 (shared base-class handlers), 0x1d6984.
+
+## Probing functions the title run does not reach
+`DENPA_PROBE=<fn>:<a0>:<a1>:<a2>:<a3>:<f0>:<f1>[;...]` with `DENPA_PROBE_FROM=<vblank>` makes the recompilation call a guest function once from the running thread; with `DENPA_SHADOW=1` and `DENPA_OVERRIDE_ONLY=<name>` that shadow-verifies a decompiled function with chosen arguments. An argument written `*<hex>` is the word at that guest address. The arguments must point at valid memory.
 
 ## Where the title screen stands
 Decompiled and shadow-checked (see the table above): the scene object (create/enter/update/tick/menu/destroy), shared base handlers, the table/cursor/bit-field
