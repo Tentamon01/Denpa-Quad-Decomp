@@ -7,6 +7,9 @@
 #include "ctr/sequencer.h"
 #include "platform/platform.h"
 #include <cstdio>
+#include <map>
+#include <array>
+#include <algorithm>
 #define NOMINMAX
 #include <windows.h>
 static void write_wav(const char* path, const Wave& w) {
@@ -68,6 +71,9 @@ int dump_banks(const char* root) {
         for (auto& r : b.regions) { if (r.wave_id >= b.waves.size()) ++badwave; if (r.root_key < rk0) rk0 = r.root_key; if (r.root_key > rk1) rk1 = r.root_key; }
         printf("bank file %u: %zu waves, %u instruments, %zu regions, %u regions with a bad wave number, root keys %d..%d\n", i, b.waves.size(), inst, b.regions.size(), badwave, rk0, rk1); ++banks;
     }
+    { std::map<std::array<int, 5>, int> hist; for (u32 i = 0; i < c.files.size(); ++i) { u32 size; const u8* f = csar_file(c, i, &size); if (!f || memcmp(f, "CBNK", 4)) continue; Bank b; if (!bank_parse(f, size, b)) continue; for (auto& r : b.regions) ++hist[{ r.attack, r.decay, r.sustain, r.hold, r.release }]; }
+      std::vector<std::pair<int, std::array<int, 5>>> v; for (auto& kv : hist) v.push_back({ kv.second, kv.first }); std::sort(v.rbegin(), v.rend());
+      printf("%zu distinct envelopes (attack decay sustain hold release):\n", v.size()); for (size_t i = 0; i < v.size() && i < 16; ++i) printf("  %4d x  %3d %3d %3d %3d %3d\n", v[i].first, v[i].second[0], v[i].second[1], v[i].second[2], v[i].second[3], v[i].second[4]); }
     printf("%u banks, %u bad\n", banks, bad); return bad ? 1 : 0;
 }
 

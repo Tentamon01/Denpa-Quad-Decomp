@@ -27,7 +27,7 @@ struct Track {
     int transpose = 0, bend_range = 2, prio = 64;
     bool notewait = true, tie = false; int atk = -1, dec = -1, sus = -1, rel = -1; int vars[16]{};
     struct Loop { u32 pc; int count; }; std::vector<Loop> loops; std::vector<u32> calls;
-    bool cond = true; bool skip_next = false;
+    bool cond = true; bool skip_next = false; int notes = 0;
 };
 struct Sequencer {
     const Csar* arc; Mixer* mixer; std::mutex lock;
@@ -61,14 +61,14 @@ static void note_on(Sequencer* s, Sequencer::Song& song, int ti, int key, int ve
     const int atk = t.atk >= 0 ? t.atk : r->attack, dec = t.dec >= 0 ? t.dec : r->decay, sus = t.sus >= 0 ? t.sus : r->sustain, rel = t.rel >= 0 ? t.rel : r->release;
     v.a_rate = 1.0f / (time_attack(atk) * rate); v.d_rate = 1.0f / (time_decay(dec) * rate); v.r_rate = 1.0f / (time_release(rel) * rate);
     v.sustain = sus / 127.0f; v.hold_left = r->hold * 0.01f * rate;
-    const double sec_per_tick = 60.0 / (song.tempo * song.tpb); v.samples_left = len_ticks ? (u32)std::max(1.0, len_ticks * sec_per_tick * rate) : 0;
+    const double sec_per_tick = 60.0 / (song.tempo * song.tpb); v.samples_left = (u32)std::max(1.0, std::max<u32>(len_ticks, 1) * sec_per_tick * rate);
     if (s->voices.size() >= 64) { size_t oldest = 0; for (size_t i = 1; i < s->voices.size(); ++i) if (s->voices[i].age < s->voices[oldest].age) oldest = i; s->voices.erase(s->voices.begin() + oldest); }
     s->voices.push_back(v);
 }
 static void voice_refresh(NoteVoice& v, const Sequencer::Song& song) {                 // re-reads the track's live volume, pan and pitch bend
     const Track& t = song.tracks[v.track];
     v.step = std::pow(2.0, ((v.k - v.root) + t.bend / 128.0 * t.bend_range) / 12.0) * v.rpitch * v.base_step;
-    const float g = song.volume * v.vel * (t.vol / 127.0f) * (t.expr / 127.0f) * (t.main_vol / 127.0f) * v.rvol * 0.35f;
+    const float g = song.volume * v.vel * (t.vol / 127.0f) * (t.expr / 127.0f) * (t.main_vol / 127.0f) * v.rvol * 0.22f;
     const float pan = std::min(1.0f, std::max(-1.0f, ((t.pan - 64) + v.rpan) / 63.0f)), ang = (pan + 1.0f) * 0.78539816f;
     v.gl = std::cos(ang) * g; v.gr = std::sin(ang) * g;
 }
@@ -105,13 +105,14 @@ static void run_track(Sequencer* s, Sequencer::Song& song, int ti, u32 rate) {
         const bool run = !(prefix == 0xa2 && t.skip_next);
         if (op < 0x80) {
             const int vel = d[t.pc++]; const u32 len = varint(d, t.pc);
-            if (run) { note_on(s, song, ti, op, vel, len, rate); if (t.notewait) t.wait = len; }
+            if (run) { ++t.notes; note_on(s, song, ti, op, vel, len, rate); if (t.notewait) t.wait = len; }
             continue;
         }
         switch (op) {
         case 0x80: t.wait = varint(d, t.pc); break;
         case 0x81: t.prg = (int)varint(d, t.pc); break;
         case 0x88: { const int tr = d[t.pc]; const u32 off = (d[t.pc + 1] << 16) | (d[t.pc + 2] << 8) | d[t.pc + 3]; t.pc += 4;
+                     if (getenv("DENPA_DEBUG_SEQ")) printf("track %d opens track %d at %u (%.2f s)\n", ti, tr, off, s->elapsed);
                      if (tr < 16 && run) { Track& n = song.tracks[tr]; n = Track(); n.active = true; n.pc = off; n.prg = 0; } break; }
         case 0x89: { const u32 off = (d[t.pc] << 16) | (d[t.pc + 1] << 8) | d[t.pc + 2]; t.pc += 3; if (run) t.pc = off; break; }
         case 0x8a: { const u32 off = (d[t.pc] << 16) | (d[t.pc + 1] << 8) | d[t.pc + 2]; t.pc += 3; if (run) { t.calls.push_back(t.pc); t.pc = off; } break; }
@@ -119,7 +120,7 @@ static void run_track(Sequencer* s, Sequencer::Song& song, int ti, u32 rate) {
         case 0xd4: { const int n = d[t.pc++]; t.loops.push_back({ t.pc, n }); break; }
         case 0xfc: if (!t.loops.empty()) { Track::Loop& l = t.loops.back(); if (l.count == 0 || --l.count > 0) t.pc = l.pc; else t.loops.pop_back(); } break;
         case 0xfe: t.pc += 2; break;
-        case 0xff: t.active = false; break;
+        case 0xff: t.active = false; if (getenv("DENPA_DEBUG_SEQ")) printf("track %d ended at %.2f s (%d notes)\n", ti, s->elapsed, t.notes); break;
         case 0xb0: song.tpb = (float)std::max<int>(1, d[t.pc++]); break;
         case 0xe1: song.tempo = (float)std::max<int>(1, value16()); break;
         case 0xe0: value16(); break;
@@ -203,5 +204,6 @@ static void seq_source(void* user, float* acc, u32 frames, u32 rate) {
             if (v.dead) s->voices.erase(s->voices.begin() + vi); else ++vi;
         }
         acc[2 * i] += l; acc[2 * i + 1] += r; s->elapsed += 1.0 / rate;
+        if (getenv("DENPA_DEBUG_SEQ") && (u32)(s->elapsed * rate) % (rate * 5) == 0) { int st[5] = {0}, lp = 0; for (auto& vv : s->voices) { ++st[vv.stage]; lp += vv.loop; } printf("%.0f s: %zu voices (attack %d hold %d decay %d sustain %d release %d; looping waves %d)\n", s->elapsed, s->voices.size(), st[0], st[1], st[2], st[3], st[4], lp); }
     }
 }

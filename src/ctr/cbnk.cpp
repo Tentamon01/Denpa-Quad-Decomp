@@ -16,7 +16,7 @@ static int region_at(Ctx& c, const u8* r) {
     if (flags & 8) { memcpy(&g.pitch, q, 4); q += 4; }
     if (flags & 0x10) q += 4;
     if (flags & 0x200) {                                   // a reference (offset relative to the reference itself)
-        const u8* ref = q; const u8* e = ref + rd32(ref + 4);
+        const u8* ref = r + rd32(q); const u8* e = ref + rd32(ref + 4);          // the field is an offset (from the region) to a reference to the envelope
         if (ok(c, e, 5)) { g.attack = e[0]; g.decay = e[1]; g.sustain = e[2]; g.hold = e[3]; g.release = e[4]; }
     }
     g.valid = true;
