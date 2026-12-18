@@ -277,7 +277,7 @@ GFUNC(0x1ecff8, void, Bgm_Update, (u32 mode, float seconds)) {
     const float frame_time = *G<float>(g_ui_state() + 0x114);
     if (b->follow_scene == 0) {
         const s32 fade = (s32)(0.3f / frame_time);               // 0.3 s (float at 0x2d1b38)
-        if (b->current != 0) { sub_1FB088(g_sound_player(), b->current, (u32)fade); b->current = 0; }
+        if (b->current != 0) { Sound_FadeOut(g_sound_player(), b->current, (u32)fade); b->current = 0; }
         return;
     }
     const s32 fade = (s32)(seconds / frame_time);
@@ -302,12 +302,12 @@ GFUNC(0x1ecff8, void, Bgm_Update, (u32 mode, float seconds)) {
     if (cur == 0 || cur == track) return;
     if (bgm()->busy != 0) return;
     if (scene_kind == 3 && sel == 4) {
-        sub_1DF090(g_sound_player(), cur, (u32)fade);
+        Sound_Fade2Out(g_sound_player(), cur, (u32)fade);
         bgm()->previous = bgm()->current;
         bgm()->current = 0;
         return;
     }
-    sub_1FB088(g_sound_player(), cur, (u32)fade);
+    Sound_FadeOut(g_sound_player(), cur, (u32)fade);
     bgm()->previous = 0;
     bgm()->current = 0;
 }

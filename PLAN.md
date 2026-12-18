@@ -56,6 +56,8 @@ Worklists (addresses only): `worklists/first_use_order.txt` (order of first exec
 | Global_GetFlagB, App_Field28 | 0x1e89dc / 0x2ad9f4 | not reached by the title run: unverified | 0 calls |
 | HandlePool_Start, Ui_SelectElement, Ui_SelectElement1, Game_Alloc_B | 0x1f2bd8 / 0x1ecce8 / 0x1ecc84 / 0x20dae4 | each alone: memory, registers, calls (HandlePool_Start: call-trace difference from its direct call of UpdateSlot) | 1 / 1 / 1 / 343 calls, 0 memory or register mismatches |
 | FreeList_Release, Heap_FreeNonNull, Resource_Free, Pack_ReleaseNow, Pack_Release | 0x20ba08 / 0x20de00 / 0x20ba2c / 0x108abc / 0x108a80 | each alone: memory, registers, calls (Resource_Free: call-trace difference = its direct call of Heap_FreeNonNull, which is decompiled too; the callback call matches) | 42 / 407 / 38 / (inside Pack_Release) / 4 calls, 0 memory or register mismatches |
+| sound.cpp: List_Remove, List_InsertBefore, Voice_Insert, Voice_Resort, Voice_FadeOut, SoundPlayer_FindVoice, Sound_FadeOut | 0x207e9c 0x207710 0x139c90 0x139c68 0x200258 0x1f90fc 0x1fb088 | each alone: memory, registers, r0, calls (Sound_FadeOut: call-trace difference = the virtual call made by its direct callee) | 329 / 1001 / 15 / 1 / 1 / 19 / 13 calls, 0 memory or register mismatches (Voice_FadeOut's float fade math matched bit for bit once) |
+| Voice_SetFade2, Sound_Fade2Out | 0x264fe0 / 0x1df090 | not reached by the title run: unverified | 0 calls |
 | Inventory_Add | 0x1e62f8 | not reached by the title run: unverified | 0 calls |
 | Bgm_Update | 0x1ecff8 | alone: memory, registers, calls | 3 calls (one path: follow-scene); the fade-out and scene-change branches are untested |
 | Handle_Release | 0x1d6984 | written from the disassembly, not reached in the title run | unverified |
@@ -69,7 +71,7 @@ Decompiled and shadow-checked (see the table above): the scene object (create/en
 layer (reads and writes), the background-music state function, the allocator wrapper (the PC allocator replaces the SDK heap), PC virtual-call tables
 (`vtable_addr`, `GVTABLE_SLOT`, `vcall`), the 16-slot handle pool (add, start, update, state machine, broadcast), the resource manager's release path
 (free lists, resource unlink, pack release), the UI element selection, and about thirty small leaf functions.
-Still translated (31 stubs in `src/game1/stubs.inc`): the sound player (0x1fb088, 0x1df090 and the sound engine behind them), the UI page/dialog system
+Still translated (31 stubs in `src/game1/stubs.inc`): the sound mixing engine behind the voices (what turns voices into samples; the control side is done), the UI page/dialog system
 (0x1dc3b8, 0x1dc580, 0x29805c, 0x29824c, 0x160ca4), the transition and animation helpers (0x1b4764, 0x1b4680, 0x1e9840, 0x1ecb78), the SDK services (time/process
 checks 0x2093c4 and 0x20d308, expanded-heap alloc/free 0x20a23c and 0x205e84, which the PC replaces), and everything the title *draws* (sprites, text, 3D).
 The standalone prints "not decompiled yet" at the first of them it reaches. Next, in order: the sound player (PC audio), the UI page/dialog system, then the 2D
