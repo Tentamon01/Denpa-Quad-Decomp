@@ -1,0 +1,20 @@
+# address  name                       notes
+0x104914   Engine::EndFrame            frame limiter: spins on GetSystemTick until the vblank counter at app+0x130 changes (30 fps mode)
+0x10258c   SceneManager::Update        calls the current scene's virtual update functions; scene vtable at [[mgr]]
+0x107f70   Timing::UpdateFps           measures frame time from system ticks (svc 0x28), stores float at +0x28 / +0x2c
+0x20d830   FrameRateIs60               DECOMPILED (decomp/game1/frame.cpp)
+0x20b08c   GetVblankCounter?           returns the vblank counter used by the frame limiter
+0x2de754   vtable DungeonScene         allowed for 60 fps
+0x2dea90   vtable BattleScene
+app+0x114  float nominal frame time (1/30 in 30 fps mode); hero walking and intros advance by speed * this
+app+0x11a  byte target fps (60 or 30); app+0x130 last vblank counter; app+0x1bc float measured frame time
+# --- resource packs (RomFS files named by the 8 hex digits of the pack id) ---
+0x209098   ResourceStream::LoadPack    (this=r8 stream at +4, pack id, count, ids[]): builds the file name from the id, opens it, reads 12-byte header + count*28 table, loads the wanted resources
+0x208ed8   Pack::Decode(kind,...)      switch on the entry's compression: 1 zip, 2 RLE, 3-4 Huffman, 5-6 LZ77, 7/8 buffered codecs
+0x123f28   Zip::ExtractEntry           parses a zip local header (method 0 stored / 8 deflate), calls the linked zlib (inflateInit2 -15 = 0x12d2d0, inflate 0x12ba54, inflateEnd 0x12d284)
+0x11d4dc   Lz77Decode                  (src, dst) header byte 0x10 / 0x11
+0x11d638   RleDecode                   (src, dst) header byte 0x30
+0x11d954   HuffmanDecode               (src, dst) header byte 0x2x
+0x20de00 / 0x20cd48                    heap free / allocate (pool arguments)
+pack table entry (28 bytes): +0 resource id, +4 kind, +8 stored size, +0xc file offset, +0x10 compression, +0x14 (-1), +0x18 unpacked size (rounded up to 4)
+Game 1 data uses only compression 1 (170 resources) and 6 (1306).  DONE standalone: decomp/src/ctr/pack.cpp + compress.cpp (all 1476 resources match an independent decoder by CRC).

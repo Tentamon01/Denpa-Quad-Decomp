@@ -1,0 +1,14 @@
+# game data and build output: never commit
+data/
+build/
+oracle/
+*.exe
+*.obj
+*.pdb
+*.ilk
+*.bin
+*.cxi
+*.3ds
+*.cia
+*.cci
+*.wav

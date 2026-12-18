@@ -1,0 +1,14 @@
+// PC platform layer: everything the game needs from the machine. The decompiled game code calls these instead of 3DS system services.
+#pragma once
+#include "../ctr/types.h"
+namespace platform {
+struct Input { u32 buttons = 0; bool touch = false; int touch_x = 0, touch_y = 0; };   // buttons: 3DS pad bit order (A=1, B=2, Select=4, Start=8, Right=0x10 ...)
+bool init(const char* title, int width, int height);   // window + OpenGL context
+bool pump();                                           // handle window messages; false when the window was closed
+void present();                                        // swap buffers
+Input input();
+double time_seconds();                                 // monotonic clock
+bool read_file(const char* relative_path, void** data, u32* size);   // a file from the game's data folder (decomp\data\<game>\romfs\...)
+void set_data_root(const char* dir);
+void log(const char* fmt, ...);
+}
