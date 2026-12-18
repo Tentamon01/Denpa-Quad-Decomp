@@ -47,8 +47,17 @@ Worklists (addresses only): `worklists/first_use_order.txt` (order of first exec
 | Cursor_ElementAddr, Object_Lookup, Range_Valid | 0x1f8408 / 0x1f2970 / 0x1dc85c | each alone (`DENPA_OVERRIDE_ONLY`): memory, registers, r0, calls | 2381 / 13 / 83 calls, 0 mismatches |
 | Table_EntryAddr, Forward_2ef990, ClearPendingSlot, App_Field25, SmallList_Init, Object_SetAndNotify | 0x1ed418 and others in small.cpp | shadow run | 0 mismatches where exercised (App_FlagBit, App_Counter, App_FlagPair, App_Field2d not reached by the title run) |
 | BitTable_Read, Table_ReadWords, Table_ReadBytes | 0x1b5d54 / 0x1e76e0 / 0x1e7ea8 | each alone: memory, registers, calls | 137 / 3 / 16 calls, 0 mismatches |
+| Bgm_Update | 0x1ecff8 | alone: memory, registers, calls | 3 calls (one path: follow-scene); the fade-out and scene-change branches are untested |
 | Handle_Release | 0x1d6984 | written from the disassembly, not reached in the title run | unverified |
 
 Harness notes (with every override active at once the shadow replay can fault inside nested overrides; run the functions individually with `DENPA_OVERRIDE_ONLY`, as above; a function that calls another overridden function reports call-trace differences, because the replay runs the callee's override too; verify such callers with `DENPA_OVERRIDE_ONLY=<name>`): a call whose callee blocks on a kernel object is run (other threads keep going) but cannot be replayed, so it is counted as 'blocked, not verified'. Kernel-dependent memory (timestamps,
 handles) can differ between the two runs: use `DENPA_SHADOW_OBJ=Name=<hex size>` to compare only the object, and rely on the call-trace comparison. `DENPA_OVERRIDE_ONLY=Name` tests one function with its callers still translated.
 The title scene's still-unwritten vtable slots: 0x28b60c, 0x28b5bc, 0x28b5e4 (shared base-class handlers), 0x1d6984.
+
+## Where the title screen stands (end of this session)
+Decompiled and checked: scene object (create/enter/update/tick/menu/destroy), shared base handlers, the table/cursor/bit-field layer that reads
+save-data and flag tables, the background-music state function, and about a dozen helpers. Still translated (stubs, see `src/game1/stubs.inc`):
+the UI object system (0x1dc3b8, 0x1dc580), the sound player (0x1fb088, 0x1df090), virtual-call dispatch (0x2a19f8), memory allocation (0x20c340),
+the resource manager above the pack loader, and everything the title *draws* (sprites, text, 3D). None of that exists as PC code yet, so the
+standalone prints "not decompiled yet" at the first of them. The next pieces that give visible progress are, in order: PC heap and virtual-call
+tables, the sound player (PC audio), then the 2D draw path with a PC renderer.

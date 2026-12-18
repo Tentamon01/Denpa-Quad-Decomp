@@ -156,7 +156,7 @@ GFUNC(0x175d74, void, TitleScene_HandleMenu, (TitleScene* t)) {
         const u32 r = Cursor_ElementAddr(addr_of(ui), idx);
         ui->f10 = r;
         static const float UI_SCALE = 0.3f;                                          // float at 0x2d1b38
-        sub_1ECFF8(*G<u16>(r), *G<u16>(r + 2), 0, 0, UI_SCALE);
+        Bgm_Update(*G<u16>(r), UI_SCALE);
     };
     auto check_back = [&] {                                                          // 0x176070
         if (App_Field2d(g_app() + 0x3fc) == 0xd) return;

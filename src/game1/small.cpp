@@ -157,3 +157,51 @@ GFUNC(0x1e76e0, void, Table_ReadWords, (u32 obj, u32 index, u32 entry, u32 out))
 GFUNC(0x1e7ea8, void, Table_ReadBytes, (u32 obj, u32 index, u32 entry, u32 out)) {
     Table_ReadEntry(obj, index, entry, out, [](u32 o, u32 i, u32 v) { *G<u8>(o + i) = (u8)v; });
 }
+
+// ---- background music state (0x2ef608) ----
+struct BgmState { u8 busy; u8 follow_scene; u8 pad2[2]; u16 current; u16 forced; u16 previous; };
+inline BgmState* bgm() { return G<BgmState>(0x2ef608); }
+GUEST_GLOBAL(u32, g_ui_state, 0x2ef870)
+GUEST_GLOBAL(u32, g_sound_player, 0x2efa88)
+
+// 0x1ecff8: keeps the background music in step with the scene. mode 0: the track follows the scene's table entry; any other mode: `mode` is the track.
+// `seconds` is the fade time. Without "follow_scene" the current track is simply faded out.
+GFUNC(0x1ecff8, void, Bgm_Update, (u32 mode, float seconds)) {
+    BgmState* b = bgm();
+    const float frame_time = *G<float>(g_ui_state() + 0x114);
+    if (b->follow_scene == 0) {
+        const s32 fade = (s32)(0.3f / frame_time);               // 0.3 s (float at 0x2d1b38)
+        if (b->current != 0) { sub_1FB088(g_sound_player(), b->current, (u32)fade); b->current = 0; }
+        return;
+    }
+    const s32 fade = (s32)(seconds / frame_time);
+    const u32 host = g_scene_host();
+    const s32 sel = *G<s32>(host + 0x18);
+    u32 track = mode;
+    if (mode == 0) {
+        if (sel == -1) return;
+        UiObject* o = G<UiObject>(g_ui_object());
+        s32 idx = -1;
+        if (*o->p4.get() > (u32)sel) { o->f0c = (u32)sel; o->b14 = 1; idx = sel; }
+        const u32 r = Cursor_ElementAddr(addr_of(o), idx);
+        o->f10 = r;
+        track = *G<u16>(r);
+    }
+    if (bgm()->forced != 0) track = bgm()->forced;
+    const u32 scene_kind = *G<u32>(g_scene_host() + 8);
+    if (scene_kind == 4 && sel == 3) {
+        if (bgm()->current == bgm()->previous) { bgm()->previous = 0; return; }
+    }
+    const u32 cur = bgm()->current;
+    if (cur == 0 || cur == track) return;
+    if (bgm()->busy != 0) return;
+    if (scene_kind == 3 && sel == 4) {
+        sub_1DF090(g_sound_player(), cur, (u32)fade);
+        bgm()->previous = bgm()->current;
+        bgm()->current = 0;
+        return;
+    }
+    sub_1FB088(g_sound_player(), cur, (u32)fade);
+    bgm()->previous = 0;
+    bgm()->current = 0;
+}
