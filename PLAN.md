@@ -43,6 +43,9 @@ Worklists (addresses only): `worklists/first_use_order.txt` (order of first exec
 | TitleScene_Enter | 0x176174 | memory, registers, calls | 1 call, 0 mismatches |
 | TitleScene_Destroy | 0x1765cc | same (includes the free) | 1 call, 0 mismatches |
 | TitleScene_HandleMenu | 0x175d74 | registers, return, all calls with arguments (memory differs once in kernel-timing data, see below) | 146 calls; only the idle path and one selection were exercised, the sub-menu branches still need a scripted run |
-Harness notes: a call whose callee blocks on a kernel object is run (other threads keep going) but cannot be replayed, so it is counted as 'blocked, not verified'. Kernel-dependent memory (timestamps,
+| SceneBase_Query_A/B, SceneBase_Request | 0x28b5bc / 0x28b5e4 / 0x28b60c | memory, registers, calls | 47 / 5 / 2 calls, 0 mismatches |
+| Handle_Release | 0x1d6984 | written from the disassembly, not reached in the title run | unverified |
+
+Harness notes (a function that calls another overridden function reports call-trace differences, because the replay runs the callee's override too; verify such callers with `DENPA_OVERRIDE_ONLY=<name>`): a call whose callee blocks on a kernel object is run (other threads keep going) but cannot be replayed, so it is counted as 'blocked, not verified'. Kernel-dependent memory (timestamps,
 handles) can differ between the two runs: use `DENPA_SHADOW_OBJ=Name=<hex size>` to compare only the object, and rely on the call-trace comparison. `DENPA_OVERRIDE_ONLY=Name` tests one function with its callers still translated.
 The title scene's still-unwritten vtable slots: 0x28b60c, 0x28b5bc, 0x28b5e4 (shared base-class handlers), 0x1d6984.

@@ -156,7 +156,7 @@ GFUNC(0x175d74, void, TitleScene_HandleMenu, (TitleScene* t)) {
         sub_1ECFF8(*G<u16>(r), *G<u16>(r + 2), 0, 0, UI_SCALE);
     };
     auto check_back = [&] {                                                          // 0x176070
-        if (sub_1EE00C(*G<u32>(g_app()) + 0x3fc) == 0xd) return;
+        if (sub_1EE00C(g_app() + 0x3fc) == 0xd) return;
         ui_update();
     };
     auto after_state = [&] {                                                         // 0x17605c
@@ -174,7 +174,7 @@ GFUNC(0x175d74, void, TitleScene_HandleMenu, (TitleScene* t)) {
         if (v == 2) { t->selected = SEL_QUIT; ui_update(); return; }
         if (v == 3) {
             if (t->flag_3fc != 0) { t->selected = SEL_QUIT; ui_update(); return; }
-            const u32 app = *G<u32>(g_app());
+            const u32 app = g_app();
             if (sub_1EDF24(8) == 5 && sub_1ED5F0(app) != 3 && sub_1E3CF4(app, 0x102) == 0) {
                 sub_1E62F8(app, 0x102, 1);
                 sub_1E62F8(app, 0x103, 1);
