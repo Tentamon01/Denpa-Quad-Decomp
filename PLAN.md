@@ -84,3 +84,8 @@ Still translated (31 stubs in `src/game1/stubs.inc`): the sound mixing engine be
 checks 0x2093c4 and 0x20d308, expanded-heap alloc/free 0x20a23c and 0x205e84, which the PC replaces), and everything the title *draws* (sprites, text, 3D).
 The standalone prints "not decompiled yet" at the first of them it reaches. Next, in order: the sound player (PC audio), the UI page/dialog system, then the 2D
 draw path with a PC renderer.
+
+## Sound (standalone, no DSP)
+- `src/ctr/csar.*`: reads sound/sound.bcsar (CSAR), its INFO tables (sounds, banks, wave archives, groups, players, files), internal files, wave archives (CWAR) and waves (CWAV, DSP-ADPCM / PCM16 / PCM8). `denpa_decomp1.exe --dump-sound data\1 <dir>` writes every wave as a .wav and prints a checksum per wave.
+- Checked: all 840 waves in the archive decode; the C++ checksums equal the independent Python decoder `tools/cwav.py` for every wave. (Both decoders were written by me, so this guards against implementation errors; that the format is read right is shown by the waves being smooth, not noise.)
+- Sound kinds in game 1: 181 sequence sounds (0x2203), 81 wave sounds (0x2202), 2 streams (0x2201, the two .bcstm files in sound/stream). Next: CWSD (wave sound -> wave), CSTM streams, then CSEQ/CBNK (sequences and instrument banks) and a mixer.

@@ -5,8 +5,10 @@
 #include <cstring>
 #include <windows.h>
 
+int dump_sound(const char* root, const char* outdir);
 int verify_packs(const char* root, bool print_crc);
 int main(int argc, char** argv) {
+    if (argc > 3 && !strcmp(argv[1], "--dump-sound")) return dump_sound(argv[2], argv[3]);
     if (argc > 2 && !strcmp(argv[1], "--verify-packs")) return verify_packs(argv[2], argc > 3 && !strcmp(argv[3], "--crc"));
     if (argc > 1) platform::set_data_root(argv[1]);
     if (!platform::init("Denpa Men (standalone decompilation)", 400, 480)) { platform::log("could not open a window"); return 1; }

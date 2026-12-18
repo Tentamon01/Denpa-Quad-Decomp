@@ -1,0 +1,29 @@
+// `denpa_decomp1.exe --dump-sound <data dir> <out dir>`: decodes every wave of every wave archive and writes a .wav for each (plus a line with its checksum), to listen to or to compare with tools/cwav.py
+#define _CRT_SECURE_NO_WARNINGS
+#include "ctr/csar.h"
+#include "platform/platform.h"
+#include <cstdio>
+#include <windows.h>
+static void write_wav(const char* path, const Wave& w) {
+    FILE* f = fopen(path, "wb"); if (!f) return; const u32 n = (u32)w.pcm[0].size(), ch = w.channels, bytes = n * ch * 2;
+    auto w32 = [&](u32 v) { fwrite(&v, 4, 1, f); }; auto w16 = [&](u16 v) { fwrite(&v, 2, 1, f); };
+    fwrite("RIFF", 1, 4, f); w32(36 + bytes); fwrite("WAVEfmt ", 1, 8, f); w32(16); w16(1); w16((u16)ch); w32(w.rate); w32(w.rate * ch * 2); w16((u16)(ch * 2)); w16(16);
+    fwrite("data", 1, 4, f); w32(bytes);
+    for (u32 i = 0; i < n; ++i) for (u32 c = 0; c < ch; ++c) fwrite(&w.pcm[c][i], 2, 1, f);
+    fclose(f);
+}
+int dump_sound(const char* root, const char* outdir) {
+    platform::set_data_root(root); Csar c; if (!csar_open(c)) { printf("cannot open sound.bcsar\n"); return 1; }
+    CreateDirectoryA(outdir, nullptr);
+    unsigned waves = 0, bad = 0;
+    for (u32 a = 0; a < c.files.size(); ++a) {
+        const int n = cwar_count(c, a); if (n <= 0) continue;
+        for (int i = 0; i < n; ++i) {
+            Wave w; if (!csar_wave(c, a, i, w)) { ++bad; printf("BAD wave %u/%d\n", a, i); continue; }
+            u32 sum = 0; for (int ch = 0; ch < w.channels; ++ch) for (s16 s : w.pcm[ch]) sum = sum * 31 + (u16)s;
+            printf("wave %u/%d rate %u ch %d len %u loop %d [%u..%u] sum %08x\n", a, i, w.rate, w.channels, (u32)w.pcm[0].size(), w.loop, w.loop_start, w.loop_end, sum);
+            char p[512]; snprintf(p, sizeof p, "%s/w_%u_%d.wav", outdir, a, i); write_wav(p, w); ++waves;
+        }
+    }
+    printf("%u waves, %u bad\n", waves, bad); return bad ? 1 : 0;
+}
