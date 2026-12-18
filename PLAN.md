@@ -40,5 +40,9 @@ Worklists (addresses only): `worklists/first_use_order.txt` (order of first exec
 | TitleScene_Tick | 0x1760f4 | memory, registers, r0, calls to other functions | 115 calls, 0 mismatches |
 | TitleScene_Update | 0x175c18 | same | 114 calls, 0 mismatches (call 115 enters a blocking kernel wait, which the nested run cannot follow) |
 | TitleScene_Create | 0x1761b8 | the object's 0x400 bytes, registers, all 25 calls with arguments | 1 call, 0 mismatches |
-| TitleScene_Enter / Destroy | 0x176174 / 0x1765cc | written from the disassembly, not exercised by a test run yet | unverified |
-Known limit of the harness: a function whose callee blocks on a kernel object cannot be run nested (see `DENPA_SHADOW_OBJ`, `DENPA_SHADOW_EVERY`).
+| TitleScene_Enter | 0x176174 | memory, registers, calls | 1 call, 0 mismatches |
+| TitleScene_Destroy | 0x1765cc | same (includes the free) | 1 call, 0 mismatches |
+| TitleScene_HandleMenu | 0x175d74 | registers, return, all calls with arguments (memory differs once in kernel-timing data, see below) | 146 calls; only the idle path and one selection were exercised, the sub-menu branches still need a scripted run |
+Harness notes: a call whose callee blocks on a kernel object is run (other threads keep going) but cannot be replayed, so it is counted as 'blocked, not verified'. Kernel-dependent memory (timestamps,
+handles) can differ between the two runs: use `DENPA_SHADOW_OBJ=Name=<hex size>` to compare only the object, and rely on the call-trace comparison. `DENPA_OVERRIDE_ONLY=Name` tests one function with its callers still translated.
+The title scene's still-unwritten vtable slots: 0x28b60c, 0x28b5bc, 0x28b5e4 (shared base-class handlers), 0x1d6984.

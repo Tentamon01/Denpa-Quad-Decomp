@@ -11,7 +11,7 @@ GFUNC(0x1760f4, bool, TitleScene_Tick, (TitleScene* t)) {
     const float dt = *G<float>(g_frame_time_p());
     sub_1ED494(g_menu_list(), 0, 0, 0, dt);
     sub_29805C(addr_of(t) + 4, 0, 0, 0, dt);
-    sub_175D74(addr_of(t));
+    TitleScene_HandleMenu(t);
     return false;
 }
 
@@ -140,4 +140,75 @@ GFUNC(0x1765cc, void, TitleScene_Destroy, (TitleScene* t)) {
     sub_20DC54(g_2ef708());
     for (int i = 3; i >= 0; --i) sub_108A80(g_pack_loader(), PACKS[i]);
     sub_20DB3C(sub_1DC2DC(addr_of(t) + 0x3b0) - 0x3ac - 4);
+}
+
+// 0x175d74: reads what the player did on the current page and turns it into the chosen entry (t->selected), then updates the UI object.
+// Page 0 is the main menu, pages 1 and 2 are sub menus; the page object's state 1, 2, 3 says what the player did on it.
+GFUNC(0x175d74, void, TitleScene_HandleMenu, (TitleScene* t)) {
+    enum { SEL_BACK = 3, SEL_QUIT = 0xf, SEL_NEW = 5 };
+    if (sub_2A19F8(g_menu_list(), (&t->menu_3e8)[t->page_3f4]) == 0) return;
+    auto ui_update = [&] {                                                           // 0x176088
+        UiObject* ui = G<UiObject>(g_ui_object());
+        if (*ui->p4.get() > (u32)t->selected) { ui->f0c = (u32)t->selected; ui->b14 = 1; }
+        const u32 r = sub_1F8408(addr_of(ui));
+        ui->f10 = r;
+        static const float UI_SCALE = 0.3f;                                          // float at 0x2d1b38
+        sub_1ECFF8(*G<u16>(r), *G<u16>(r + 2), 0, 0, UI_SCALE);
+    };
+    auto check_back = [&] {                                                          // 0x176070
+        if (sub_1EE00C(*G<u32>(g_app()) + 0x3fc) == 0xd) return;
+        ui_update();
+    };
+    auto after_state = [&] {                                                         // 0x17605c
+        if (t->selected == -1) return;
+        if (t->selected != SEL_BACK) { ui_update(); return; }
+        check_back();
+    };
+    auto go_page = [&](u32 page) { sub_1DC3B8(addr_of(t), page); after_state(); };   // 0x176030 (page 1), 0x176050 (page 0)
+    auto choose_back = [&] { t->selected = SEL_BACK; check_back(); };                // 0x176048
+
+    switch (t->page_3f4) {
+    case 0: {
+        const u8 v = G<PageObject>(t->obj_3dc)->state;
+        if (v == 1) { choose_back(); return; }
+        if (v == 2) { t->selected = SEL_QUIT; ui_update(); return; }
+        if (v == 3) {
+            if (t->flag_3fc != 0) { t->selected = SEL_QUIT; ui_update(); return; }
+            const u32 app = *G<u32>(g_app());
+            if (sub_1EDF24(8) == 5 && sub_1ED5F0(app) != 3 && sub_1E3CF4(app, 0x102) == 0) {
+                sub_1E62F8(app, 0x102, 1);
+                sub_1E62F8(app, 0x103, 1);
+                sub_1E62F8(app, 0x23, 1);
+            }
+            if (sub_1EDF24(4) >= 3 && sub_1E3CF4(app, 0x106) == 0) sub_1E62F8(app, 0x106, 1);
+            if (sub_1EDF24(7) >= 3 && sub_1DC524(app, 0x22) == 0) sub_1E62F8(app, 0x22, 1);
+            if (sub_1EDF24(9) >= 3 && sub_1DC524(app, 0x24) == 0) sub_1E62F8(app, 0x24, 1);
+            if ((sub_1F2970(app, 0x47) >= 2 || sub_1F2970(app, 0x48) >= 2) && sub_1DC524(app, 0x25) == 0) sub_1E62F8(app, 0x25, 1);
+            if (sub_16A67C(addr_of(t) + 0x3b0, addr_of(t) + 4, addr_of(t), t->obj_3e0, 0.0f, 0.0f, t->obj_3e4, 1) != 0) {
+                t->selected = SEL_NEW; go_page(1); return;
+            }
+        }
+        if (t->selected == SEL_QUIT) { ui_update(); return; }                        // 0x175fb4
+        if (t->selected != SEL_BACK) { go_page(1); return; }
+        check_back();
+        return;
+    }
+    case 1: {
+        PageObject* o = G<PageObject>(t->obj_3e0);
+        if (o->state == 1) { go_page(0); return; }
+        if (o->state == 2) sub_1DC3B8(addr_of(t), 2);
+        else if (o->state == 3) t->selected = (s32)o->value_44;
+        after_state();
+        return;
+    }
+    case 2: {
+        const u8 v = *G<u8>(t->obj_3e4 + 0xed);
+        if (v == 1) go_page(1);
+        else if (v == 2) choose_back();
+        else if (v == 3) go_page(0);
+        else after_state();
+        return;
+    }
+    default: after_state(); return;
+    }
 }

@@ -25,6 +25,7 @@ struct TitleScene {                 // vtable 0x2deab8; the scene with the logo 
 };
 static_assert(offsetof(TitleScene, selected) == 0x3f8 && offsetof(TitleScene, flag_3fe) == 0x3fe && offsetof(TitleScene, list_3b4) == 0x3b4 &&
               offsetof(TitleScene, obj_3dc) == 0x3dc && offsetof(TitleScene, page_3f4) == 0x3f4 && sizeof(TitleScene) == 0x400, "TitleScene layout");
+struct PageObject { u8 p0[0x3d]; u8 state; u8 p1[6]; u32 value_44; };       // the pages' menu objects: +0x3d tells what the player did (1, 2, 3)
 struct UiObject { u8 p0[4]; Ptr<u32> p4; u8 p1[4]; u32 f0c; u32 f10; u8 b14; u8 p2[3]; };
 struct SceneHost { u8 pad[0xc]; u32 mode; };      // *g_scene_host
 GUEST_GLOBAL(u32, g_scene_host,   0x2ef7a8)   // object that receives the chosen entry (0x1ed154)
@@ -41,4 +42,5 @@ bool TitleScene_Tick(TitleScene* t);          // 0x1760f4, vtable slot 5
 bool TitleScene_Enter(TitleScene* t);         // 0x176174, vtable slot 6
 u32  TitleScene_Update(TitleScene* t);        // 0x175c18, vtable slot 4
 TitleScene* TitleScene_Create(TitleScene* t); // 0x1761b8 constructor
+void TitleScene_HandleMenu(TitleScene* t);    // 0x175d74
 void TitleScene_Destroy(TitleScene* t);       // 0x1765cc deleting destructor
