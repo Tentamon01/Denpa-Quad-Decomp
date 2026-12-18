@@ -25,7 +25,7 @@ GFUNC(0x1ed5f0, u32, App_Field25, (u32 /*unused*/)) { return Object_Lookup(g_app
 // 0x1dc524: is bit `id` set in the flag table (a bit array read 32 bits at a time through 0x1e76e0)
 GFUNC(0x1dc524, u32, App_FlagBit, (u32 /*unused*/, u32 id)) {
     const u32 tmp = scratch_addr(0); *G<u32>(tmp) = 0;
-    sub_1E76E0(g_app(), 0x55, 1 + (id >> 5), tmp);
+    Table_ReadWords(g_app(), 0x55, 1 + (id >> 5), tmp);
     return (*G<u32>(tmp) & (1u << (id & 31))) ? 1 : 0;
 }
 
@@ -33,15 +33,15 @@ GFUNC(0x1dc524, u32, App_FlagBit, (u32 /*unused*/, u32 id)) {
 GFUNC(0x1edf24, u32, App_Counter, (u32 n)) {
     if (n == 0 || n >= 0xe) return 0;
     const u32 tmp = scratch_addr(0); *G<u8>(tmp) = 0;
-    sub_1E7EA8(g_app(), 0x3f, n - 1, tmp);
+    Table_ReadBytes(g_app(), 0x3f, n - 1, tmp);
     return *G<u8>(tmp);
 }
 
 // 0x1e3cf4: two byte values (kinds 0xa and 0xb) for `id`, added
 GFUNC(0x1e3cf4, u32, App_FlagPair, (u32 app, u32 id)) {
     const u32 a = scratch_addr(0), b = scratch_addr(1); *G<u8>(a) = 0; *G<u8>(b) = 0;
-    sub_1E7EA8(app, 0xa, id, a);
-    sub_1E7EA8(app, 0xb, id, b);
+    Table_ReadBytes(app, 0xa, id, a);
+    Table_ReadBytes(app, 0xb, id, b);
     return (u32)*G<u8>(a) + (u32)*G<u8>(b);
 }
 
@@ -89,7 +89,7 @@ GFUNC(0x1f2970, u32, Object_Lookup, (u32 obj, u32 index)) {
     else eff = -1;
     const u32 elem = Cursor_ElementAddr(cur, eff);
     G<Cursor>(cur)->element = elem;
-    return sub_1B5D54(obj, index, *G<u32>(elem));
+    return BitTable_Read(obj, index, *G<u32>(elem));
 }
 
 // 0x1dc85c: is the value range of entry `mode` in the object valid (min <= max, as floats); mode 2 is tested differently
@@ -103,4 +103,57 @@ GFUNC(0x1dc85c, u32, Range_Valid, (u32 obj, u32 mode)) {
     const u32 e = obj + mode * 28 + 8;
     const float lo = *G<float>(e), hi = *G<float>(e + 4);
     return hi <= lo ? 1 : 0;
+}
+
+// Selects element `index` of the table a cursor walks (remembering it in the cursor) and returns its address.
+static u32 Cursor_Select(u32 cursor, u32 index) {
+    Cursor* c = G<Cursor>(cursor);
+    const u32 count = *G<u32>(c->table);
+    s32 eff = -1;
+    if (count > index) { c->index = (s32)index; c->valid = 1; eff = (s32)index; }
+    const u32 elem = Cursor_ElementAddr(cursor, eff);
+    G<Cursor>(cursor)->element = elem;
+    return elem;
+}
+
+// 0x1b5d54: reads one bit field out of a bit-packed table. The record `index` of the object's table says how wide the fields are
+// (record byte 6 >> 2, bits) and which data block holds them (byte 6 & 3, a second table at +0x24); `bitpos` is the position in bits.
+GFUNC(0x1b5d54, u32, BitTable_Read, (u32 obj, u32 index, u32 bitpos)) {
+    const u32 rec = Cursor_Select(obj + 0xc, index);
+    const u32 rec6 = *G<u8>(rec + 6);
+    const u32 block = Cursor_Select(obj + 0x24, rec6 & 3);
+    const u32 data = *G<u32>(block);
+    const u32 rec_again = Cursor_Select(obj + 0xc, index);
+    const u32 width = *G<u8>(rec_again + 6) >> 2;
+    const u32 word = bitpos >> 5, shift = bitpos & 31;
+    const u32* d = G<u32>(data);
+    if (width > 1) {
+        const u32 hi = shift ? d[word + 1] << (32 - shift) : 0;          // ARM: a shift by 32 gives 0
+        const u32 mask = width >= 32 ? 0xFFFFFFFFu : ((1u << width) - 1u);
+        return (hi | (d[word] >> shift)) & mask;
+    }
+    return (d[word] >> shift) & 1;
+}
+
+// Common part of 0x1e76e0 and 0x1e7ea8: for table `index`, entry number `entry` (a record of `n` fields), reads the fields into out[].
+template <class Store>
+static void Table_ReadEntry(u32 obj, u32 index, u32 entry, u32 out, Store store) {
+    u32 rec = Cursor_Select(obj + 0xc, index);
+    if (entry >= *G<u16>(rec + 4)) return;
+    rec = Cursor_Select(obj + 0xc, index);
+    const u32 data = *G<u32>(rec);
+    rec = Cursor_Select(obj + 0xc, index);
+    const u32 field_bytes = *G<u8>(rec + 6) >> 2;
+    rec = Cursor_Select(obj + 0xc, index);
+    const u32 n = *G<u8>(rec + 7);
+    u32 pos = data + field_bytes * n * entry;
+    for (u32 i = 0; i < n; ++i) { store(out, i, BitTable_Read(obj, index, pos)); pos += field_bytes; }
+}
+
+// 0x1e76e0: reads entry `entry` of table `index` as 32-bit values; 0x1e7ea8: the same as bytes
+GFUNC(0x1e76e0, void, Table_ReadWords, (u32 obj, u32 index, u32 entry, u32 out)) {
+    Table_ReadEntry(obj, index, entry, out, [](u32 o, u32 i, u32 v) { *G<u32>(o + i * 4) = v; });
+}
+GFUNC(0x1e7ea8, void, Table_ReadBytes, (u32 obj, u32 index, u32 entry, u32 out)) {
+    Table_ReadEntry(obj, index, entry, out, [](u32 o, u32 i, u32 v) { *G<u8>(o + i) = (u8)v; });
 }

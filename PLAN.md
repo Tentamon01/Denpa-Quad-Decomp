@@ -46,6 +46,7 @@ Worklists (addresses only): `worklists/first_use_order.txt` (order of first exec
 | SceneBase_Query_A/B, SceneBase_Request | 0x28b5bc / 0x28b5e4 / 0x28b60c | memory, registers, calls | 47 / 5 / 2 calls, 0 mismatches |
 | Cursor_ElementAddr, Object_Lookup, Range_Valid | 0x1f8408 / 0x1f2970 / 0x1dc85c | each alone (`DENPA_OVERRIDE_ONLY`): memory, registers, r0, calls | 2381 / 13 / 83 calls, 0 mismatches |
 | Table_EntryAddr, Forward_2ef990, ClearPendingSlot, App_Field25, SmallList_Init, Object_SetAndNotify | 0x1ed418 and others in small.cpp | shadow run | 0 mismatches where exercised (App_FlagBit, App_Counter, App_FlagPair, App_Field2d not reached by the title run) |
+| BitTable_Read, Table_ReadWords, Table_ReadBytes | 0x1b5d54 / 0x1e76e0 / 0x1e7ea8 | each alone: memory, registers, calls | 137 / 3 / 16 calls, 0 mismatches |
 | Handle_Release | 0x1d6984 | written from the disassembly, not reached in the title run | unverified |
 
 Harness notes (with every override active at once the shadow replay can fault inside nested overrides; run the functions individually with `DENPA_OVERRIDE_ONLY`, as above; a function that calls another overridden function reports call-trace differences, because the replay runs the callee's override too; verify such callers with `DENPA_OVERRIDE_ONLY=<name>`): a call whose callee blocks on a kernel object is run (other threads keep going) but cannot be replayed, so it is counted as 'blocked, not verified'. Kernel-dependent memory (timestamps,

@@ -13,3 +13,6 @@ u32 Object_SetAndNotify(u32 obj, u32 v0, u32 v1);
 u32 Cursor_ElementAddr(u32 cursor, s32 index);
 u32 Object_Lookup(u32 obj, u32 index);
 u32 Range_Valid(u32 obj, u32 mode);
+u32 BitTable_Read(u32 obj, u32 index, u32 bitpos);
+void Table_ReadWords(u32 obj, u32 index, u32 entry, u32 out);
+void Table_ReadBytes(u32 obj, u32 index, u32 entry, u32 out);
