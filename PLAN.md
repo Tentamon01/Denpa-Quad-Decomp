@@ -143,11 +143,12 @@ Arguments follow one fixed order (r0-r3, f0, f1, a4, a5, f2, f3, a6, a7, ...); w
 
 | File | Functions | Title run | Result |
 |---|---|---|---|
-| auto_001.cpp | 276 | 11,372 frames, 4,886,502 calls, 11,067 of them checked (91 functions with fewer than 3 checks) | 0 differences; integration ok |
-| auto_002.cpp | 219 | 15,177 frames, 3,494,607 calls, 8,262 of them checked (58 functions with fewer than 3 checks) | 0 differences; integration ok |
-| auto_003.cpp | 116 | 20,326 frames, 1,655,313 calls, 4,241 of them checked (30 functions with fewer than 3 checks) | 0 differences; integration ok |
-| auto_004.cpp | 240 | 12,861 frames, 9,384,681 calls, 9,085 of them checked (87 functions with fewer than 3 checks) | 0 differences; integration ok |
-| auto_005.cpp | 141 | 14,888 frames, 3,732,514 calls, 6,212 of them checked (36 functions with fewer than 3 checks) | 0 differences; integration ok |
+| auto_001.cpp | 276 | 10,401 frames, 4,396,218 calls, 10,967 of them checked (91 functions with fewer than 3 checks) | 0 differences; integration ok |
+| auto_002.cpp | 219 | 14,508 frames, 3,315,403 calls, 8,233 of them checked (58 functions with fewer than 3 checks) | 0 differences; integration ok |
+| auto_003.cpp | 116 | 19,305 frames, 1,569,888 calls, 4,239 of them checked (30 functions with fewer than 3 checks) | 0 differences; integration ok |
+| auto_004.cpp | 239 | 12,002 frames, 8,459,118 calls, 9,407 of them checked (87 functions with fewer than 3 checks) | 0 differences; integration ok |
+| auto_005.cpp | 140 | 16,005 frames, 4,063,893 calls, 6,936 of them checked (30 functions with fewer than 3 checks) | 0 differences; integration ok |
+| auto_006.cpp | 70 | 20,339 frames, 569,328 calls, 2,291 of them checked (15 functions with fewer than 3 checks) | 0 differences; integration ok |
 
 Correction (18 Dec 2026): the first version of auto_001 to auto_003 (119 functions, commits 139bb02 and the two after it) was described as verified in the title run. It was not: the check was so slow that those runs
 stopped at frames 102, 6 and 0, and it did not compare float results. Those files were discarded and everything was generated and checked again with the fixed tools.
@@ -156,4 +157,9 @@ the shadow check found no difference: the title run never took the paths that ma
 The shadow check only proves the paths the run takes.
 The picture test has since found two more functions the shadow check passed (a float result taken for none, a second float result lost); test 3 was added because of them. Commit 'Regenerate auto_001..003 with exact argument
 passing' said all functions were checked again; three (10237c, 1689b8, 1d6884) had changed after the check. They have been checked now: no differences.
+Correction (19 Dec 2026, second): two more generator faults, found while looking into mismatches in later batches, not by a failing test of the functions concerned. (1) The size of a jump table was guessed as 8 when the compare
+was not directly above the jump, so cases were lost. (2) `ldrd`/`strd` with write-back did not move the base register. Two pushed functions were wrong because of them: 208ed8 and 1d7c34 (auto_005). Also, the argument analysis missed the
+registers `vstm` reads, and calls passed leftover registers the callee never reads. Everything was generated and checked again (table above).
+Two functions pushed before were taken out in that check, although their code has not changed in substance: 208e08 (it opens a file; the replay opens a second one, so the handle number differs) and 20c544 (a thread switch blocks the check).
+They come back when the harness can check them.
 The hand-written functions were run again with the fixed harness (77 reached, 9,045 frames): no memory differences.
