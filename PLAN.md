@@ -138,6 +138,7 @@ Skipped, for hand work: functions the title run never calls, stack arguments, mo
 | File | Functions | Title run | Result |
 |---|---|---|---|
 | auto_001.cpp | 284 | 10,695 frames, 4,629,302 calls, 10,757 of them checked (92 functions with fewer than 3 checks) | 0 differences; integration ok |
+| auto_002.cpp | 230 | 14,036 frames, 3,529,248 calls, 8,286 of them checked (62 functions with fewer than 3 checks) | 0 differences; integration ok |
 
 Correction (18 Dec 2026): the first version of auto_001 to auto_003 (119 functions, commits 139bb02 and the two after it) was described as verified in the title run. It was not: the check was so slow that those runs
 stopped at frames 102, 6 and 0, and it did not compare float results. Those files were discarded and everything was generated and checked again with the fixed tools.
