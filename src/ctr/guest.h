@@ -100,7 +100,7 @@ inline u32& hidden_r5() { static u32 v = 0; return v; }   // value of r5 the cal
       else if constexpr (std::is_floating_point_v<R>) c.s.f[0] = (float)std::apply(f, args);
       else if constexpr (std::is_pointer_v<R>) c.r[0] = addr_of(std::apply(f, args));
       else c.r[0] = (u32)std::apply(f, args);
-      c.r[13] += 0x100;
+      c.r[13] += 0x100; g_ov_ret_float = std::is_floating_point_v<R>;
       c.pc = c.r[14];
   }
   #define GFUNC(addr, ret, name, args) ret name args; \

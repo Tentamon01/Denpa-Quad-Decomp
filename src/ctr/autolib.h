@@ -9,3 +9,10 @@ inline float u2f(u32 u) { float f; memcpy(&f, &u, 4); return f; }
 inline u32 ror32(u32 v, u32 n) { n &= 31; return n ? (v >> n) | (v << (32 - n)) : v; }
 inline u32 clz32(u32 v) { u32 n = 0; if (!v) return 32; while (!(v & 0x80000000u)) { v <<= 1; n++; } return n; }
 #endif
+// ARM register shifts: the amount is the low byte, 32 and more shift everything out
+inline u32 lslr(u32 v, u32 n) { n &= 255; return n < 32 ? v << n : 0; }
+inline u32 lsrr(u32 v, u32 n) { n &= 255; return n < 32 ? v >> n : 0; }
+inline u32 asrr(u32 v, u32 n) { n &= 255; return (u32)((s32)v >> (n < 32 ? n : 31)); }
+// float -> integer as ARM does it: towards zero, saturating, NaN = 0
+inline u32 ftos(float f) { return f != f ? 0u : f >= 2147483648.0f ? 0x7fffffffu : f <= -2147483648.0f ? 0x80000000u : (u32)(s32)f; }
+inline u32 ftou(float f) { return f != f || f <= 0.0f ? 0u : f >= 4294967296.0f ? 0xffffffffu : (u32)f; }
