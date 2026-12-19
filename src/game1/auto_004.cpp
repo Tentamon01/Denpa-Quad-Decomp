@@ -665,7 +665,7 @@ GFUNC(0x11164c, u32, sub_11164C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 
 // 0x1bdc80: machine-generated draft
 GFUNC(0x1bdc80, u32, sub_1BDC80, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    *G<float>(r0 + 0xb0) = ((f0 < 0.0f) ? 0.0f : f0);
+    *G<float>(r0 + 0xb0) = fselect((f0 < 0.0f), 0.0f, f0);
     return r0;
 }
 
@@ -741,7 +741,7 @@ GFUNC(0x2ba354, u32, sub_2BA354, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
 // not decompiled yet: sub_20A4CC
 GFUNC(0x107f28, u32, sub_107F28, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4)) {
     u32 t2{};
-    const Frame fr(12);   // 8 bytes of locals, 1 stack arguments
+    const Frame fr(12, 4);   // 8 bytes of locals, 1 stack arguments
     *G<u32>(fr + 8) = a4;
     *G<u32>(fr + 0) = r3;
     *G<u32>(fr + 0) = *G<u32>(fr + 8);
@@ -754,7 +754,7 @@ GFUNC(0x107f28, u32, sub_107F28, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
 // not decompiled yet: sub_20A4CC
 GFUNC(0x108bd0, u32, sub_108BD0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4)) {
     u32 t2{};
-    const Frame fr(12);   // 8 bytes of locals, 1 stack arguments
+    const Frame fr(12, 4);   // 8 bytes of locals, 1 stack arguments
     *G<u32>(fr + 8) = a4;
     *G<u32>(fr + 0) = r3;
     *G<u32>(fr + 0) = *G<u32>(fr + 8);
@@ -767,7 +767,7 @@ GFUNC(0x108bd0, u32, sub_108BD0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
 // not decompiled yet: sub_20A4CC
 GFUNC(0x108f4c, u32, sub_108F4C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4)) {
     u32 t2{};
-    const Frame fr(12);   // 8 bytes of locals, 1 stack arguments
+    const Frame fr(12, 4);   // 8 bytes of locals, 1 stack arguments
     *G<u32>(fr + 8) = a4;
     *G<u32>(fr + 0) = r3;
     *G<u32>(fr + 0) = *G<u32>(fr + 8);
@@ -780,7 +780,7 @@ GFUNC(0x108f4c, u32, sub_108F4C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
 // not decompiled yet: sub_20A4CC
 GFUNC(0x108f6c, u32, sub_108F6C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4)) {
     u32 t2{};
-    const Frame fr(12);   // 8 bytes of locals, 1 stack arguments
+    const Frame fr(12, 4);   // 8 bytes of locals, 1 stack arguments
     *G<u32>(fr + 8) = a4;
     *G<u32>(fr + 0) = r3;
     *G<u32>(fr + 0) = *G<u32>(fr + 8);
@@ -798,7 +798,7 @@ GFUNC(0x1e705c, u32, sub_1E705C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 // 0x23df1c: machine-generated draft
 // not decompiled yet: sub_2407CC
 GFUNC(0x23df1c, u32, sub_23DF1C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    *G<float>(r0 + 0x1c) = ((f0 >= 0.0f) ? f0 : 0.0f);
+    *G<float>(r0 + 0x1c) = fselect((f0 >= 0.0f), f0, 0.0f);
     return sub_2407CC(*G<u32>(r0 + 0x68), 0, 0, 0, f0);
 }
 
@@ -960,7 +960,7 @@ GFUNC(0x26e86c, u32, sub_26E86C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 // not decompiled yet: sub_20A4CC
 GFUNC(0x107f48, u32, sub_107F48, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4)) {
     u32 t2{};
-    const Frame fr(12);   // 8 bytes of locals, 1 stack arguments
+    const Frame fr(12, 4);   // 8 bytes of locals, 1 stack arguments
     *G<u32>(fr + 8) = a4;
     *G<u32>(fr + 0) = r3;
     *G<u32>(fr + 0) = *G<u32>(fr + 8);
@@ -1540,9 +1540,9 @@ GFUNC(0x26e8cc, u32, sub_26E8CC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     float t1{};
     bool cnd_26e8cc{};
     t1 = *G<float>(r0 + 0x24);
-    cnd_26e8cc = t1 == ((f0 < 0.0f) ? 0.0f : f0);
+    cnd_26e8cc = t1 == fselect((f0 < 0.0f), 0.0f, f0);
     f1 = t1;
-    f0 = ((f0 < 0.0f) ? 0.0f : f0);
+    f0 = fselect((f0 < 0.0f), 0.0f, f0);
     if (!(cnd_26e8cc)) {
         t2 = *G<u16>(r0 + 0x20);
         *G<float>(r0 + 0x24) = f0;
@@ -1618,10 +1618,10 @@ GFUNC(0x26e890, u32, sub_26E890, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     float t1{};
     bool cnd_26e890{};
     t1 = *G<float>((r0 + (r1 << 2)) + 0x48);
-    cnd_26e890 = t1 == ((f0 < 0.0f) ? 0.0f : f0);
+    cnd_26e890 = t1 == fselect((f0 < 0.0f), 0.0f, f0);
     f1 = t1;
     r1 = r0 + (r1 << 2);
-    f0 = ((f0 < 0.0f) ? 0.0f : f0);
+    f0 = fselect((f0 < 0.0f), 0.0f, f0);
     if (!(cnd_26e890)) {
         *G<float>(r1 + 0x48) = f0;
         t2 = *G<u16>(r0 + 0x20);
@@ -1779,8 +1779,8 @@ GFUNC(0x26d9b8, u32, sub_26D9B8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     float t1{};
     bool cnd_26d9b8{};
     t1 = *G<float>(r0 + 0x44);
-    cnd_26d9b8 = t1 == (((f0 + 1.0f) < 0.0f) ? 0.0f : (f0 + 1.0f));
-    f1 = (((f0 + 1.0f) < 0.0f) ? 0.0f : (f0 + 1.0f));
+    cnd_26d9b8 = t1 == fselect(((f0 + 1.0f) < 0.0f), 0.0f, (f0 + 1.0f));
+    f1 = fselect(((f0 + 1.0f) < 0.0f), 0.0f, (f0 + 1.0f));
     f2 = 0.0f;
     f0 = t1;
     if (!(cnd_26d9b8)) {
@@ -1868,7 +1868,7 @@ L_197f20:
 // not decompiled yet: sub_11B050
 GFUNC(0x20a4cc, u32, sub_20A4CC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4)) {
     u32 t2{};
-    const Frame fr(20);   // 16 bytes of locals, 1 stack arguments
+    const Frame fr(20, 4);   // 16 bytes of locals, 1 stack arguments
     *G<u32>(fr + 16) = a4;
     *G<u32>(fr + 0) = r3;
     *G<u32>(fr + 0) = *G<u32>(fr + 0x10);
@@ -1969,7 +1969,7 @@ GFUNC(0x1dc024, u32, sub_1DC024, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     r6 = r2;
     r0 = t1;
     if (t1 != 0) {
-        t4 = vcall(r0, 1);
+        t4 = vcall(r0, 1, *G<u32>(*G<u32>(r0) + 4), r2, r3);
         r1 = 0;
         r0 = t4;
         r2 = 0;
@@ -2356,7 +2356,7 @@ GFUNC(0x12b9d4, u32, sub_12B9D4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 // not decompiled yet: sub_1FE0F0, sub_200B48, sub_200D20
 GFUNC(0x1b5428, u32, sub_1B5428, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4)) {
     u32 t2{}, t3{}, t4{}, t5{};
-    const Frame fr(20);   // 16 bytes of locals, 1 stack arguments
+    const Frame fr(20, 4);   // 16 bytes of locals, 1 stack arguments
     *G<u32>(fr + 16) = a4;
     *G<u32>(fr + 0) = r3;
     *G<u32>(r0 + 0x144) = *G<u32>(fr + 0x10);
@@ -2376,7 +2376,7 @@ GFUNC(0x1b5428, u32, sub_1B5428, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
 // not decompiled yet: sub_1FE040, sub_200B48, sub_200D20
 GFUNC(0x1e316c, u32, sub_1E316C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4)) {
     u32 t2{}, t3{}, t4{}, t5{};
-    const Frame fr(20);   // 16 bytes of locals, 1 stack arguments
+    const Frame fr(20, 4);   // 16 bytes of locals, 1 stack arguments
     *G<u32>(fr + 16) = a4;
     *G<u32>(fr + 0) = r3;
     *G<u32>(r0 + 0x158) = *G<u32>(fr + 0x10);
@@ -2461,7 +2461,7 @@ GFUNC(0x2051a4, u32, sub_2051A4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     r3 = 0;
     r1 = 0;
     if (!(cnd_2051a4)) {
-        t3 = vcall(r4, 0);
+        t3 = vcall(r4, 0, *G<u32>(*G<u32>(r4)), r2, r3);
         return vcall(*G<u32>(0x2f0d2c), 3, r4, 0, 0);
     }
     return r0;
@@ -2598,7 +2598,7 @@ GFUNC(0x108ed0, u32, sub_108ED0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 GFUNC(0x10e870, u32, sub_10E870, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4)) {
     u32 r4{};
     u32 t1{}, t2{}, t3{}, t4{}, t5{};
-    const Frame fr(12);   // 8 bytes of locals, 1 stack arguments
+    const Frame fr(12, 4);   // 8 bytes of locals, 1 stack arguments
     *G<u32>(fr + 8) = a4;
     t1 = *G<u32>(fr + 8);
     r4 = r0;
@@ -2818,9 +2818,9 @@ GFUNC(0x268788, float, sub_268788, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     cnd_268788 = f0 > 6.0f;
     f2 = 6.0f;
     f1 = -90.4000015258789f;
-    f0 = ((f0 > 6.0f) ? 6.0f : f0);
+    f0 = fselect((f0 > 6.0f), 6.0f, f0);
     if (!(cnd_268788)) {
-        f0 = ((f0 < f1) ? f1 : f0);
+        f0 = fselect((f0 < f1), f1, f0);
     }
     return *G<float>(0x2d8448 + ((ftos((f0 * 10.0f)) + 0x388) << 2));
 }
@@ -2920,11 +2920,11 @@ GFUNC(0x1f94d0, u32, sub_1F94D0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         if (t2 == 0.0f) {
             t3 = *G<float>(r0 + 0x1c);
             if (t3 == f0) { t4 = *G<float>(r0 + 0x2c); }
-            if ((t3 == f0) && (((t3 == f0) ? t4 : t3) == f0)) { *G<u32>(r0 + 0x3c) = (((t3 == f0) && (((t3 == f0) ? t4 : t3) == f0)) ? (r1 | 0x100) : r1); }
+            if ((t3 == f0) && ((t3 == f0) && (((t3 == f0) ? t4 : t3) == f0))) { *G<u32>(r0 + 0x3c) = (((t3 == f0) && ((t3 == f0) && (((t3 == f0) ? t4 : t3) == f0))) ? (r1 | 0x100) : r1); }
             f1 = ((t3 == f0) ? t4 : t3);
             r2 = r0;
-            r1 = (((t3 == f0) && (((t3 == f0) ? t4 : t3) == f0)) ? (r1 | 0x100) : r1);
-            if ((t3 == f0) && (((t3 == f0) ? t4 : t3) == f0)) goto L_1f9524;
+            r1 = (((t3 == f0) && ((t3 == f0) && (((t3 == f0) ? t4 : t3) == f0))) ? (r1 | 0x100) : r1);
+            if ((t3 == f0) && ((t3 == f0) && (((t3 == f0) ? t4 : t3) == f0))) goto L_1f9524;
         }
         *G<u32>(r0 + 0x3c) = r1 & 0xfffffeff;
         r1 = r1 & 0xfffffeff;
@@ -3162,8 +3162,8 @@ GFUNC(0x1bbd44, u32, sub_1BBD44, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 GFUNC(0x1c3c54, u32, sub_1C3C54, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1)) {
     float f2{}, f3{}, f4{};
     bool cnd_1c3c54{}, cnd_1c3c88{};
-    cnd_1c3c54 = (((f0 < 0.0f) ? -f0 : f0) * 1.1920928955078125e-07f) >= ((f0 < 0.0f) ? -(f0 - f1) : (f0 - f1));
-    f2 = ((f0 < 0.0f) ? -(f0 - f1) : (f0 - f1));
+    cnd_1c3c54 = (((f0 < 0.0f) ? -f0 : f0) * 1.1920928955078125e-07f) >= (((f0 - f1) < 0.0f) ? -(f0 - f1) : (f0 - f1));
+    f2 = (((f0 - f1) < 0.0f) ? -(f0 - f1) : (f0 - f1));
     f4 = 0.0f;
     f3 = 1.1920928955078125e-07f;
     f0 = ((f0 < 0.0f) ? -f0 : f0) * 1.1920928955078125e-07f;
@@ -3184,7 +3184,7 @@ L_1c3cac:
 GFUNC(0x208d5c, u32, sub_208D5C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4)) {
     u32 t1{}, t3{}, t4{}, t5{};
     float t2{};
-    const Frame fr(36);   // 32 bytes of locals, 1 stack arguments
+    const Frame fr(36, 4);   // 32 bytes of locals, 1 stack arguments
     *G<u32>(fr + 32) = a4;
     t1 = *G<u32>(0x2ef99c);
     t2 = *G<float>(fr + 0x20);
@@ -3274,7 +3274,7 @@ GFUNC(0x1fb544, float, sub_1FB544, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, fl
 // not decompiled yet: sub_1284F0, sub_130BF0, sub_20A9E4
 GFUNC(0x203380, u32, sub_203380, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4)) {
     u32 t1{}, t2{}, t3{}, t5{};
-    const Frame fr(196);   // 192 bytes of locals, 1 stack arguments
+    const Frame fr(196, 4);   // 192 bytes of locals, 1 stack arguments
     *G<u32>(fr + 192) = a4;
     t1 = *G<u32>(fr + 0xc0);
     t2 = (u32)sub_1284F0(fr + 0);
@@ -3328,9 +3328,9 @@ GFUNC(0x26de60, u32, sub_26DE60, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     cnd_26de60 = f0 > 1.0f;
     f2 = 1.0f;
     f1 = 0.0f;
-    f0 = ((f0 > 1.0f) ? 1.0f : f0);
+    f0 = fselect((f0 > 1.0f), 1.0f, f0);
     if (!(cnd_26de60)) {
-        f0 = ((f0 < f1) ? f1 : f0);
+        f0 = fselect((f0 < f1), f1, f0);
     }
     t1 = *G<u8>(r0 + 0x22);
     if (t1 != r1) { *G<u8>(r0 + 0x22) = r1; }
@@ -3481,11 +3481,11 @@ L_240884:
 GFUNC(0x2a6fd0, u32, sub_2A6FD0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4)) {
     u32 r4{}, r5{}, r6{}, r7{};
     u32 t1{}, t10{}, t2{}, t5{}, t6{}, t7{}, t8{}, t9{};
-    const Frame fr(28);   // 24 bytes of locals, 1 stack arguments
+    const Frame fr(28, 4);   // 24 bytes of locals, 1 stack arguments
     *G<u32>(fr + 24) = a4;
     t1 = *G<u32>(r0 + 0x260);
     t2 = *G<u32>(fr + 0x18);
-    t5 = vcall(t1, 5);
+    t5 = vcall(t1, 5, *G<u32>(*G<u32>(t1) + 0x14), r2, r3);
     r5 = r1;
     r6 = r2;
     r0 = t5;
@@ -4295,7 +4295,7 @@ L_106624:
 GFUNC(0x12e5fc, u32, sub_12E5FC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4)) {
     u32 r4{}, r5{}, r6{}, r7{}, r12{};
     u32 t1{}, t2{}, t3{}, t4{}, t5{}, t6{}, t7{}, t8{}, t9{};
-    const Frame fr(60);   // 56 bytes of locals, 1 stack arguments
+    const Frame fr(60, 4);   // 56 bytes of locals, 1 stack arguments
     *G<u32>(fr + 56) = a4;
     t1 = *G<u32>(fr + 0x38);
     r12 = t1;
@@ -4336,8 +4336,9 @@ L_12e670:
 // 0x2a706c: machine-generated draft
 GFUNC(0x2a706c, u32, sub_2A706C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     u32 r4{}, r5{};
-    u32 t10{}, t4{}, t5{}, t9{};
-    t4 = vcall(*G<u32>(r0 + 0x258), 5);
+    u32 t1{}, t10{}, t4{}, t5{}, t6{}, t9{};
+    t1 = *G<u32>(r0 + 0x258);
+    t4 = vcall(t1, 5, *G<u32>(*G<u32>(t1) + 0x14), r2, r3);
     r5 = r0;
     r1 = 0;
     r2 = 0;
@@ -4351,7 +4352,8 @@ GFUNC(0x2a706c, u32, sub_2A706C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     }
     r4 = 0;
 L_2a70a0:
-    t9 = vcall(*G<u32>(r5 + 0x258), 5);
+    t6 = *G<u32>(r5 + 0x258);
+    t9 = vcall(t6, 5, *G<u32>(*G<u32>(t6) + 0x14), r2, r3);
     r0 = t9;
     r1 = 0;
     r2 = 0;
@@ -4599,11 +4601,12 @@ GFUNC(0x10cf28, u32, sub_10CF28, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 // 0x18f5f0: machine-generated draft
 // not decompiled yet: sub_1D3FBC
 GFUNC(0x18f5f0, u32, sub_18F5F0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    u32 t14{}, t18{}, t19{}, t4{}, t5{};
+    u32 t1{}, t14{}, t18{}, t19{}, t4{}, t5{};
     float t10{}, t11{}, t12{}, t13{}, t20{}, t21{}, t22{}, t23{}, t24{}, t25{}, t26{}, t27{}, t6{}, t7{}, t8{}, t9{};
     const Frame fr(40);   // 40 bytes of locals
     *G<u8>(r0 + 0x13f) = 1;
-    t4 = vcall(*G<u32>(r0 + 0x134), 10, 0);
+    t1 = *G<u32>(r0 + 0x134);
+    t4 = vcall(t1, 10, 0, *G<u32>(*G<u32>(t1) + 0x28), r3);
     t5 = *G<u32>(t4 + 0x34);
     t6 = *G<float>(t5);
     t7 = *G<float>(t5 + 4);
@@ -4654,10 +4657,10 @@ GFUNC(0x1bbad4, float, sub_1BBAD4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     cnd_1bbad4 = f0 > 2.0f;
     f2 = 2.0f;
     f1 = 0.0f;
-    f0 = ((f0 > 2.0f) ? 2.0f : f0);
+    f0 = fselect((f0 > 2.0f), 2.0f, f0);
     if (!(cnd_1bbad4)) {
         f3 = f1;
-        f0 = ((f0 < f1) ? f1 : f0);
+        f0 = fselect((f0 < f1), f1, f0);
     }
     t2 = *G<u32>(0x2fd664 + (*G<u8>(r0) << 2));
     t3 = *G<float>(t2 + (ftos((0.5f + (f0 * 0.5f) * 256.0f)) << 2));
@@ -4665,9 +4668,9 @@ GFUNC(0x1bbad4, float, sub_1BBAD4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     f4 = 256.0f;
     r0 = t2 + (ftos((0.5f + (f0 * 0.5f) * 256.0f)) << 2);
     r1 = ftos((0.5f + (f0 * 0.5f) * 256.0f));
-    f0 = ((t3 > f2) ? f2 : t3);
+    f0 = fselect((t3 > f2), f2, t3);
     if (!(t3 > f2)) {
-        f0 = ((f0 < f1) ? f1 : f0);
+        f0 = fselect((f0 < f1), f1, f0);
     }
     return f0;
 }
@@ -5036,7 +5039,7 @@ GFUNC(0x103cd8, u32, sub_103CD8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 GFUNC(0x20a438, u32, sub_20A438, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4)) {
     u32 r4{}, r5{};
     u32 t2{}, t3{}, t4{}, t5{}, t6{};
-    const Frame fr(20);   // 16 bytes of locals, 1 stack arguments
+    const Frame fr(20, 4);   // 16 bytes of locals, 1 stack arguments
     *G<u32>(fr + 16) = a4;
     *G<u32>(fr + 0) = r3;
     *G<u32>(fr + 0) = *G<u32>(fr + 0x10);

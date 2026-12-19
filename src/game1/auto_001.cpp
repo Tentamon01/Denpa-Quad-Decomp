@@ -1765,9 +1765,10 @@ GFUNC(0x1bed60, u32, sub_1BED60, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 
 // 0x1c6110: machine-generated draft
 GFUNC(0x1c6110, u32, sub_1C6110, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    u32 t1{}, t5{};
+    u32 t1{}, t2{}, t5{};
     t1 = *G<u32>(r0 + 4);
-    t5 = vcall(t1, 3, *G<u32>(r0 + 0x148));
+    t2 = *G<u32>(r0 + 0x148);
+    t5 = vcall(t1, 3, t2, *G<u32>(*G<u32>(t1) + 0xc), r3);
     *G<u32>(r0 + 0x148) = 0;
     return 0;
 }

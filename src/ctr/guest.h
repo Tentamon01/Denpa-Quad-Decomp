@@ -34,18 +34,22 @@ inline u32 scratch_addr(int slot) { static u32 buf[16][4]; return (u32)(uintptr_
 
 
 // The local variables of a machine-generated function that live in memory (their address is taken or they are stack arguments of a callee): one block per activation, so
-// nested generated functions never share it. Oracle: below the guest stack pointer (leaving the 0x100 bytes scratch_addr uses free); standalone: a small stack of its own.
+// nested generated functions never share it (`incoming`: how many of the bytes, at the top, are copies of the function's own stack arguments). Oracle: below the guest stack pointer (leaving the 0x100 bytes scratch_addr uses free); standalone: a small stack of its own.
 struct Frame {
     u32 addr;
 #ifdef DENPA_ORACLE
     CPU* c; u32 sp;
-    explicit Frame(u32 size) : c(g_ov_cpu), sp(c->r[13]) { c->r[13] = (sp - ((size + 7) & ~7u)) - 0x100; addr = c->r[13] + 0x100; }
+  #ifdef DENPA_FUZZ       // tools/fuzz.py: exactly where the original has its frame, so addresses and unwritten locals are the same on both sides
+    explicit Frame(u32 size, u32 incoming = 0) : c(g_ov_cpu), sp(c->r[13]) { addr = sp + 0x100 - (size - incoming); }
+  #else
+    explicit Frame(u32 size, u32 incoming = 0) : c(g_ov_cpu), sp(c->r[13]) { c->r[13] = (sp - ((size + 7) & ~7u)) - 0x100; addr = c->r[13] + 0x100; }
+  #endif
     ~Frame() { c->r[13] = sp; }
 #else
     struct Area { alignas(8) u8 mem[256 * 1024]; u32 top = sizeof(mem); };
     static Area& area() { static thread_local Area a; return a; }
     u32 old;
-    explicit Frame(u32 size) : old(area().top) { Area& a = area(); size = (size + 7) & ~7u; if (size > a.top) abort(); a.top -= size; addr = (u32)(uintptr_t)(a.mem + a.top); }
+    explicit Frame(u32 size, u32 incoming = 0) : old(area().top) { Area& a = area(); size = (size + 7) & ~7u; if (size > a.top) abort(); a.top -= size; addr = (u32)(uintptr_t)(a.mem + a.top); }
     ~Frame() { area().top = old; }
 #endif
     Frame(const Frame&) = delete; Frame& operator=(const Frame&) = delete;

@@ -133,6 +133,11 @@ The title run executes 2,009 functions (`DENPA_ENTRIES_FILE`, `build/entries_tit
 
 3. results: the generator takes every register a function leaves a value in without reading it itself as one of its results (`outputs` in draft.py); a function with more than its one declared result is skipped. The shadow run
    also records where each function returned to, and the function is rejected if the code there reads a result the generated version does not give.
+4. made-up inputs (`tools/fuzz.py`, `tools/fuzz_main.cpp`): the original instructions of one function and its C++ run from the same made-up registers and memory, hundreds of times; calls to other functions are recorded
+   and answered by one stand-in that also changes memory; calls with their arguments, result and all memory must be equal. No game run needed, and it reaches branches the title run never takes (it counts the blocks reached).
+   It does not cover: misaligned or wild pointers (such trials are thrown away), which NaN an operation returns, values in registers the original leaves undefined, a wrong idea of which registers a function's callers read.
+   Fed with five old wrong versions of functions, it finds all five.
+
 In the oracle a generated function calls other generated functions through the guest dispatcher, so each one is checked on its own.
 
 Limits of this evidence: branches the title run does not take are not tested, and a function called once or twice is only weakly covered.
@@ -158,8 +163,11 @@ The shadow check only proves the paths the run takes.
 The picture test has since found two more functions the shadow check passed (a float result taken for none, a second float result lost); test 3 was added because of them. Commit 'Regenerate auto_001..003 with exact argument
 passing' said all functions were checked again; three (10237c, 1689b8, 1d6884) had changed after the check. They have been checked now: no differences.
 Correction (19 Dec 2026, second): two more generator faults, found while looking into mismatches in later batches, not by a failing test of the functions concerned. (1) The size of a jump table was guessed as 8 when the compare
-was not directly above the jump, so cases were lost. (2) `ldrd`/`strd` with write-back did not move the base register. Two pushed functions were wrong because of them: 208ed8 and 1d7c34 (auto_005). Also, the argument analysis missed the
+was not directly above the jump, so cases were lost. (2) `ldrd`/`strd` with write-back did not move the base register. One pushed function was wrong because of them: 208ed8 (auto_005). (The commit message also names 1d7c34; that was a mistake, only leftover arguments changed there.) Also, the argument analysis missed the
 registers `vstm` reads, and calls passed leftover registers the callee never reads. Everything was generated and checked again (table above).
 Two functions pushed before were taken out in that check, although their code has not changed in substance: 208e08 (it opens a file; the replay opens a second one, so the handle number differs) and 20c544 (a thread switch blocks the check).
 They come back when the harness can check them.
+Test 4 (19 Dec 2026), first run on all 1,060 generated functions, found in pushed code: 1c3c54 tested the wrong one of two float compares (the generator took the flags at `vcmp`, not at `vmrs`), although the game runs had shown no
+difference; calls through function pointers dropped arguments set up earlier (25750c is certain; others changed as a precaution); 23df1c lost the sign of -0 through a compiler quirk. All fixed. Now: 1,060 functions, 600 trials each,
+0 differences, 5,243 of 5,586 blocks reached. Tests 1 to 3 of the table were run before these fixes; the integration run was repeated after them (ok, same picture).
 The hand-written functions were run again with the fixed harness (77 reached, 9,045 frames): no memory differences.

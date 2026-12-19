@@ -18,3 +18,5 @@ inline u32 ftos(float f) { return f != f ? 0u : f >= 2147483648.0f ? 0x7fffffffu
 inline u32 ftou(float f) { return f != f || f <= 0.0f ? 0u : f >= 4294967296.0f ? 0xffffffffu : (u32)f; }
 // rev
 inline u32 bswap32(u32 v) { return (v >> 24) | ((v >> 8) & 0xff00u) | ((v << 8) & 0xff0000u) | (v << 24); }
+// c ? a : b for a minimum or maximum. Written as a plain `?:` MSVC makes it maxss/minss, which returns +0 where the original keeps -0.
+inline float fselect(bool c, float a, float b) { return u2f(c ? f2u(a) : f2u(b)); }
