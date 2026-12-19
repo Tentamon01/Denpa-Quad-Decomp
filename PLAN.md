@@ -66,6 +66,7 @@ Worklists (addresses only): `worklists/first_use_order.txt` (order of first exec
 | page.cpp: Channel_Set2 (+ Channel_Set inside it), Pool_StopLink | 0x1b4764 0x1b47c0 0x1dc764 | Channel_Set2 in the title run (through SceneBase_Request, whose call-trace differences are the nested-decompiled artifact); Pool_StopLink alone with a probe-built 16-slot pool (valid / invalid / equal handles) | 5 / 4 calls, 0 memory or register mismatches |
 | pool.cpp: HandlePool_Begin | 0x1ecd50 | in the title run (1 call): the only mismatch is the process-id out-buffer, which the original keeps on its own stack and the test copy on its scratch frame (the same artifact as the other functions that call InCurrentProcess); registers and all other memory identical. The ready / not-ready and flag branches were not both exercised | 1 call |
 | Inventory_Add (re-run with the probe) | 0x1e62f8 | probe: memory, registers, calls | 2 calls, 0 mismatches |
+| node.cpp: NodeTable_Free, NodeTable_Clear, Node_SetVisible, NodeOwner_SetVisible, Node_Detach, NodeList_Retire | 0x10f128 0x10f1bc 0x20725c 0x20c394 0x20c39c 0x1f7de0 | title run (NodeList_Retire, Node_SetVisible, NodeOwner_SetVisible) plus `DENPA_PROBE` with a node table, a parent and two children built by pokes (`@!2ef858=...` points the node-manager global at it, `@R` puts it back): memory, registers, calls, r0 | 33 / 81 / 75 / 2 / 3 / 2 calls, 0 mismatches |
 | Bgm_Update | 0x1ecff8 | alone: memory, registers, calls | 3 calls (one path: follow-scene); the fade-out and scene-change branches are untested |
 | Handle_Release | 0x1d6984 | written from the disassembly, not reached in the title run | unverified |
 
@@ -117,3 +118,6 @@ Known limits: doubles (D registers), ldrex/strex, coprocessor moves and usat are
 
 Fixed in the same change: `tools/fn.py` and `tools/closure.py` took conditional branches (`blt`, `ble`, `bls`, `blo`) for calls, which invented function starts and cut functions short.
 The closure sizes quoted earlier were too small; the corrected ones: 1dc3b8 2,904 functions / 229k insns, 1dc580 49 / 2.5k, 29805c 30 / 1.0k, 160ca4 263 / 14k, 296b0c 12 / 549.
+
+Probe additions: `@!<addr>=<value>,...` pokes absolute guest addresses (to point a global at a test object), `@R` restores every absolute poke (do this last, or the run crashes
+when the game uses the real object), and an argument `%+<hex>` is the first probe's result plus an offset.
