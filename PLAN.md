@@ -121,3 +121,15 @@ The closure sizes quoted earlier were too small; the corrected ones: 1dc3b8 2,90
 
 Probe additions: `@!<addr>=<value>,...` pokes absolute guest addresses (to point a global at a test object), `@R` restores every absolute poke (do this last, or the run crashes
 when the game uses the real object), and an argument `%+<hex>` is the first probe's result plus an offset.
+
+## Machine-generated drafts in bulk (tools/autogen.py, tools/batch.py)
+
+The title run executes 2,009 functions; only 68 were hand-decompiled when this was measured (`DENPA_ENTRIES_FILE` gives the executed block entries, `build/entries_title.txt`).
+Hand-writing the other ~1,940 (165k instructions) one by one is too slow, so the draft generator's output is kept as compilable source once it is *proven*:
+`python tools/batch.py <NNN> <count>` picks the smallest undecompiled executed functions, writes `decomp/src/game1/auto_<NNN>.cpp` (`GFUNC(addr, u32, sub_XXXXXX, (r0..r3, f0))`, body from the draft),
+builds both sides, shadow-runs every one of them in the title run, and keeps only those with 0 memory / register / call / r0 differences over at least one call; the rest are dropped again.
+`decomp/src/game1/auto.h` (declarations) and `stubs.inc` (callees still translated) are rewritten by the tool. These files are correct but not readable yet: names are `sub_XXXXXX`, variables r0..r12 / tN.
+A later pass turns them into real source (names, types, structure) function by function, re-verifying each. Functions the harness cannot verify (never called in the title run, stack-argument tail-merged entries
+like 0x1ec48c, float parameters beyond f0, computed jumps, carry arithmetic) are left for hand work.
+
+| auto_001.cpp: 35 small functions (string/memory helpers, accessors, ...) | see file | title run, shadow harness | 3,949 calls, 0 mismatches |
