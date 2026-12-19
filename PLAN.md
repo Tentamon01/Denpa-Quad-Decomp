@@ -131,6 +131,10 @@ The title run executes 2,009 functions (`DENPA_ENTRIES_FILE`, `build/entries_tit
 2. integration (`tools/integrate.py`): all generated functions active at once, unchecked, for 2,000+ frames, and the picture at frame 420 (title menu) must equal one the original draws, byte for byte
    (it equals the original's frame 421: C++ code takes no emulated time). A function that breaks the run is dropped.
 
+3. results: the generator takes every register a function leaves a value in without reading it itself as one of its results (`outputs` in draft.py); a function with more than its one declared result is skipped. The shadow run
+   also records where each function returned to, and the function is rejected if the code there reads a result the generated version does not give.
+In the oracle a generated function calls other generated functions through the guest dispatcher, so each one is checked on its own.
+
 Limits of this evidence: branches the title run does not take are not tested, and a function called once or twice is only weakly covered.
 The code is not readable yet: names are `sub_XXXXXX`, variables r0..r12 / tN. A later pass gives every function its names, types and structure and checks it again.
 Some are library routines (string and memory functions) that the PC build should replace by its own.
@@ -139,13 +143,17 @@ Arguments follow one fixed order (r0-r3, f0, f1, a4, a5, f2, f3, a6, a7, ...); w
 
 | File | Functions | Title run | Result |
 |---|---|---|---|
-| auto_001.cpp | 282 | 10,581 frames, 4,567,061 calls, 11,372 of them checked (92 functions with fewer than 3 checks) | 0 differences; integration ok |
-| auto_002.cpp | 226 | 14,116 frames, 3,496,555 calls, 8,934 of them checked (59 functions with fewer than 3 checks) | 0 differences; integration ok |
-| auto_003.cpp | 119 | 20,301 frames, 1,653,345 calls, 4,269 of them checked (30 functions with fewer than 3 checks) | 0 differences; integration ok |
+| auto_001.cpp | 276 | 11,372 frames, 4,886,502 calls, 11,067 of them checked (91 functions with fewer than 3 checks) | 0 differences; integration ok |
+| auto_002.cpp | 219 | 15,177 frames, 3,494,607 calls, 8,262 of them checked (58 functions with fewer than 3 checks) | 0 differences; integration ok |
+| auto_003.cpp | 116 | 20,326 frames, 1,655,313 calls, 4,241 of them checked (30 functions with fewer than 3 checks) | 0 differences; integration ok |
+| auto_004.cpp | 240 | 12,861 frames, 9,384,681 calls, 9,085 of them checked (87 functions with fewer than 3 checks) | 0 differences; integration ok |
+| auto_005.cpp | 141 | 14,888 frames, 3,732,514 calls, 6,212 of them checked (36 functions with fewer than 3 checks) | 0 differences; integration ok |
 
 Correction (18 Dec 2026): the first version of auto_001 to auto_003 (119 functions, commits 139bb02 and the two after it) was described as verified in the title run. It was not: the check was so slow that those runs
 stopped at frames 102, 6 and 0, and it did not compare float results. Those files were discarded and everything was generated and checked again with the fixed tools.
 Correction (19 Dec 2026): the generator ignored the earlier flags after a conditional compare (`cmp a; cmpne b; beq` kept only the second test). 28 functions pushed in auto_001 and auto_002 were affected although
 the shadow check found no difference: the title run never took the paths that mattered. The integration run of auto_003 found it (crash at frame 336). Fixed in the generator; all three files were generated and checked again.
 The shadow check only proves the paths the run takes.
+The picture test has since found two more functions the shadow check passed (a float result taken for none, a second float result lost); test 3 was added because of them. Commit 'Regenerate auto_001..003 with exact argument
+passing' said all functions were checked again; three (10237c, 1689b8, 1d6884) had changed after the check. They have been checked now: no differences.
 The hand-written functions were run again with the fixed harness (77 reached, 9,045 frames): no memory differences.

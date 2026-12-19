@@ -138,6 +138,13 @@ inline u32& hidden_r5() { static u32 v = 0; return v; }   // value of r5 the cal
       static void name##_shim(CPU& c) { ov_invoke(c, &name); } \
       static struct name##_reg { name##_reg() { override_register(addr, name##_shim, #name); } } name##_reg_instance; \
       ret name args
+  // machine-generated functions: the body is name##_impl; `name` itself (auto.h) goes through the guest dispatcher, so every function can be switched and checked on its own
+  #define GFUNC_AUTO(addr, ret, name, args) ret name##_impl args; \
+      static void name##_shim(CPU& c) { ov_invoke(c, &name##_impl); } \
+      static struct name##_reg { name##_reg() { override_register(addr, name##_shim, #name); } } name##_reg_instance; \
+      ret name##_impl args
+  struct QuietCalls { bool old = g_ov_quiet; QuietCalls() { g_ov_quiet = true; } ~QuietCalls() { g_ov_quiet = old; } };
+  #define HAND(call) ([&] { QuietCalls q_; return call; }())        // a generated function calls a hand-decompiled one
   // same, for a function that (through the compiler) reads r5 as left by its caller: the value is made available as hidden_r5()
   #define GFUNC_R5(addr, ret, name, args) ret name args; \
       static void name##_shim(CPU& c) { hidden_r5() = c.r[5]; ov_invoke(c, &name); } \
@@ -145,5 +152,7 @@ inline u32& hidden_r5() { static u32 v = 0; return v; }   // value of r5 the cal
       ret name args
 #else
   #define GFUNC(addr, ret, name, args) ret name args
+  #define GFUNC_AUTO(addr, ret, name, args) ret name args
+  #define HAND(call) (call)
   #define GFUNC_R5(addr, ret, name, args) ret name args
 #endif                         // standalone: a function that is not decompiled yet was reached
