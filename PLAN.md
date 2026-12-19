@@ -103,3 +103,17 @@ draw path with a PC renderer.
 - **Fix (user heard echoes and missing instruments in the first render):** the bank parser read every region's envelope from the wrong place, so all notes got attack 32 / decay 0 / sustain 0 / release 0 (slow attack, instant decay to silence). The field is an *offset from the region* to a reference to the 5 envelope bytes. Now 184 distinct real envelopes appear; most are attack 127 (instant), decay 127 or 25..97 with sustain 0 or 48..110, release 100..127. Voices per moment dropped from 30..58 stuck voices to 3..31. Also: a note length of 0 now means one tick (it used to hold forever), global gain 0.22 (no clipping in any of the 181 sounds).
 - Still approximations: the time curves that turn attack/decay/release/hold bytes into seconds, and the unimplemented vibrato/portamento.
 - **Names (STRG)** `csar_sound_name` / `csar_find_sound`: the string table at STRG+0x18 holds `{count, {flag 0x1f01, pad, offset, size} per string}` with offsets relative to that table; strings are NUL terminated, in item order (sounds 0..263 first, then sound sets, banks, ...). All 264 sounds have names: 225 `SE_*`, 25 `BGM_*`, 14 `ME_*`. `denpa_decomp1.exe --list-sounds data\1` prints id, kind, file and name. Confirms the listening tests: 83 = BGM_ILD_ROOT, 84 = BGM_ILD_ANTENNA, 100 = BGM_BTL_BOSS, 261 = SE_IVT_FLAP (a sound effect); BGM_ILD_HOME / LAB / PC (85, 87, 89) all use the 24-byte silent sequence, so they are meant to be silent.
+
+## Draft generator (tools/draft.py in the recomp repo)
+
+`python tools/draft.py <game#> <hex addr> [--name Foo]` prints a first-draft C++ function for one ARM function of `extracted/<game#>/code.bin`.
+Registers become variables, straight-line code is folded into expressions, loads and call results become `tN` temporaries, flags become conditions,
+branches become `if`/`else` blocks where the region is closed and `goto` otherwise, loops stay as `goto L_xxxxxx`, virtual calls are recognised
+(`vcall(obj, slot, ...)`), call targets already decompiled by hand use their real name and signature (read from `decomp/src/game1/*.cpp`), the others show as `sub_XXXXXX`.
+It is a starting point only: parameter types and counts are guesses, structure is mechanical, names are r0..r12. The cleaned-up function is what goes into `src/`,
+and it is then verified exactly like a hand-written one (shadow harness, probe).
+
+Known limits: doubles (D registers), ldrex/strex, coprocessor moves and usat are left as `/* unsupported */`; call targets outside code.bin (SDK stubs) are not drafted.
+
+Fixed in the same change: `tools/fn.py` and `tools/closure.py` took conditional branches (`blt`, `ble`, `bls`, `blo`) for calls, which invented function starts and cut functions short.
+The closure sizes quoted earlier were too small; the corrected ones: 1dc3b8 2,904 functions / 229k insns, 1dc580 49 / 2.5k, 29805c 30 / 1.0k, 160ca4 263 / 14k, 296b0c 12 / 549.
