@@ -137,9 +137,13 @@ Skipped, for hand work: functions the title run never calls, stack arguments, mo
 
 | File | Functions | Title run | Result |
 |---|---|---|---|
-| auto_001.cpp | 284 | 10,695 frames, 4,629,302 calls, 10,757 of them checked (92 functions with fewer than 3 checks) | 0 differences; integration ok |
-| auto_002.cpp | 230 | 14,036 frames, 3,529,248 calls, 8,286 of them checked (62 functions with fewer than 3 checks) | 0 differences; integration ok |
+| auto_001.cpp | 284 | 11,087 frames, 4,831,072 calls, 10,812 of them checked (92 functions with fewer than 3 checks) | 0 differences; integration ok |
+| auto_002.cpp | 228 | 13,984 frames, 3,517,726 calls, 9,038 of them checked (60 functions with fewer than 3 checks) | 0 differences; integration ok |
+| auto_003.cpp | 122 | 19,772 frames, 1,618,480 calls, 4,398 of them checked (31 functions with fewer than 3 checks) | 0 differences; integration ok |
 
 Correction (18 Dec 2026): the first version of auto_001 to auto_003 (119 functions, commits 139bb02 and the two after it) was described as verified in the title run. It was not: the check was so slow that those runs
 stopped at frames 102, 6 and 0, and it did not compare float results. Those files were discarded and everything was generated and checked again with the fixed tools.
+Correction (19 Dec 2026): the generator ignored the earlier flags after a conditional compare (`cmp a; cmpne b; beq` kept only the second test). 28 functions pushed in auto_001 and auto_002 were affected although
+the shadow check found no difference: the title run never took the paths that mattered. The integration run of auto_003 found it (crash at frame 336). Fixed in the generator; all three files were generated and checked again.
+The shadow check only proves the paths the run takes.
 The hand-written functions were run again with the fixed harness (77 reached, 9,045 frames): no memory differences.
