@@ -16,3 +16,5 @@ inline u32 asrr(u32 v, u32 n) { n &= 255; return (u32)((s32)v >> (n < 32 ? n : 3
 // float -> integer as ARM does it: towards zero, saturating, NaN = 0
 inline u32 ftos(float f) { return f != f ? 0u : f >= 2147483648.0f ? 0x7fffffffu : f <= -2147483648.0f ? 0x80000000u : (u32)(s32)f; }
 inline u32 ftou(float f) { return f != f || f <= 0.0f ? 0u : f >= 4294967296.0f ? 0xffffffffu : (u32)f; }
+// rev
+inline u32 bswap32(u32 v) { return (v >> 24) | ((v >> 8) & 0xff00u) | ((v << 8) & 0xff0000u) | (v << 24); }

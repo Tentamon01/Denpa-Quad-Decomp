@@ -128,18 +128,20 @@ The title run executes 2,009 functions (`DENPA_ENTRIES_FILE`, `build/entries_tit
 `src/game1/auto_<NNN>.cpp` from the draft generator, builds both sides and keeps a function only if it passes both tests:
 1. shadow check over the title run: memory, callee-saved registers, result (r0, or s0 for a float) and calls equal to the original's. The first 40 calls of a function are checked, later ones at growing intervals.
    The report gives the frame the run reached.
-2. integration (`tools/integrate.py`): all generated functions active at once, unchecked, for 2,000+ frames. A function that breaks the run is dropped.
+2. integration (`tools/integrate.py`): all generated functions active at once, unchecked, for 2,000+ frames, and the picture at frame 420 (title menu) must equal one the original draws, byte for byte
+   (it equals the original's frame 421: C++ code takes no emulated time). A function that breaks the run is dropped.
 
 Limits of this evidence: branches the title run does not take are not tested, and a function called once or twice is only weakly covered.
 The code is not readable yet: names are `sub_XXXXXX`, variables r0..r12 / tN. A later pass gives every function its names, types and structure and checks it again.
 Some are library routines (string and memory functions) that the PC build should replace by its own.
-Skipped, for hand work: functions the title run never calls, stack arguments, more than one float argument, 64-bit results, unclear result type, computed jumps, carry arithmetic, results that depend on kernel handles.
+Skipped, for hand work: functions the title run never calls, kernel calls, 64-bit results, unclear result type, carry arithmetic, functions that take the address of their stack arguments, results that depend on kernel handles.
+Arguments follow one fixed order (r0-r3, f0, f1, a4, a5, f2, f3, a6, a7, ...); which of them a function takes comes from a whole-program analysis of the registers and stack slots it reads (`inputs` in draft.py).
 
 | File | Functions | Title run | Result |
 |---|---|---|---|
-| auto_001.cpp | 284 | 11,087 frames, 4,831,072 calls, 10,812 of them checked (92 functions with fewer than 3 checks) | 0 differences; integration ok |
-| auto_002.cpp | 228 | 13,984 frames, 3,517,726 calls, 9,038 of them checked (60 functions with fewer than 3 checks) | 0 differences; integration ok |
-| auto_003.cpp | 122 | 19,772 frames, 1,618,480 calls, 4,398 of them checked (31 functions with fewer than 3 checks) | 0 differences; integration ok |
+| auto_001.cpp | 282 | 10,581 frames, 4,567,061 calls, 11,372 of them checked (92 functions with fewer than 3 checks) | 0 differences; integration ok |
+| auto_002.cpp | 226 | 14,116 frames, 3,496,555 calls, 8,934 of them checked (59 functions with fewer than 3 checks) | 0 differences; integration ok |
+| auto_003.cpp | 119 | 20,301 frames, 1,653,345 calls, 4,269 of them checked (30 functions with fewer than 3 checks) | 0 differences; integration ok |
 
 Correction (18 Dec 2026): the first version of auto_001 to auto_003 (119 functions, commits 139bb02 and the two after it) was described as verified in the title run. It was not: the check was so slow that those runs
 stopped at frames 102, 6 and 0, and it did not compare float results. Those files were discarded and everything was generated and checked again with the fixed tools.

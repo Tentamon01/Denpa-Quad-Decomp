@@ -4,6 +4,7 @@
 //     original address, and a callee not decompiled yet runs the translated code (guest_call). That lets every function be checked one at a time against the original.
 #pragma once
 #include "types.h"
+#include <cstdlib>
 #ifdef DENPA_ORACLE
   #include "rt.h"
   #include "override.h"
@@ -31,6 +32,25 @@ inline u32 scratch_addr(int slot) { return g_ov_cpu->r[13] + (u32)slot * 16u; } 
 inline u32 scratch_addr(int slot) { static u32 buf[16][4]; return (u32)(uintptr_t)buf[slot & 15]; }
 #endif
 
+
+// The local variables of a machine-generated function that live in memory (their address is taken or they are stack arguments of a callee): one block per activation, so
+// nested generated functions never share it. Oracle: below the guest stack pointer (leaving the 0x100 bytes scratch_addr uses free); standalone: a small stack of its own.
+struct Frame {
+    u32 addr;
+#ifdef DENPA_ORACLE
+    CPU* c; u32 sp;
+    explicit Frame(u32 size) : c(g_ov_cpu), sp(c->r[13]) { c->r[13] = (sp - ((size + 7) & ~7u)) - 0x100; addr = c->r[13] + 0x100; }
+    ~Frame() { c->r[13] = sp; }
+#else
+    struct Area { alignas(8) u8 mem[256 * 1024]; u32 top = sizeof(mem); };
+    static Area& area() { static thread_local Area a; return a; }
+    u32 old;
+    explicit Frame(u32 size) : old(area().top) { Area& a = area(); size = (size + 7) & ~7u; if (size > a.top) abort(); a.top -= size; addr = (u32)(uintptr_t)(a.mem + a.top); }
+    ~Frame() { area().top = old; }
+#endif
+    Frame(const Frame&) = delete; Frame& operator=(const Frame&) = delete;
+    operator u32() const { return addr; }
+};
 
 // Virtual calls. In the oracle a vtable is the original guest address and a call goes to whatever function (translated or decompiled) the guest vtable holds.
 // In the standalone a vtable is a table of PC function pointers: GVTABLE_SLOT registers one slot of the table that stands for the original vtable at `guest_vt`.
@@ -65,6 +85,17 @@ inline u32 scratch_addr(int slot) { static u32 buf[16][4]; return (u32)(uintptr_
 
 
 // Calls a function through a stored function pointer (a callback field of a structure). Oracle: the pointer is a guest address; standalone: a PC function pointer.
+// Calls that also pass floats or stack arguments, in the fixed order of the generated functions (a1..a3, f0, f1, a4, a5, f2, f3, a6, a7, ...)
+#ifdef DENPA_ORACLE
+  template <class... A> inline u32 vcallx(u32 obj, u32 slot, A... a) { return guest_call(*G<u32>(*G<u32>(obj) + slot * 4), obj, a...); }
+  template <class... A> inline u32 fcallx(u32 fn, A... a) { return guest_call(fn, a...); }
+#else
+  template <class... A> inline u32 vcallx(u32 obj, u32 slot, A... a) {
+      const u32* vt = *(const u32**)(uintptr_t)obj; if (!vt[slot]) vcall_missing(vt, slot);
+      return ((u32(*)(u32, A...))(uintptr_t)vt[slot])(obj, a...);
+  }
+  template <class... A> inline u32 fcallx(u32 fn, A... a) { return ((u32(*)(A...))(uintptr_t)fn)(a...); }
+#endif
 #ifdef DENPA_ORACLE
   inline u32 fcall(u32 fn, u32 a0 = 0, u32 a1 = 0, u32 a2 = 0, u32 a3 = 0) { return guest_call(fn, a0, a1, a2, a3, 0.0f, 0.0f, 0, 0); }
 #else
@@ -90,10 +121,10 @@ inline u32& hidden_r5() { static u32 v = 0; return v; }   // value of r5 the cal
   template <class T> inline T ov_arg(CPU& c, int& ri, int& fi) {
       if constexpr (std::is_floating_point_v<T>) return (T)c.s.f[fi++];
       else if constexpr (std::is_pointer_v<T>) return G<std::remove_pointer_t<T>>(c.r[ri++]);
-      else return (T)c.r[ri++];
+      else { const int k = ri++; return (T)(k < 4 ? c.r[k] : *G<u32>(c.r[13] + 4u * (u32)(k - 4))); }     // the fifth and later integers are on the stack
   }
   template <class R, class... A> inline void ov_invoke(CPU& c, R (*f)(A...)) {
-      int ri = 0, fi = 0; static_assert((0 + ... + (std::is_floating_point_v<A> ? 0 : 1)) <= 4 && (0 + ... + (std::is_floating_point_v<A> ? 1 : 0)) <= 16, "stack arguments are not supported by the override shim");
+      int ri = 0, fi = 0; static_assert((0 + ... + (std::is_floating_point_v<A> ? 0 : 1)) <= 12 && (0 + ... + (std::is_floating_point_v<A> ? 1 : 0)) <= 16, "too many arguments for the override shim");
       std::tuple<A...> args{ov_arg<A>(c, ri, fi)...};
       c.r[13] -= 0x100;                                  // scratch frame (scratch_addr); callees run below it
       if constexpr (std::is_void_v<R>) std::apply(f, args);
