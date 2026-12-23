@@ -3,6 +3,7 @@
 // The mixing itself (what turns voices into samples) is not here: on the PC that is a separate audio backend.
 #include "stubs.h"
 #include "small.h"
+#include "../ctr/autolib.h"      // ftos: float to integer as the original does it (a value out of range becomes the largest integer)
 
 // a fade's current value: the target once the elapsed time has reached the duration, else linear from start to target
 static float FadeValue(u32 f) {
@@ -57,7 +58,7 @@ GFUNC(0x139c68, void, Voice_Resort, (u32 owner, u32 voice)) {
 GFUNC(0x200258, u32, Voice_FadeOut, (u32 v, s32 frames)) {
     if (frames == 0 || *G<u8>(v + 0x8b) == 2) return vcall(v, 4);
     const float cur = FadeValue(v + 0x64);
-    const s32 duration = (s32)(cur * (float)frames);
+    const s32 duration = (s32)ftos(cur * (float)frames);
     *G<float>(v + 0x64) = cur;
     *G<float>(v + 0x68) = 0.0f;
     *G<s32>(v + 0x6c) = duration;
@@ -76,7 +77,7 @@ GFUNC(0x264fe0, void, Voice_SetFade2, (u32 v, u32 out, s32 frames)) {
     if (out) { if (state == 2 || state > 3) return; }
     else { if (state == 0 || state > 3) return; }
     const float cur = FadeValue(v + 0x74);
-    s32 duration = out ? (s32)(cur * (float)frames) : (s32)((1.0f - cur) * (float)frames);
+    s32 duration = (s32)ftos(out ? cur * (float)frames : (1.0f - cur) * (float)frames);
     if (duration <= 0) duration = 1;
     *G<float>(v + 0x74) = cur;
     *G<float>(v + 0x78) = out ? 0.0f : 1.0f;

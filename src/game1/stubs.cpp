@@ -5,8 +5,11 @@
 #else
   #include <cstdio>
   #include <cstdlib>
-  void guest_unimplemented(u32 addr) { fprintf(stderr, "not decompiled yet: function %08x\n", addr); fflush(stderr); exit(3); }
   #define STUB(a) u32 sub_##a(u32, u32, u32, u32, float, float, u32, u32, float, float, u32, u32, float, float, u32, u32, float, float, u32, u32) { guest_unimplemented(0x##a); return 0; }
   #define STUBF(a) float subf_##a(u32, u32, u32, u32, float, float, u32, u32, float, float, u32, u32, float, float, u32, u32, float, float, u32, u32) { guest_unimplemented(0x##a); return 0.0f; }
 #endif
-#include "stubs.inc"
+#ifdef DENPA_ORACLE
+  #include "stubs.inc"      // (the test program: the functions written for the PC are answered by the original, too)
+#else
+  #include "missing.inc"
+#endif

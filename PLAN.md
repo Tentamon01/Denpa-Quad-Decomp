@@ -31,7 +31,7 @@ Worklists (addresses only): `worklists/first_use_order.txt` (order of first exec
 - [ ] Engine core: application object, scene manager, frame loop (0x100584 loop, 0x10318c frame update), input.
 - [ ] Renderer: 2D sprite/UI draw interface + GLSL for the title's shaders; texture decode (the game's texture formats) straight to GL.
 - [ ] Title scene (vtable 0x2deab8; methods 0x175c18 update, 0x1760f4 tick, 0x176174 enter done; 0x175d74 menu logic, ctor 0x1761b8, dtor 0x1765cc to do).
-- [ ] Title screen visible in the standalone window.
+- [x] Title screen visible in the standalone window (23 Dec 2026), without sound. NEW GAME leads to the first question.
 
 ## Verified so far (shadow harness, game 1)
 | function | address | what was compared | result |
@@ -77,16 +77,12 @@ The title scene's still-unwritten vtable slots: 0x28b60c, 0x28b5bc, 0x28b5e4 (sh
 ## Probing functions the title run does not reach
 `DENPA_PROBE=<fn>:<a0>:<a1>:<a2>:<a3>:<f0>:<f1>[;...]` with `DENPA_PROBE_FROM=<vblank>` makes the recompilation call a guest function once from the running thread; with `DENPA_SHADOW=1` and `DENPA_OVERRIDE_ONLY=<name>` that shadow-verifies a decompiled function with chosen arguments. An argument written `*<hex>` is the word at that guest address. An entry `@<off>=<value>,...` writes 32-bit words at offsets from the first probe's result (`%` = that address, `%+<hex>` = address plus offset; `$` = the previous probe's result) so a test object can be built; use a small `DENPA_PROBE_FROM` (shadow runs are slow, the time limit ends the run early). An argument written `$` is the previous probe's result (so an object can be allocated, built and deleted in one run). The arguments must point at valid memory.
 
-## Where the title screen stands
-Decompiled and shadow-checked (see the table above): the scene object (create/enter/update/tick/menu/destroy), shared base handlers, the table/cursor/bit-field
-layer (reads and writes), the background-music state function, the allocator wrapper (the PC allocator replaces the SDK heap), PC virtual-call tables
-(`vtable_addr`, `GVTABLE_SLOT`, `vcall`), the 16-slot handle pool (add, start, update, state machine, broadcast), the resource manager's release path
-(free lists, resource unlink, pack release), the UI element selection, and about thirty small leaf functions.
-Still translated (31 stubs in `src/game1/stubs.inc`): the sound mixing engine behind the voices (what turns voices into samples; the control side is done), the UI page/dialog system
-(0x1dc3b8, 0x1dc580, 0x29805c, 0x29824c, 0x160ca4), the transition and animation helpers (0x1b4764, 0x1b4680, 0x1e9840, 0x1ecb78), the SDK services (time/process
-checks 0x2093c4 and 0x20d308, expanded-heap alloc/free 0x20a23c and 0x205e84, which the PC replaces), and everything the title *draws* (sprites, text, 3D).
-The standalone prints "not decompiled yet" at the first of them it reaches. Next, in order: the sound player (PC audio), the UI page/dialog system, then the 2D
-draw path with a PC renderer.
+## Where the title screen stands (23 December 2026)
+The program runs the game's own start-up code, loads its files, builds the title scene and draws it. 20 pictures of the original (taken from the recompilation) were compared with the closest frame of the standalone:
+the 15 from vblank 350 to 1200 show the same scene in the same place. What differs: the recompilation draws at a higher resolution and shrinks the picture (softer outlines), and its bars beside the lower screen are dark
+blue, not black. The last picture (vblank 1700) lies at the end of the test run and has not been matched. The four before 350 show the time before the title.
+The A button works (tested with simulated presses; the other keys, game pads and the mouse are written but not tested): NEW GAME fades out and shows the first question; after "Yes" the program stops at 0x200418, which is not written yet. `missing.inc` lists every function in that state.
+Not there: sound, the camera and wireless functions the game needs for catching, everything after that first question.
 
 ## Sound (standalone, no DSP)
 - `src/ctr/csar.*`: reads sound/sound.bcsar (CSAR), its INFO tables (sounds, banks, wave archives, groups, players, files), internal files, wave archives (CWAR) and waves (CWAV, DSP-ADPCM / PCM16 / PCM8). `denpa_decomp1.exe --dump-sound data\1 <dir>` writes every wave as a .wav and prints a checksum per wave.
@@ -171,3 +167,20 @@ Test 4 (19 Dec 2026), first run on all 1,060 generated functions, found in pushe
 difference; calls through function pointers dropped arguments set up earlier (25750c is certain; others changed as a precaution); 23df1c lost the sign of -0 through a compiler quirk. All fixed. Now: 1,060 functions, 600 trials each,
 0 differences, 5,243 of 5,586 blocks reached. Tests 1 to 3 of the table were run before these fixes; the integration run was repeated after them (ok, same picture).
 The hand-written functions were run again with the fixed harness (77 reached, 9,045 frames): no memory differences.
+
+## All machine-made functions tested again (23 December 2026)
+All 7,509 machine-made functions were generated again with one version of the generator and run through test 4 (100 trials each, made-up inputs, against the original instructions). The tables above describe older versions.
+- 7,341 showed no difference. 45,391 of 60,992 code blocks were reached: a function can still be wrong in a part no trial reached.
+- 131 had no usable trial (the made-up data never was a valid object). Nothing is known about them: 269f38, 1bf068, 2a72a8, 25dfb0, 16d214, 1fe290, 130bf0, 1500fc, 265e08, 1be160, 100024, 164918, 1649a8, 164c40, 17cec0, 17ec78, 181fb0, 18500c, 18f17c, 19b674, 19d7e8, 1a63ec, 1aaa80, 1bd618, 1caaf0, 1ce0d0, 1d18ec, 1d805c, 1db780, 1ed190, 1f491c, 20ca74, 28409c, 28417c, 2aa6c4, 2b88ec, 178820, 17a2c8, 18635c, 191220, 193a8c, 1a6574, 1cb990, 1d1178, 1d31b4, 26926c, 288574, 28e2b8, 296bdc, 114be4, 19d748, 19d75c, 2835f0, 114c8c, 114d1c, 114f24, 114f48, 114f74, 1d31f4, 1d3204, 114d3c, 114f28, 103a7c, 10bfd0, 1be15c, 1beff8, 23cee8, 23dc38, 24da64, 24f2d4, 25f29c, 262510, 268a38, 2b6b48, 100438, 10cb70, 10e510, 10e5d8, 112ca4, 114c7c, 1237e8, 1242f4, 130784, 130a20, 1663a0, 1676a8, 20e474, 211084, 239144, 24a950, 256588, 25fa5c, 260f8c, 26292c, 265ca8, 268060, 26904c, 2751a4, 276764, 27e23c, 1a9b3c, 109850, 176030, 176048, 176050, 176088, 17ee28, 26a2d0, 100010, 150014, 17e368, 17f20c, 1a51d4, 1a87e0, 21e624, 21fcc8, 244b0c, 245198, 245674, 247354, 258cac, 25fed0, 2c1700, 2c19c4, 2c1f94, 2c2aec, 2c3380, 2c3690, 2adf70, 1a8714, 1cc65c.
+- 37 differ or do not finish. Some of these are known to be the test's fault (pieces from the middle of a function taken for functions; leftover registers the called function does not use), but not all have been looked into, so they
+  count as unproven: 138690, 199cdc, 1abbec, 26ccc0, 110bb4, 110bfc, 11e428, 14ed14, 15b114, 167448, 1a6934, 1d3fbc, 204c8c, 20d308, 1d7370, 20cf08, 2cad14, 191170, 1912f0, 1f13f8, 206b2c, 20ca34, 289e54, 1641dc, 20044c, 28415c, 135430, 16421c, 1f8c30, 20e830, 27e4d0, 23ac9c, 1a2da0, 1cc66c, 2221fc, 24d4e8, 2bfc00.
+- The hand-written functions (`sys*.cpp`, `gfx*.cpp`) are not covered by this test.
+
+Mistakes this and the title screen brought to light, all in code that had been generated before:
+- `mvn rX, rX` (invert a value in place) was dropped like `mov rX, rX`. Found in the checksum routine 1fc570; 134 places in the program have the instruction.
+- Arguments stored with `vpush` never reached the stack (about 30 places).
+- Calls through a pointer lost floats that were set up in an earlier block or came from the call before. This made the title's logo turn away after five seconds.
+- The second half of a 64-bit result was not passed on to the next function (20ad18 and others).
+- Results of functions with conditional writes were missed (the title's camera and logo animation).
+- An `if/else` chain could lose a jump, so that both sides ran.
+The test itself had faults too: system calls ended a trial without a verdict, and a shared ending of a function was taken for a call.

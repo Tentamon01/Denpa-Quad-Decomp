@@ -1,0 +1,39 @@
+#ifndef DENPA_ORACLE
+#include "settings.h"
+#include "render.h"
+#include <cstring>
+namespace render {
+static u32 V[0x130];
+u32 setting(u32 n) { return n < 0x130 ? V[n] : 0; } void set_setting(u32 n, u32 v) { if (n < 0x130) V[n] = v; }
+// constants: their number (bit 31: ordinary floats; otherwise 24-bit ones, four in three words), then their values
+static u32 K_at, K_n, K[4]; static bool K_wide;
+static float small_float(u32 v) { v &= 0xffffff; if (!(v & 0x7fffff)) return 0; const u32 b = (v >> 23) << 31 | ((v >> 16 & 0x7f) + 64) << 23 | (v & 0xffff) << 7; float f; memcpy(&f, &b, 4); return f; }
+static void constant(u32 v) {
+    K[K_n++] = v; if (K_n < (K_wide ? 4u : 3u)) return; K_n = 0;
+    if (K_wide) constants(K_at, 1, K); else { const float f[4] = {small_float(K[0] >> 8), small_float(K[0] << 16 | K[1] >> 16), small_float(K[1] << 8 | K[2] >> 24), small_float(K[2])}; constants(K_at, 1, f); }
+    ++K_at;
+}
+static void send_texture(u32 i) {
+    static const u32 BASE[3] = {0x81, 0x91, 0x99}, FORMAT[3] = {0x8e, 0x96, 0x9e}; const u32 b = BASE[i], size = V[b + 1], how = V[b + 2]; const u32 use = V[0x80];
+    texture({i, (use >> i & 1) ? (i == 2 && (use >> 13 & 1) ? 2u : 1u) : 0u, V[b + 4] * 8, size >> 16 & 0x7ff, size & 0x7ff, V[FORMAT[i]] & 15, how >> 12 & 3, how >> 8 & 3, how >> 1 & 3, V[b]});
+}
+void settings(const u32* w, u32 count) {
+    bool tex[3]{}, stage[6]{}, buf = false, bl = false, al = false, de = false, cu = false, li = false; static const u32 STAGE[6] = {0xc0, 0xc8, 0xd0, 0xd8, 0xf0, 0xf8};
+    for (u32 i = 0; i + 1 < count;) {
+        const u32 h = w[i + 1], more = h >> 20 & 0xff, bytes = h >> 16 & 15; u32 mask = 0; for (int k = 0; k < 4; ++k) if (bytes >> k & 1) mask |= 0xffu << k * 8;
+        for (u32 k = 0; k <= more && i + 1 + k < count + (k == 0); ++k) {
+            const u32 n = (h & 0xffff) + (h >> 31 ? k : 0), v = k ? w[i + 1 + k] : w[i]; if (n == 0x2c0) { K_at = v & 0xff; K_wide = v >> 31; K_n = 0; } else if (n > 0x2c0 && n <= 0x2c8) constant(v); if (n >= 0x130) continue; V[n] = (V[n] & ~mask) | (v & mask);
+            if (n == 0x80) tex[0] = tex[1] = tex[2] = true; else if (n > 0x80 && n <= 0x8e) tex[0] = true; else if (n >= 0x91 && n <= 0x96) tex[1] = true; else if (n >= 0x99 && n <= 0x9e) tex[2] = true;
+            if (n == 0x8f) li = true; if (n == 0x40) cu = true; if (n == 0xe0 || n == 0xfd) buf = true; if (n >= 0x100 && n <= 0x103) bl = true; if (n == 0x104) al = true; if (n == 0x107) de = true;
+            for (int s = 0; s < 6; ++s) if (n >= STAGE[s] && n < STAGE[s] + 5) stage[s] = true;
+        }
+        i += 2 + more; if (i & 1) ++i;
+    }
+    for (u32 i = 0; i < 3; ++i) if (tex[i]) send_texture(i);
+    for (int s = 0; s < 6; ++s) if (stage[s]) { const u32* r = &V[STAGE[s]]; const Stage x{r[0], r[1], r[2], r[3], r[4]}; stages(s, 1, &x); }
+    if (buf) combiner_buffer(V[0xe0], V[0xfd]); if (li) light(V[0x8f] & 1); if (cu) cull(V[0x40] & 3);
+    if (bl) blend({V[0x100] >> 8 & 1, V[0x101] & 0x707, V[0x101] >> 16, V[0x103]}); if (al) alpha({V[0x104] & 1, V[0x104] >> 4 & 7, V[0x104] >> 8 & 0xff});
+    if (de) depth({V[0x107] & 1, V[0x107] >> 4 & 7, V[0x107] >> 12 & 1, V[0x107] >> 8 & 15});
+}
+}
+#endif

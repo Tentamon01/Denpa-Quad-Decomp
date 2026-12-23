@@ -18,12 +18,8 @@ GFUNC(0x20ba08, void, FreeList_Release, (u32 pool, u32 node)) {
 
 // 0x20de00: gives a block back to its heap (nothing for a null pointer)
 GFUNC(0x20de00, u32, Heap_FreeNonNull, (u32 heap, u32 ptr)) {
-    if (ptr == 0) return 0;
-#ifdef DENPA_ORACLE
+    if (ptr == 0) return heap;
     return sub_205E84(heap, ptr);
-#else
-    (void)heap; _aligned_free((void*)(uintptr_t)ptr); return 0;
-#endif
 }
 
 // 0x20ba2c: drops resource node `node` of the loader. With `callback` set, the node's release callback (+0x18) may veto (returns 0). Unlinks it from its id list.

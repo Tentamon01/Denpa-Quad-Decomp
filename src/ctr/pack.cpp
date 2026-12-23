@@ -39,7 +39,7 @@ static bool pack_load_raw(const Pack& pack, const PackEntry& e, std::vector<u8>&
         u32 usize = p[22] | p[23] << 8 | p[24] << 16 | (u32)p[25] << 24; u32 hdr = 30u + nlen + xlen;
         u32 csize = p[18] | p[19] << 8 | p[20] << 16 | (u32)p[21] << 24;
         if (hdr + (u64)csize > e.stored_size) return false;
-        if (method == 0) { out.assign(p + hdr, p + hdr + usize); return true; }
+        if (method == 0) { if (usize > csize) return false; out.assign(p + hdr, p + hdr + usize); return true; }
         return method == 8 && inflate_raw(p + hdr, csize, usize, out);
     }
     default: return false;     // Huffman / the two buffered codecs (types 3-5, 7, 8) are not used by game 1's data

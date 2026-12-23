@@ -7,7 +7,6 @@ GUEST_GLOBAL(u32, g_2ef830, 0x2ef830)
 // The original asks the kernel for the process id of two handles and only goes on when they are the same (it is a check that the code runs in the game's own process).
 // On the PC there is one process, so the answer is always yes.
 bool InCurrentProcess() {
-#ifdef DENPA_ORACLE
     const u32 out = scratch_addr(3);
     s32 r = (s32)sub_2093C4(out, *G<u32>(0x2eff10));
     if (r < 0) sub_20D308((u32)r);
@@ -15,9 +14,6 @@ bool InCurrentProcess() {
     r = (s32)sub_2093C4(out, *G<u32>(0x2d114c));
     if (r < 0) sub_20D308((u32)r);
     return a == *G<u32>(out);
-#else
-    return true;
-#endif
 }
 
 // the object's virtual functions used by the state machine (index = byte offset / 4)

@@ -16,11 +16,7 @@ GFUNC(0x2ad9f4, u32, App_Field28, (u32 /*unused*/)) { return Object_Lookup(*G<u3
 GUEST_GLOBAL(u32, g_heap_pool_slot, 0x2ef7d4)
 GFUNC(0x20db3c, u32, Game_Free, (u32 p)) {
     if (p == 0) return 0;
-#ifdef DENPA_ORACLE
     return sub_205E84(*G<u32>(0x2ef7d4 + 0x18), p, 0, 0);
-#else
-    _aligned_free((void*)(uintptr_t)p); return 0;
-#endif
 }
 // 0x1f6c24: sets the frame rate the game aims for: the frame time (+0x114) becomes 1/fps (1/60 when the rate is not overridden)
 GFUNC(0x1f6c24, void, App_SetTargetFps, (u32 app_addr, u32 fps)) {

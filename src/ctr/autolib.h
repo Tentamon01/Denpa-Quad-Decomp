@@ -16,7 +16,18 @@ inline u32 asrr(u32 v, u32 n) { n &= 255; return (u32)((s32)v >> (n < 32 ? n : 3
 // float -> integer as ARM does it: towards zero, saturating, NaN = 0
 inline u32 ftos(float f) { return f != f ? 0u : f >= 2147483648.0f ? 0x7fffffffu : f <= -2147483648.0f ? 0x80000000u : (u32)(s32)f; }
 inline u32 ftou(float f) { return f != f || f <= 0.0f ? 0u : f >= 4294967296.0f ? 0xffffffffu : (u32)f; }
+// usat / ssat: a signed value cut to 0..max or to n signed bits
+inline u32 usat(u32 v, u32 bits) { const s32 x = (s32)v, m = (s32)((1u << bits) - 1); return (u32)(x < 0 ? 0 : x > m ? m : x); }
+inline u32 ssat(u32 v, u32 bits) { const s64 x = (s32)v, m = ((s64)1 << (bits - 1)) - 1; return (u32)(s32)(x > m ? m : x < -m - 1 ? -m - 1 : x); }
 // rev
 inline u32 bswap32(u32 v) { return (v >> 24) | ((v >> 8) & 0xff00u) | ((v << 8) & 0xff0000u) | (v << 24); }
 // c ? a : b for a minimum or maximum. Written as a plain `?:` MSVC makes it maxss/minss, which returns +0 where the original keeps -0.
 inline float fselect(bool c, float a, float b) { return u2f(c ? f2u(a) : f2u(b)); }
+// What the game asks of the machine: implemented with Windows in src/platform/os_win32.cpp. Handles are small numbers.
+u32 os_tls();                       // 512 bytes of storage of the running thread
+u64 os_ticks();                     // 268 MHz clock of the console, from the PC's clock
+u32 os_close(u32 handle);
+u32 os_unlock(u32 mutex);
+u32 os_signal(u32 event);
+u32 os_clear(u32 event);
+u32 os_set_priority(u32 thread, u32 priority);

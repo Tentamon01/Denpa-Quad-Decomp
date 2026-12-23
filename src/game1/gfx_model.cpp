@@ -1,0 +1,43 @@
+// The drawing end of the 3D model library, rewritten for the PC renderer. The library still decides what is drawn, with which material, lights and bones; here a piece of a
+// model (a "mesh": one shape with one material) becomes a draw command that reads the vertices and indices straight from the model file.
+#ifndef DENPA_ORACLE
+#include "sys.h"
+#include "../render/render.h"
+#include "../render/settings.h"
+#include "../platform/platform.h"
+static u32& W(u32 a) { return *G<u32>(a); } static u8& B(u32 a) { return *G<u8>(a); }
+static u32 rel(u32 a) { const u32 d = W(a); return d ? a + d : 0; }      // model files store distances instead of addresses
+static u32 g_shape; static u32 g_side[0x10000]; static u32 g_at, g_end;
+static void aside() { g_at = W(0x2f01a8); g_end = W(0x2f01ac); W(0x2f01a8) = (u32)(uintptr_t)g_side; W(0x2f01ac) = (u32)(uintptr_t)g_side + sizeof g_side; }
+static void back() { const u32 n = (W(0x2f01a8) - (u32)(uintptr_t)g_side) / 4; W(0x2f01a8) = g_at; W(0x2f01ac) = g_end; render::settings(g_side, n); }
+static u32 number_type(u32 t) { return t == 0x1400 ? 0 : t == 0x1401 ? 1 : t == 0x1402 ? 2 : 3; }
+// r1: element of the drawing queue (+18 shape, +1c material, +28 which index list), r2: model
+SYS(2459C0) {
+    UNUSED; const u32 shape = rel(rel(W(r2 + 8) + 0xc8) + W(r1 + 0x18) * 4); if (!shape || W(shape) != 0x10000001) return 0;      // (0x10000002: particles)
+    const u32 ctx = W(r0 + 8); g_shape = shape; W(ctx + 0x20) = W(W(r2 + 0x164) + W(r1 + 0x1c) * 4);
+    aside(); fn_call(0x1E2E54, ctx); fn_call(0x248BBC, ctx, r1); fn_call(0x245F8C, r0, r2, shape, W(r1 + 0x28)); back(); return 0;
+}
+// the camera: r1 + 148: turning and moving the world in front of it (3 rows of 4 numbers), + 1a8: the projection (4 rows)
+SYS(247DD0) {
+    UNUSED; if (W(r0 + 0x28) == r1 && !r2) return 0; W(r0 + 0x28) = r1; render::constants_xyzw(90, 3, G<float>(r1 + 0x148)); render::constants_xyzw(86, 4, G<float>(r1 + 0x1a8)); return 0;
+}
+// draws the index lists of one group of triangles; the bones it needs have just been set
+SYS(247CE0) {
+    UNUSED; back(); const u32 program = W(r0 + 8); render::program(render::MODEL, W(program + 0x14) & 0xffff, W(program + 0x1c)); render::Mesh m{};
+    for (render::Attribute& a : m.a) a.fixed[3] = 1;
+    const u32 list = rel(g_shape + 0x3c);
+    for (u32 i = 0; i < W(g_shape + 0x38) && list; ++i) {
+        const u32 v = rel(list + i * 4); if (!v) continue; const u32 kind = W(v + 8); auto slot = [](u32 x) { return W(x + 4); };      // what it is for: 0 place, 1 normal, 2 tangent, 3 colour, 4..6 texture places, 7 bones, 8 their weights
+        if (kind & 1) { const u32 s = slot(v), d = rel(v + 0x1c); if (s < 9) for (u32 k = 0; k < W(v + 0x18) && k < 4; ++k) m.a[s].fixed[k] = *G<float>(d + k * 4); continue; }
+        const u32 data = W(v + 0x1c) ? W(v + 0x1c) : rel(v + 0x18);
+        if (kind & 2) { const u32 parts = rel(v + 0x2c); for (u32 k = 0; k < W(v + 0x28); ++k) { const u32 p = rel(parts + k * 4), s = slot(p); if (s < 9) m.a[s] = {data + W(p + 0x30), W(v + 0x24), number_type(W(p + 0x24)), B(p + 0x28), {0, 0, 0, 1}}; } }
+        else { const u32 s = slot(v), t = number_type(W(v + 0x24)), n = B(v + 0x28); static const u32 size[4] = {1, 1, 2, 4}; if (s < 9) m.a[s] = {data, n * size[t], t, n, {0, 0, 0, 1}}; }
+    }
+    const u32 lists = rel(r1 + 4);
+    for (u32 i = 0; i < W(r1) && lists; ++i) {
+        const u32 x = rel(lists + i * 4); if (!x || !B(x + 5)) continue; m.wide = W(x) == 0x1403; m.strip = B(x + 4); m.count = W(x + 8) >> m.wide; m.indices = rel(x + 0xc);
+        static int told = 0; if (told++ < 6) platform::log("mesh: %u indices, kind %u, wide %u, at %08x", m.count, m.strip, m.wide, m.indices); render::mesh(m);
+    }
+    aside(); return 0;
+}
+#endif

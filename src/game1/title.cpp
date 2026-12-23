@@ -74,7 +74,7 @@ GFUNC_R5(0x1761b8, TitleScene*, TitleScene_Create, (TitleScene* self)) {
     if (p) p = sub_160CA4(p, addr_of(t) + 4);
     t->obj_3e0 = p;
     p = Game_Alloc_B(0x124);
-    if (p) p = sub_290798(p, addr_of(t) + 4);
+    if (p) p = PageList_Ctor(p, addr_of(t) + 4);
     t->obj_3e4 = p;
     t->menu_3e8 = HandlePool_Add(g_menu_list(), t->obj_3dc, 0);
     t->menu_3ec = HandlePool_Add(g_menu_list(), t->obj_3e0, 0);

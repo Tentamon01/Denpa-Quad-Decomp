@@ -92,3 +92,5 @@ u32 Node_SetVisible(u32 node, u32 flag);
 u32 NodeOwner_SetVisible(u32 obj, u32 flag);
 u32 Node_Detach(u32 node);
 u32 NodeList_Retire(u32 list, u32 obj);
+struct Handle { u32 vtable; u32 target; u32 f08; s32 f0c; u32 f10; u8 f14; };
+void Handle_Release(Handle* h);          // 0x1d6984

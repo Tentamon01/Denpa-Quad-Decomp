@@ -1,0 +1,28 @@
+// The PC renderer (OpenGL 3.3). The game's drawing functions (src/game1/gfx_*.cpp) describe each step with one of the small commands below; the commands are kept in the
+// buffers the game already has for that purpose, because the game records some lists once and shows them again every frame. render::run() carries out a finished list.
+#pragma once
+#include "../ctr/types.h"
+namespace render {
+enum Program : u32 { LAYOUT, WORDS, POSITION, COLOUR, TEXTURED, LIT, WINDOW, MODEL, PROGRAMS };
+// compare functions (never, always, equal, not equal, less, less or equal, greater, greater or equal), blend factors and combiner sources are numbered as in the game's material files
+struct Target { u32 colour, depth, width, height; };
+struct Rect { s32 on, x, y, w, h; };
+struct Texture { u32 unit, on, address, width, height, format, wrap_s, wrap_t, linear, border; };     // wrap: 0 clamp, 1 border colour, 2 repeat, 3 mirror; linear: 1 near, 2 far
+struct Stage { u32 source, operand, function, colour, scale; };                                      // one step of the texture combiner
+struct Blend { u32 on, equation, factors, colour; };                                                // equation: colour | alpha << 8; factors: 4 bits each: colour source, destination, alpha source, destination
+struct Alpha { u32 on, function, reference; };
+struct Depth { u32 test, function, write, colour_mask; };
+struct Attribute { u32 address, stride, type, count; float fixed[4]; };                              // type: 0 s8, 1 u8, 2 s16, 3 float; address 0: the fixed value
+struct Mesh { u32 indices, wide, count, strip, vertices; u32 pad; Attribute a[9]; u32 pad2; };        // indices 0: vertices in order; strip: 0 triangles, 1 strip, 2 fan
+// recording
+void target(const Target&); void viewport(int x, int y, int w, int h); void scissor(const Rect&); void program(u32 id, u32 bools, u32 loops); void texture(const Texture&);
+void stages(int first, int count, const Stage*); void combiner_buffer(u32 update, u32 colour); void blend(const Blend&); void alpha(const Alpha&); void depth(const Depth&); void cull(u32 mode);
+void constants(int first, int count, const void* wzyx); void constants_xyzw(int first, int count, const float* xyzw); void light(bool on); void quads(int count, u32 loops); void mesh(const Mesh&);
+// playing (only on the thread that owns the window)
+bool init(); void run(const u8* list, u32 bytes); void clear_colour(u32 address, u32 rgba); void clear_depth(u32 address, float value); void show(u32 address, int screen); void save(u32 from, u32 to, u32 bytes, u32 line, u32 gap); void present(int w, int h);
+bool save_picture(const char* path);
+extern bool trace;     // for tests: writes every step down
+extern u32 drawn;      // draws since the start
+// textures.cpp
+u32 texture_id(const Texture&); bool decode(const u8* data, u32 w, u32 h, u32 format, u8* rgba);
+}

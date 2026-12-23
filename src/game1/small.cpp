@@ -2,6 +2,7 @@
 #include "title.h"
 #include "stubs.h"
 #include "small.h"
+#include "../ctr/autolib.h"      // ftos: float to integer as the original does it (a value out of range becomes the largest integer)
 
 GUEST_GLOBAL(u32, g_2ef650_flag, 0x2ef650)       // first word of a pair at 0x2ef650 (see 0x1dc564)
 GUEST_GLOBAL(u32, g_2ef650_slot, 0x2ef654)
@@ -129,7 +130,7 @@ GFUNC(0x1b5d54, u32, BitTable_Read, (u32 obj, u32 index, u32 bitpos)) {
     const u32* d = G<u32>(data);
     if (width > 1) {
         const u32 hi = shift ? d[word + 1] << (32 - shift) : 0;          // ARM: a shift by 32 gives 0
-        const u32 mask = width >= 32 ? 0xFFFFFFFFu : ((1u << width) - 1u);
+        const u32 mask = width == 32 ? 0xFFFFFFFFu : width > 32 ? 0u : ((1u << width) - 1u);    // the original has a table of masks for 0..32 bits
         return (hi | (d[word] >> shift)) & mask;
     }
     return (d[word] >> shift) & 1;
@@ -164,7 +165,7 @@ GFUNC(0x1b5bf4, void, BitTable_Write, (u32 obj, u32 index, u32 value, u32 bitpos
     const u32 block = Cursor_Select(obj + 0x24, rec6 & 3);
     u32* d = G<u32>(*G<u32>(block));
     const u32 width = *G<u8>(Cursor_Select(obj + 0xc, index) + 6) >> 2;
-    auto mask = [](u32 w) -> u32 { return w >= 32 ? 0xFFFFFFFFu : ((1u << w) - 1u); };
+    auto mask = [](u32 w) -> u32 { return w == 32 ? 0xFFFFFFFFu : w > 32 ? 0u : ((1u << w) - 1u); };
     u32 clz = 0;                                              // number of leading zero bits (32 for 0)
     while (clz < 32 && !((value << clz) & 0x80000000u)) ++clz;
     if (32 - clz > width) value &= mask(width);
@@ -276,11 +277,11 @@ GFUNC(0x1ecff8, void, Bgm_Update, (u32 mode, float seconds)) {
     BgmState* b = bgm();
     const float frame_time = *G<float>(g_ui_state() + 0x114);
     if (b->follow_scene == 0) {
-        const s32 fade = (s32)(0.3f / frame_time);               // 0.3 s (float at 0x2d1b38)
+        const s32 fade = (s32)ftos(0.3f / frame_time);               // 0.3 s (float at 0x2d1b38)
         if (b->current != 0) { Sound_FadeOut(g_sound_player(), b->current, (u32)fade); b->current = 0; }
         return;
     }
-    const s32 fade = (s32)(seconds / frame_time);
+    const s32 fade = (s32)ftos(seconds / frame_time);
     const u32 host = g_scene_host();
     const s32 sel = *G<s32>(host + 0x18);
     u32 track = mode;

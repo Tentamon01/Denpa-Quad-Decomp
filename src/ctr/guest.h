@@ -21,15 +21,45 @@ template <class T> struct Ptr { u32 v; T* get() const { return G<T>(v); } T* ope
 #ifdef DENPA_ORACLE
   #define GUEST_GLOBAL(T, name, addr) inline T& name() { return *(T*)(guest_base() + (addr)); }
 #else
-  #define GUEST_GLOBAL(T, name, addr) inline T& name() { static T v{}; return v; }
+  #define GUEST_GLOBAL(T, name, addr) inline T& name() { return *(T*)(uintptr_t)(addr); }      // the game's data is loaded where the program expects it (platform/image.cpp)
 #endif
 void guest_unimplemented(u32 addr);
+#ifndef DENPA_ORACLE
+// Results a function has besides the one it returns (the other floats of a vector, the upper half of a 64-bit number): the function stores them right before it returns, its caller reads them right after
+struct ExtraResults { u32 r0, r1; float s0, s1, s2, s3; };
+inline thread_local ExtraResults xr{};
+// Function pointers in the game's data are addresses of the original program; they stand for the PC functions registered under them (GFUNC, SYS).
+// Every function is reachable with the same list of parameters, whatever its own are: whole numbers and floats in the order of the generated functions.
+typedef u32 (*GuestFn)(u32, u32, u32, u32, float, float, u32, u32, float, float, u32, u32, float, float, u32, u32, float, float, u32, u32);
+struct FnReg { FnReg(u32 addr, GuestFn fn, const char* name); };
+GuestFn fn_lookup(u32 addr);                          // stops the program with a message if that function is not decompiled yet
+inline u32 fn_call(u32 fn, u32 r0 = 0, u32 r1 = 0, u32 r2 = 0, u32 r3 = 0, float f0 = 0, float f1 = 0, u32 a4 = 0, u32 a5 = 0, float f2 = 0, float f3 = 0, u32 a6 = 0, u32 a7 = 0, float f4 = 0, float f5 = 0,
+                   u32 a8 = 0, u32 a9 = 0, float f6 = 0, float f7 = 0, u32 a10 = 0, u32 a11 = 0) { return fn_lookup(fn)(r0, r1, r2, r3, f0, f1, a4, a5, f2, f3, a6, a7, f4, f5, a8, a9, f6, f7, a10, a11); }
+#include <tuple>
+#include <type_traits>
+template <class T> inline T fn_arg(const u32* i, const float* f, int& ni, int& nf) {
+    if constexpr (std::is_floating_point_v<T>) return (T)f[nf++];
+    else if constexpr (std::is_pointer_v<T>) return (T)(uintptr_t)i[ni++];
+    else return (T)i[ni++];
+}
+template <auto F> struct FnThunk;
+template <class R, class... A, R (*F)(A...)> struct FnThunk<F> {
+    static u32 call(u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3, u32 a6, u32 a7, float f4, float f5, u32 a8, u32 a9, float f6, float f7, u32 a10, u32 a11) {
+        const u32 i[12] = {r0, r1, r2, r3, a4, a5, a6, a7, a8, a9, a10, a11}; const float f[8] = {f0, f1, f2, f3, f4, f5, f6, f7}; int ni = 0, nf = 0; (void)i; (void)f; (void)ni; (void)nf;
+        std::tuple<A...> args{fn_arg<A>(i, f, ni, nf)...};
+        if constexpr (std::is_void_v<R>) { std::apply(F, args); return 0; }
+        else if constexpr (std::is_floating_point_v<R>) { xr.s0 = (float)std::apply(F, args); return 0; }
+        else if constexpr (std::is_pointer_v<R>) return (u32)(uintptr_t)std::apply(F, args);
+        else return (u32)std::apply(F, args);
+    }
+};
+#endif
 
 // Scratch space for a local variable whose address is passed to a callee (in the oracle the callee is translated code and needs a guest address, not a host stack address).
 #ifdef DENPA_ORACLE
 inline u32 scratch_addr(int slot) { return g_ov_cpu->r[13] + (u32)slot * 16u; }   // inside the 0x100 byte frame ov_invoke reserves below the caller's sp
 #else
-inline u32 scratch_addr(int slot) { static u32 buf[16][4]; return (u32)(uintptr_t)buf[slot & 15]; }
+inline u32 scratch_addr(int slot) { static thread_local u32 buf[16][4]; return (u32)(uintptr_t)buf[slot & 15]; }
 #endif
 
 
@@ -70,21 +100,10 @@ struct Frame {
       return guest_call(fn, obj, 0, 0, 0, f, 0.0f, 0, 0);
   }
 #else
-  u32  vtable_addr(u32 guest_vt);                                    // the PC table standing for the original vtable
-  [[noreturn]] void vcall_missing(const u32* vtable, u32 slot);   // the function in that slot is not decompiled yet
-  void vtable_set(u32 guest_vt, u32 slot, const void* fn);
-  struct VtableSlotReg { VtableSlotReg(u32 vt, u32 slot, const void* fn) { vtable_set(vt, slot, fn); } };
-  #define GVTABLE_SLOT(guest_vt, slot, func) static VtableSlotReg vtreg_##func##_##slot((guest_vt), (slot), (const void*)&(func));
-  inline u32 vcall(u32 obj, u32 slot, u32 a1 = 0, u32 a2 = 0, u32 a3 = 0) {
-      const u32* vt = *(const u32**)(uintptr_t)obj;
-      if (!vt[slot]) vcall_missing(vt, slot);
-      return ((u32(*)(u32, u32, u32, u32))(uintptr_t)vt[slot])(obj, a1, a2, a3);
-  }
-  inline u32 vcallf(u32 obj, u32 slot, float f) {
-      const u32* vt = *(const u32**)(uintptr_t)obj;
-      if (!vt[slot]) vcall_missing(vt, slot);
-      return ((u32(*)(u32, float))(uintptr_t)vt[slot])(obj, f);
-  }
+  inline u32 vtable_addr(u32 guest_vt) { return guest_vt; }
+  #define GVTABLE_SLOT(guest_vt, slot, func)
+  inline u32 vcall(u32 obj, u32 slot, u32 a1 = 0, u32 a2 = 0, u32 a3 = 0) { return fn_call(*G<u32>(*G<u32>(obj) + slot * 4), obj, a1, a2, a3); }
+  inline u32 vcallf(u32 obj, u32 slot, float f) { return fn_call(*G<u32>(*G<u32>(obj) + slot * 4), obj, 0, 0, 0, f); }
 #endif
 
 
@@ -94,16 +113,13 @@ struct Frame {
   template <class... A> inline u32 vcallx(u32 obj, u32 slot, A... a) { return guest_call(*G<u32>(*G<u32>(obj) + slot * 4), obj, a...); }
   template <class... A> inline u32 fcallx(u32 fn, A... a) { return guest_call(fn, a...); }
 #else
-  template <class... A> inline u32 vcallx(u32 obj, u32 slot, A... a) {
-      const u32* vt = *(const u32**)(uintptr_t)obj; if (!vt[slot]) vcall_missing(vt, slot);
-      return ((u32(*)(u32, A...))(uintptr_t)vt[slot])(obj, a...);
-  }
-  template <class... A> inline u32 fcallx(u32 fn, A... a) { return ((u32(*)(A...))(uintptr_t)fn)(a...); }
+  template <class... A> inline u32 vcallx(u32 obj, u32 slot, A... a) { return fn_call(*G<u32>(*G<u32>(obj) + slot * 4), obj, a...); }
+  template <class... A> inline u32 fcallx(u32 fn, A... a) { return fn_call(fn, a...); }
 #endif
 #ifdef DENPA_ORACLE
   inline u32 fcall(u32 fn, u32 a0 = 0, u32 a1 = 0, u32 a2 = 0, u32 a3 = 0) { return guest_call(fn, a0, a1, a2, a3, 0.0f, 0.0f, 0, 0); }
 #else
-  inline u32 fcall(u32 fn, u32 a0 = 0, u32 a1 = 0, u32 a2 = 0, u32 a3 = 0) { return ((u32(*)(u32, u32, u32, u32))(uintptr_t)fn)(a0, a1, a2, a3); }
+  inline u32 fcall(u32 fn, u32 a0 = 0, u32 a1 = 0, u32 a2 = 0, u32 a3 = 0) { return fn_call(fn, a0, a1, a2, a3); }
 #endif
 
 
@@ -111,7 +127,7 @@ struct Frame {
 #ifdef DENPA_ORACLE
   #define GUEST_FN(addr, func) ((u32)(addr))
 #else
-  #define GUEST_FN(addr, func) ((u32)(uintptr_t)&(func))
+  #define GUEST_FN(addr, func) ((u32)(addr))
 #endif
 
 inline u32& hidden_r5() { static u32 v = 0; return v; }   // value of r5 the caller left for the callee (an allocator pool in the scene factory)
@@ -143,8 +159,11 @@ inline u32& hidden_r5() { static u32 v = 0; return v; }   // value of r5 the cal
       static struct name##_reg { name##_reg() { override_register(addr, name##_shim, #name); } } name##_reg_instance; \
       ret name args
   // machine-generated functions: the body is name##_impl; `name` itself (auto.h) goes through the guest dispatcher, so every function can be switched and checked on its own
+  template <u32 A> struct Extra { static constexpr int mask = 0; };                 // which extra results the function at address A has (bit 0..5: r0 r1 s0 s1 s2 s3)
+  #define EXTRA_RESULTS(addr, m) template <> struct Extra<addr> { static constexpr int mask = m; };
+  inline void ov_extra(CPU& c, int m) { if (m & 1) c.r[0] = xr.r0; if (m & 2) c.r[1] = xr.r1; if (m & 4) c.s.f[0] = xr.s0; if (m & 8) c.s.f[1] = xr.s1; if (m & 16) c.s.f[2] = xr.s2; if (m & 32) c.s.f[3] = xr.s3; }
   #define GFUNC_AUTO(addr, ret, name, args) ret name##_impl args; \
-      static void name##_shim(CPU& c) { ov_invoke(c, &name##_impl); } \
+      static void name##_shim(CPU& c) { ov_invoke(c, &name##_impl); ov_extra(c, Extra<addr>::mask); } \
       static struct name##_reg { name##_reg() { override_register(addr, name##_shim, #name); } } name##_reg_instance; \
       ret name##_impl args
   struct QuietCalls { bool old = g_ov_quiet; QuietCalls() { g_ov_quiet = true; } ~QuietCalls() { g_ov_quiet = old; } };
@@ -155,8 +174,9 @@ inline u32& hidden_r5() { static u32 v = 0; return v; }   // value of r5 the cal
       static struct name##_reg { name##_reg() { override_register(addr, name##_shim, #name); } } name##_reg_instance; \
       ret name args
 #else
-  #define GFUNC(addr, ret, name, args) ret name args
-  #define GFUNC_AUTO(addr, ret, name, args) ret name args
+  #define EXTRA_RESULTS(addr, m)
+  #define GFUNC(addr, ret, name, args) ret name args; static FnReg name##_reg((addr), &FnThunk<&name>::call, #name); ret name args
+  #define GFUNC_AUTO(addr, ret, name, args) ret name args; static FnReg name##_reg((addr), &FnThunk<&name>::call, #name); ret name args
   #define HAND(call) (call)
-  #define GFUNC_R5(addr, ret, name, args) ret name args
+  #define GFUNC_R5(addr, ret, name, args) ret name args; static FnReg name##_reg((addr), &FnThunk<&name>::call, #name); ret name args
 #endif                         // standalone: a function that is not decompiled yet was reached

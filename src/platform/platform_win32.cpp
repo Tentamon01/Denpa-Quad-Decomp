@@ -5,6 +5,7 @@
 #include <cstdio>
 #include <cstdarg>
 #include <string>
+#include <xinput.h>
 #pragma comment(lib, "opengl32.lib")
 #pragma comment(lib, "user32.lib")
 #pragma comment(lib, "gdi32.lib")
@@ -27,14 +28,36 @@ bool platform::init(const char* title, int width, int height) {
     PIXELFORMATDESCRIPTOR pfd{}; pfd.nSize = sizeof pfd; pfd.nVersion = 1; pfd.dwFlags = PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER;
     pfd.iPixelType = PFD_TYPE_RGBA; pfd.cColorBits = 32; pfd.cDepthBits = 24;
     if (!SetPixelFormat(g_dc, ChoosePixelFormat(g_dc, &pfd), &pfd)) return false;
-    g_rc = wglCreateContext(g_dc); return g_rc && wglMakeCurrent(g_dc, g_rc);
+    HGLRC old = wglCreateContext(g_dc); if (!old || !wglMakeCurrent(g_dc, old)) return false;
+    typedef HGLRC(WINAPI * Create)(HDC, HGLRC, const int*); typedef BOOL(WINAPI * Interval)(int);
+    if (Create make = (Create)wglGetProcAddress("wglCreateContextAttribsARB")) { const int v[] = {0x2091, 3, 0x2092, 3, 0x9126, 1, 0}; g_rc = make(g_dc, nullptr, v); }      // OpenGL 3.3
+    if (!g_rc) return false; wglMakeCurrent(g_dc, g_rc); wglDeleteContext(old); if (Interval f = (Interval)wglGetProcAddress("wglSwapIntervalEXT")) f(0); return true;
+}
+void platform::gl_take() { wglMakeCurrent(g_dc, g_rc); }
+void platform::gl_release() { glFlush(); wglMakeCurrent(nullptr, nullptr); }
+void platform::window_size(int* w, int* h) { RECT r; GetClientRect(g_hwnd, &r); *w = r.right; *h = r.bottom; }
+// first game pad, if Windows has one (its own XInput library, looked up when the program runs)
+static void pad(platform::Input& in, u32& b) {
+    typedef DWORD(WINAPI * Get)(DWORD, XINPUT_STATE*); static const HMODULE lib = LoadLibraryExW(L"xinput1_4.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32); static const Get get = lib ? (Get)GetProcAddress(lib, "XInputGetState") : nullptr;
+    static ULONGLONG again = 0; XINPUT_STATE s{}; if (!get || GetTickCount64() < again || GetForegroundWindow() != g_hwnd) return;
+    if (get(0, &s) != ERROR_SUCCESS) { again = GetTickCount64() + 2000; return; }                    // asking for a missing pad is slow: every two seconds only
+    static const struct { WORD x; u32 b; } map[] = {{XINPUT_GAMEPAD_B, 1}, {XINPUT_GAMEPAD_A, 2}, {XINPUT_GAMEPAD_BACK, 4}, {XINPUT_GAMEPAD_START, 8}, {XINPUT_GAMEPAD_DPAD_RIGHT, 0x10}, {XINPUT_GAMEPAD_DPAD_LEFT, 0x20},
+        {XINPUT_GAMEPAD_DPAD_UP, 0x40}, {XINPUT_GAMEPAD_DPAD_DOWN, 0x80}, {XINPUT_GAMEPAD_RIGHT_SHOULDER, 0x100}, {XINPUT_GAMEPAD_LEFT_SHOULDER, 0x200}, {XINPUT_GAMEPAD_Y, 0x400}, {XINPUT_GAMEPAD_X, 0x800}};
+    for (auto& m : map) if (s.Gamepad.wButtons & m.x) b |= m.b;                                       // by position, as on the console: right A, bottom B, top X, left Y
+    auto axis = [](SHORT v) { return abs((int)v) < XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE ? 0 : (int)v * 156 / 32768; }; in.stick_x = axis(s.Gamepad.sThumbLX); in.stick_y = axis(s.Gamepad.sThumbLY);
 }
 bool platform::pump() {
     MSG m; while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) { TranslateMessage(&m); DispatchMessageW(&m); }
     u32 b = 0; auto key = [&](int vk, u32 bit) { if (GetAsyncKeyState(vk) & 0x8000) b |= bit; };
     key('Z', 1); key('X', 2); key(VK_SHIFT, 4); key(VK_RETURN, 8); key(VK_RIGHT, 0x10); key(VK_LEFT, 0x20); key(VK_UP, 0x40); key(VK_DOWN, 0x80);
     key('E', 0x100); key('Q', 0x200); key('A', 0x400); key('S', 0x800);
-    g_in.buttons = b; return g_open;
+    if (GetForegroundWindow() != g_hwnd) b = 0;                                                       // keys pressed in other programs are not for the game
+    platform::Input in; pad(in, b); in.buttons = b;
+    if (GetForegroundWindow() == g_hwnd && (GetAsyncKeyState(VK_LBUTTON) & 0x8000)) {               // the mouse is the pen: the lower screen is the middle 80% of the window's lower half
+        POINT p; RECT r; GetCursorPos(&p); ScreenToClient(g_hwnd, &p); GetClientRect(g_hwnd, &r);
+        if (r.right > 0 && r.bottom > 0) { const int x = p.x * 400 / r.right - 40, y = p.y * 480 / r.bottom - 240; if (p.x >= 0 && p.y >= 0 && x >= 0 && x < 320 && y >= 0 && y < 240) { in.touch = true; in.touch_x = x; in.touch_y = y; } }
+    }
+    g_in = in; return g_open;
 }
 void platform::present() { SwapBuffers(g_dc); }
 platform::Input platform::input() { return g_in; }

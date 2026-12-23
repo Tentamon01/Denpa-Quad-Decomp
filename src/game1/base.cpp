@@ -16,7 +16,6 @@ GFUNC(0x28b60c, u32, SceneBase_Request, ()) {
 }
 
 // 0x1d6984: releases a reference and resets the handle (slot 0 of the vtable at 0x2deae0)
-struct Handle { u32 vtable; u32 target; u32 f08; s32 f0c; u32 f10; u8 f14; };
 GFUNC(0x1d6984, void, Handle_Release, (Handle* h)) {
     h->vtable = vtable_addr(0x2deae0);
     u32 target = h->target;

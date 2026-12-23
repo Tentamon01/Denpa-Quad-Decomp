@@ -2,9 +2,11 @@
 #pragma once
 #include "../ctr/types.h"
 namespace platform {
-struct Input { u32 buttons = 0; bool touch = false; int touch_x = 0, touch_y = 0; };   // buttons: 3DS pad bit order (A=1, B=2, Select=4, Start=8, Right=0x10 ...)
+struct Input { u32 buttons = 0; bool touch = false; int touch_x = 0, touch_y = 0; int stick_x = 0, stick_y = 0; };   // buttons: 3DS pad bit order (A=1, B=2, Select=4, Start=8, Right=0x10 ...); stick: -156..156, up and right positive
 bool init(const char* title, int width, int height);   // window + OpenGL context
 bool pump();                                           // handle window messages; false when the window was closed
+void gl_take(); void gl_release();                     // OpenGL belongs to one thread at a time
+void window_size(int* w, int* h);
 void present();                                        // swap buffers
 Input input();
 double time_seconds();                                 // monotonic clock

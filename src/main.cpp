@@ -1,10 +1,19 @@
 // Standalone decompiled Denpa Men (game 1). No translated code, no 3DS emulation: this is plain C++ for the PC.
 #include "platform/platform.h"
-#include "game1/engine.h"
-#include "game1/small.h"
+#include "platform/image.h"
+#include "platform/files.h"
+#include "platform/os.h"
+#include "render/render.h"
+#include "ctr/guest.h"
 #include <cstring>
+#include <cstdio>
+#include <cstdlib>
+#include <string>
 #include <windows.h>
+#include <mmsystem.h>
+#pragma comment(lib, "winmm.lib")
 
+void pc_vblank();
 int dump_sound(const char* root, const char* outdir);
 int verify_packs(const char* root, bool print_crc);
 int dump_banks(const char* root);
@@ -18,18 +27,29 @@ int main(int argc, char** argv) {
     if (argc > 2 && !strcmp(argv[1], "--dump-banks")) return dump_banks(argv[2]);
     if (argc > 3 && !strcmp(argv[1], "--dump-sound")) return dump_sound(argv[2], argv[3]);
     if (argc > 2 && !strcmp(argv[1], "--verify-packs")) return verify_packs(argv[2], argc > 3 && !strcmp(argv[3], "--crc"));
-    if (argc > 1) platform::set_data_root(argv[1]);
-    if (!platform::init("Denpa Men (standalone decompilation)", 400, 480)) { platform::log("could not open a window"); return 1; }
-    Heap_Init();
-    App app; memset(&app, 0, sizeof app);
-    app.active = 1; app.has_rate_override = 1; app.target_fps = 60; app.nominal_frame_time = 1.0f / 60.0f;
-    platform::log("FrameRateIs60 -> %d", FrameRateIs60(&app));
-    double next = platform::time_seconds();
-    while (platform::pump()) {
-        // game update and render go here as functions get decompiled
-        platform::present();
-        next += app.nominal_frame_time; double now = platform::time_seconds();
-        if (next > now) Sleep((DWORD)((next - now) * 1000.0)); else next = now;
+    // the game: denpa_decomp1.exe [folder with code.bin] [the game's .cxi]
+    if (!image::reserve()) {                        // Windows put something where the game's data must be: another start gets another layout
+        const char* t = getenv("DENPA_START"); const int n = t ? atoi(t) : 0; if (n > 30) { platform::log("the address range of the game's data is not free"); return 1; }
+        char v[8]; snprintf(v, sizeof v, "%d", n + 1); SetEnvironmentVariableA("DENPA_START", v); char exe[MAX_PATH]; GetModuleFileNameA(nullptr, exe, MAX_PATH);
+        STARTUPINFOA si{sizeof si}; PROCESS_INFORMATION pi; if (!CreateProcessA(exe, GetCommandLineA(), nullptr, nullptr, TRUE, 0, nullptr, nullptr, &si, &pi)) return 1;
+        WaitForSingleObject(pi.hProcess, INFINITE); DWORD e = 0; GetExitCodeProcess(pi.hProcess, &e); return (int)e;
     }
-    return 0;
+    image::install_crash_report();
+    const std::string dir = argc > 1 ? argv[1] : "data/1"; const std::string rom = argc > 2 ? argv[2] : "data/1/game.cxi";
+    if (!image::load((dir + "/code.bin").c_str())) { platform::log("cannot read %s/code.bin", dir.c_str()); return 1; }
+    if (!files::open_game(rom.c_str())) { platform::log("cannot read the game file %s (it must be a decrypted copy)", rom.c_str()); return 1; }
+    if (!platform::init("Denpa Men (standalone decompilation)", 400, 480)) { platform::log("could not open a window"); return 1; }
+    if (!render::init()) { platform::log("OpenGL 3.3 is needed"); return 1; } platform::gl_release();
+    CreateThread(nullptr, 16 << 20, [](void*) -> DWORD {
+        os::enter(); for (u32 f : {0x1001b0u, 0x100394u, 0x2cf368u, 0x10017cu, 0x1001fcu, 0x100114u}) fn_call(f);      // what the original start-up code runs, in its order
+        platform::log("the program ended"); os::leave(); ExitProcess(0);
+    }, nullptr, STACK_SIZE_PARAM_IS_A_RESERVATION, nullptr);
+    CreateThread(nullptr, 0, [](void*) -> DWORD {      // the screen: 59.83 pictures a second
+        timeBeginPeriod(1); double next = platform::time_seconds();
+        for (;;) { next += 1 / 59.831; const double d = next - platform::time_seconds(); if (d > 0) Sleep((DWORD)(d * 1000)); else if (d < -0.25) next = platform::time_seconds(); os::enter(); pc_vblank(); os::leave(); }
+    }, nullptr, 0, nullptr);
+    const char* limit = getenv("DENPA_SECONDS"); const double end = limit ? platform::time_seconds() + atof(limit) : 0;      // for tests: stop by itself
+    while (platform::pump() && (!limit || platform::time_seconds() < end)) Sleep(5);
+    if (getenv("DENPA_STACKS")) image::report_threads();
+    TerminateProcess(GetCurrentProcess(), 0); return 0;
 }

@@ -12,3 +12,4 @@ oracle/
 *.cia
 *.cci
 *.wav
+__pycache__/

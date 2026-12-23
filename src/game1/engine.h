@@ -19,3 +19,4 @@ static_assert(offsetof(App, has_rate_override) == 0x118, "App layout");
 static_assert(offsetof(App, target_fps) == 0x11a, "App layout");
 static_assert(offsetof(App, active) == 0x11d, "App layout");
 bool FrameRateIs60(App* app);
+bool SceneBase_Query_A(); bool SceneBase_Query_B();      // 0x28b5bc, 0x28b5e4
