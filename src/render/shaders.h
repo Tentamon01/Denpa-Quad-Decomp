@@ -95,8 +95,8 @@ vec4 frame2(vec3 n, vec3 t) {      // rotation (as a quaternion) whose axes are 
     else if (m[1][1] > m[2][2]) q = vec4(m[1][0] + m[0][1], 1.0 + m[1][1] - m[0][0] - m[2][2], m[2][1] + m[1][2], m[2][0] - m[0][2]);
     else q = vec4(m[2][0] + m[0][2], m[2][1] + m[1][2], 1.0 + m[2][2] - m[0][0] - m[1][1], m[0][1] - m[1][0]);
     return normalize(q); }
-vec4 source(float map) { return vec4(map == 0.0 ? c[8].x * v4.xy : map == 1.0 ? c[8].y * v5.xy : c[8].z * v6.xy, 0, 1); }
-vec4 sphere(vec3 e, vec3 n) { vec3 d = normalize(-e); vec3 r = 2.0 * dot(d, n) * n - d; return vec4(r.xy * 0.5 + 0.5, 0, 1); }
+vec4 source(float map) { return vec4(map == 0.0 ? c[8].x * v4.xy : map == 1.0 ? c[8].y * v5.xy : c[8].z * v6.xy, 1, 1); }
+vec4 sphere(vec3 n) { return vec4(n.xy * 0.5 + 0.5, 1, 1); }
 void main() { clear();
     vec4 p = vec4(c[7].x * v0.xyz + c[6].xyz, 1); vec3 n = c[7].y * v1.xyz, t = c[7].z * v2.xyz; bool hn = c[7].y != 0.0, ht = c[7].z != 0.0; vec4 w; vec3 ln = n;
     if (b[1]) { vec3 sp = vec3(0), sn = vec3(0), st = vec3(0); vec4 bone = 3.0 * v7, wt = c[8].w * v8;
@@ -117,11 +117,11 @@ void main() { clear();
     float m0 = c[10].x, m1 = c[10].y, m2 = c[10].z;
     if (b[9]) { vec4 s = source(m0); uv0 = vec3(dot(c[11].xywz, s), dot(c[12].xywz, s), 0); }
     else if (m0 == 3.0) { vec3 r = turn(11, reflect(normalize(e.xyz), n)); uv0 = r; }
-    else if (m0 == 4.0) { vec4 s = sphere(e.xyz, n); uv0 = vec3(dot(c[11], s), dot(c[12], s), 0); }
+    else if (m0 == 4.0) { vec4 s = sphere(n); uv0 = vec3(dot(c[11], s), dot(c[12], s), 0); }
     else { vec3 r = rows3(11, w); uv0 = vec3(r.xy + c[19].xy * r.z, r.z); }
     if (b[10]) { vec4 s = source(m1); uv1 = vec2(dot(c[14].xywz, s), dot(c[15].xywz, s)); }
-    else if (b[13]) { if (m1 == 4.0) { vec4 s = sphere(e.xyz, n); uv1 = vec2(dot(c[14], s), dot(c[15], s)); } else { vec3 r = rows3(14, w); uv1 = r.xy / r.z + c[19].zw; } }
+    else if (b[13]) { if (m1 == 4.0) { vec4 s = sphere(n); uv1 = vec2(dot(c[14], s), dot(c[15], s)); } else { vec3 r = rows3(14, w); uv1 = r.xy / r.z + c[19].zw; } }
     if (b[11]) { vec4 s = source(m2); uv2 = vec2(dot(c[17].xywz, s), dot(c[18].xywz, s)); }
-    else if (b[14]) { vec4 s = sphere(e.xyz, n); uv2 = vec2(dot(c[17], s), dot(c[18], s)); } }
+    else if (b[14]) { vec4 s = sphere(n); uv2 = vec2(dot(c[17], s), dot(c[18], s)); } }
 )";
 }
