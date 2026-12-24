@@ -4,6 +4,7 @@
 #include "platform/files.h"
 #include "platform/os.h"
 #include "render/render.h"
+#include "platform/options.h"
 #include "ctr/guest.h"
 #include <cstring>
 #include <cstdio>
@@ -50,7 +51,7 @@ int main(int argc, char** argv) {
         for (;;) { next += step; const double d = next - platform::time_seconds(); if (d > 0) Sleep((DWORD)(d * 1000)); else if (d < -0.25) next = platform::time_seconds(); os::enter(); pc_vblank(); os::leave(); }
     }, nullptr, 0, nullptr);
     const char* limit = getenv("DENPA_SECONDS"); const double end = limit ? platform::time_seconds() + atof(limit) : 0;      // for tests: stop by itself
-    while (platform::pump() && (!limit || platform::time_seconds() < end)) Sleep(5);
+    while (platform::pump() && (!limit || platform::time_seconds() < end)) { static int n = 0; if (++n % 100 == 0) options::look(); Sleep(5); }
     if (getenv("DENPA_STACKS")) image::report_threads();
     TerminateProcess(GetCurrentProcess(), 0); return 0;
 }

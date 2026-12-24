@@ -2,5 +2,6 @@
 #pragma once
 namespace options {
 int music(); int effects();                    // volumes, 0 to 100
+void look();                                   // reads the file again if it changed; call it now and then
 void change_music(int by); void change_effects(int by);   // and write the file
 }

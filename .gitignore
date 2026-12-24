@@ -1,6 +1,9 @@
 # game data and build output: never commit
 data/
 build/
+dist/
+launcher/bin/
+launcher/obj/
 oracle/
 *.exe
 *.obj
