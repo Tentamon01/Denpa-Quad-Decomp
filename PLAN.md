@@ -86,6 +86,13 @@ blue, not black. The last picture (vblank 1700) lies at the end of the test run 
 The A button works (tested with simulated presses; the other keys, game pads and the mouse are written but not tested): NEW GAME fades out and shows the first question; after "Yes" the program stops at 0x200418, which is not written yet. `missing.inc` lists every function in that state.
 Not there: sound, the camera and wireless functions the game needs for catching, everything after that first question.
 
+## Drawing: what was added on 24 December 2026
+- Light for every point (`light_up` in render.cpp): up to eight lights, a plain and a shining part, the game's own 24 tables. Shadows from the 3D shadow texture are not done. Before this the shining part was missing: black bodies were flat black.
+- The mask (stencil) with which the round shadows are drawn; without it a shadow was a pillar of light. Fog. The bent ground of the outdoor dungeons.
+- A request that clears two areas gives one "finished" signal, not two. The game counts the signals to know how far its list is; with two it sometimes threw a list away with a copy still waiting, and a body or a hood was missing.
+  Checked: 6 new games played to the first island scene, every copy followed from the list to its execution: none lost, the count never ahead. Before the fix 2 of 6 lost something.
+- Compared with the original on 15 dungeon floors: no floor failed to load, and the scenes that could be set side by side are lit alike.
+
 ## Sound (standalone, no DSP)
 - `src/ctr/csar.*`: reads sound/sound.bcsar (CSAR), its INFO tables (sounds, banks, wave archives, groups, players, files), internal files, wave archives (CWAR) and waves (CWAV, DSP-ADPCM / PCM16 / PCM8). `denpa_decomp1.exe --dump-sound data\1 <dir>` writes every wave as a .wav and prints a checksum per wave.
 - Checked: all 840 waves in the archive decode; the C++ checksums equal the independent Python decoder `tools/cwav.py` for every wave. (Both decoders were written by me, so this guards against implementation errors; that the format is read right is shown by the waves being smooth, not noise.)

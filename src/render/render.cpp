@@ -4,6 +4,7 @@
 #include "shaders.h"
 #include "../ctr/guest.h"
 #include "../platform/platform.h"
+#include <cmath>
 #include <vector>
 #include <unordered_map>
 #include <windows.h>
@@ -16,7 +17,7 @@ GL_LIST(X)
 namespace render {
 u32 drawn = 0; bool trace = false; static u32 lit_pixels(u32 w, u32 h);
 // ---------------------------------------------------------------- recording: [mark | kind][bytes of data] data, in units of 8 bytes, at the game's current list position (0x2f01a8)
-enum : u32 { MARK = 0x9C4D0000, TARGET = 1, VIEWPORT, SCISSOR, PROGRAM, TEXTURE, STAGES, BUFFER, BLEND, ALPHA, DEPTH, CULL, CONSTANTS, LIGHT, QUADS, MESH, FOG };
+enum : u32 { MARK = 0x9C4D0000, TARGET = 1, VIEWPORT, SCISSOR, PROGRAM, TEXTURE, STAGES, BUFFER, BLEND, ALPHA, DEPTH, CULL, CONSTANTS, LIGHT, QUADS, MESH, FOG, STENCIL, LIGHTS, TABLE };
 // Data of more than 8 bytes is kept outside the list, which only holds its number: the game sizes its lists for its own commands, some of them tightly, and ours would not always fit.
 // A place in a list owns its data until something else is recorded there, so lists that the game keeps and draws again stay valid.
 static std::unordered_map<u32, std::vector<u8>> g_data; static SRWLOCK g_data_lock = SRWLOCK_INIT; enum : u32 { OUTSIDE = 0x80000000 };
@@ -34,6 +35,10 @@ void program(u32 id, u32 bools, u32 loops) { const u32 v[4] = {id, bools, loops,
 void texture(const Texture& t) { put(TEXTURE, &t, sizeof t); }
 void stages(int first, int count, const Stage* s) { const s32 v[2] = {first, count}; put(STAGES, v, 8, s, count * sizeof *s); }
 void combiner_buffer(u32 update, u32 colour) { const u32 v[2] = {update, colour}; put(BUFFER, v, 8); }
+// the mask with which shadows are drawn. test: bit 0 on, 4-6 comparison, 8-15 bits that may be written, 16-23 value, 24-31 bits compared; actions: 0-2 test failed, 4-6 hidden, 8-10 drawn
+void stencil(u32 test, u32 actions) { const u32 v[2] = {test, actions}; put(STENCIL, v, 8); }
+void lights(const u32* v) { put(LIGHTS, v, 640); }
+void light_table(u32 n, const u32* v) { const u32 k[2] = {n, 0}; put(TABLE, k, 8, v, 1024); }
 void fog(u32 colour, const u32* table) { const u32 v[2] = {colour, 0}; put(FOG, v, 8, table, 512); }
 void blend(const Blend& b) { put(BLEND, &b, sizeof b); }
 void alpha(const Alpha& a) { put(ALPHA, &a, sizeof a); }
@@ -48,7 +53,7 @@ void mesh(const Mesh& m) { put(MESH, &m, sizeof m); }
 // ---------------------------------------------------------------- playing
 static struct State {
     Target target{}; s32 view[4]{0, 0, 240, 400}; Rect scissor{}; u32 program = 0, bools = 0, loops = 0; Texture tex[3]{}; Stage stage[6]{}; u32 buffer_update = 0, buffer = 0; Blend blend{}; Alpha alpha{};
-    Depth depth{0, 1, 1, 15}; u32 cull = 0; bool light = false; float c[96][4]{}; float fog[128][2]{}, fog_colour[4]{};
+    Depth depth{0, 1, 1, 15}; u32 cull = 0; bool light = false; float c[96][4]{}; u32 stencil = 0, stencil_actions = 0, lights[160]{}; float fog[128][2]{}, fog_colour[4]{};
 } S;
 struct Surface { u32 colour = 0, depth = 0, w = 0, h = 0; GLuint fbo = 0, tex = 0, zbuf = 0; };
 static std::vector<Surface> g_surface; static Surface g_screen[2];
@@ -56,8 +61,36 @@ static GLuint g_program[PROGRAMS], g_present, g_vao, g_vbo, g_ebo; static bool g
 static const char* FRAGMENT = R"(#version 330 core
 in vec4 col; in vec4 quat; in vec4 view; in vec3 uv0; in vec2 uv1; in vec2 uv2; out vec4 frag;
 uniform sampler2D tex0, tex1, tex2; uniform int on[3]; uniform ivec4 st[6]; uniform vec4 fixedc[6]; uniform vec4 buffer0; uniform int update; uniform ivec4 atest; uniform int lit; uniform vec2 fog[128]; uniform vec4 fogc;
+// light for every point: up to eight lights, each with a plain part (depends on the angle to the surface) and a shining part (tables that the game supplies)
+uniform sampler2D tables; uniform uint ls[160]; uniform vec4 lpos[8]; uniform vec4 lspot[8]; uniform vec2 lfall[8]; vec4 plain = vec4(1), shine = vec4(1);
+vec3 tint(uint v) { return vec3(float((v >> 20) & 255u), float((v >> 10) & 255u), float(v & 255u)) / 255.0; }
+vec3 spin(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
+float table(int n, float x, bool whole, bool both) {      // whole: 0..1 over the whole table; otherwise -1..1, the second half of the table is for the numbers below zero
+    int i; float d; if (whole) { x = both ? abs(x) : max(x, 0.0); x *= 256.0; i = int(clamp(floor(x), 0.0, 255.0)); d = x - float(i); } else { x *= 128.0; float f = clamp(floor(x), -128.0, 127.0); d = x - f; i = int(f) & 255; }
+    vec2 e = texelFetch(tables, ivec2(i, n), 0).rg; return e.x + e.y * clamp(d, 0.0, 1.0); }
+void light_up(vec4 t[3]) {
+    uint cfg = ls[0x83], off = ls[0x84]; int mode = int(cfg >> 4) & 15, count = int(ls[0x82] & 7u) + 1; vec4 q = normalize(quat); vec3 N = vec3(0, 0, 1), T = vec3(1, 0, 0);
+    int bump = int(cfg >> 28) & 3; if (bump != 0) { vec3 m = t[min(int(cfg >> 22) & 3, 2)].rgb * 2.0 - 1.0; if (bump == 1) { if (((cfg >> 30) & 1u) == 0u) m.z = sqrt(max(0.0, 1.0 - dot(m.xy, m.xy))); N = m; } else T = m; }
+    N = spin(q, N); T = spin(q, T); vec3 V = normalize(view.xyz); plain = vec4(0, 0, 0, 1); shine = vec4(0, 0, 0, 1);
+    bool hasD1 = mode == 2 || mode == 3 || mode == 4 || mode == 6 || mode == 8, hasSpot = mode != 2 && mode != 3, hasFr = mode == 1 || mode == 3 || mode == 5 || mode == 6 || mode == 8, hasGB = mode == 4 || mode == 5 || mode == 8;
+    for (int k = 0; k < count; ++k) {
+        int i = int(ls[0x99] >> (4 * k)) & 7, a = i * 16; uint how = ls[a + 9]; bool both = (how & 2u) != 0u; vec3 way = lpos[i].xyz + (lpos[i].w != 0.0 ? vec3(0) : view.xyz), D = normalize(way), H = V + D, h = normalize(H);
+        float nl = dot(N, D), near = 1.0; float facing = both ? abs(nl) : max(nl, 0.0), geo = dot(H, H); geo = geo == 0.0 ? 0.0 : min(facing / geo, 1.0);
+        float in_[6]; in_[0] = dot(N, h); in_[1] = dot(V, h); in_[2] = dot(N, V); in_[3] = nl; in_[4] = dot(D, lspot[i].xyz); in_[5] = mode == 8 ? dot(h - N * dot(N, h), T) : 0.0;
+        #define LOOK(n, place) (table(n, in_[min(int(ls[0x91] >> place) & 7, 5)], ((ls[0x90] >> (place + 1)) & 1u) == 0u, both) * size[int(ls[0x92] >> place) & 7])
+        const float size[8] = float[8](1.0, 2.0, 4.0, 8.0, 0.0, 0.0, 0.25, 0.5);
+        if (((off >> (24 + i)) & 1u) == 0u) near *= table(16 + i, clamp(lfall[i].x + lfall[i].y * length(way), 0.0, 1.0), true, false);
+        if (hasSpot && ((off >> (8 + i)) & 1u) == 0u) near *= LOOK(8 + i, 8);
+        float d0 = mode != 1 && ((off >> 16) & 1u) == 0u ? LOOK(0, 0) : 1.0, d1 = hasD1 && ((off >> 17) & 1u) == 0u ? LOOK(1, 4) : 1.0;
+        vec3 r = vec3(1); if (mode != 3 && ((off >> 22) & 1u) == 0u) r = vec3(LOOK(6, 24)); if (hasGB) { r.g = ((off >> 21) & 1u) == 0u ? LOOK(5, 20) : r.r; r.b = ((off >> 20) & 1u) == 0u ? LOOK(4, 16) : r.r; }
+        vec3 s = d0 * tint(ls[a]) * ((how & 4u) != 0u ? geo : 1.0) + d1 * r * tint(ls[a + 1]) * ((how & 8u) != 0u ? geo : 1.0);
+        if (((cfg >> 27) & 1u) != 0u && facing <= 0.0) s = vec3(0);
+        if (k == count - 1 && hasFr && ((off >> 19) & 1u) == 0u) { float f = LOOK(3, 12); if ((cfg & 4u) != 0u) plain.a = f; if ((cfg & 8u) != 0u) shine.a = f; }
+        plain.rgb += (tint(ls[a + 2]) * facing + tint(ls[a + 3])) * near; shine.rgb += s * near;
+    }
+    plain.rgb += tint(ls[0x80]); plain = clamp(plain, 0.0, 1.0); shine = clamp(shine, 0.0, 1.0); }
 vec4 pick(int s, int n, vec4 t[3], vec4 buf, vec4 prev) {
-    if (s == 0) return col; if (s == 1) return lit != 0 ? vec4(1) : vec4(0); if (s == 2) return vec4(0); if (s >= 3 && s <= 5) return t[s - 3]; if (s == 13) return buf; if (s == 14) return fixedc[n]; if (s == 15) return prev; return vec4(0); }
+    if (s == 0) return col; if (s == 1) return lit != 0 ? plain : vec4(0); if (s == 2) return lit != 0 ? shine : vec4(0); if (s >= 3 && s <= 5) return t[s - 3]; if (s == 13) return buf; if (s == 14) return fixedc[n]; if (s == 15) return prev; return vec4(0); }
 vec3 rgb(int m, vec4 c) { vec3 v = m < 2 ? c.rgb : m < 4 ? c.aaa : m < 6 ? c.rrr : m == 8 || m == 9 ? c.ggg : c.bbb; return (m & 1) != 0 ? 1.0 - v : v; }
 float one(int m, vec4 c) { float v = m < 2 ? c.a : m < 4 ? c.r : m < 6 ? c.g : c.b; return (m & 1) != 0 ? 1.0 - v : v; }
 vec3 join(int f, vec3 a, vec3 b, vec3 c) {
@@ -65,7 +98,7 @@ vec3 join(int f, vec3 a, vec3 b, vec3 c) {
     if (f == 6 || f == 7) return vec3(clamp(4.0 * dot(a - 0.5, b - 0.5), 0.0, 1.0)); if (f == 8) return clamp(a * b + c, 0.0, 1.0); return min(a + b, 1.0) * c; }
 void main() {
     vec4 t[3]; t[0] = on[0] != 0 ? texture(tex0, uv0.xy) : vec4(1); t[1] = on[1] != 0 ? texture(tex1, uv1) : vec4(1); t[2] = on[2] != 0 ? texture(tex2, on[2] == 2 ? uv1 : uv2) : vec4(1);
-    vec4 buf = buffer0, later = buffer0, prev = vec4(0);
+    if (lit != 0) light_up(t); vec4 buf = buffer0, later = buffer0, prev = vec4(0);
     for (int n = 0; n < 6; ++n) {
         int s = st[n].x, o = st[n].y, f = st[n].z, k = st[n].w; vec3 a[3]; float b[3];
         for (int i = 0; i < 3; ++i) { a[i] = rgb((o >> (4 * i)) & 15, pick((s >> (4 * i)) & 15, n, t, buf, prev)); b[i] = one((o >> (12 + 4 * i)) & 7, pick((s >> (16 + 4 * i)) & 15, n, t, buf, prev)); }
@@ -160,6 +193,21 @@ static GLenum factor(u32 f) {
 static GLenum equation(u32 e) { static const GLenum t[8] = {0x8006, 0x800A, 0x800B, 0x8007, 0x8008, 0x8006, 0x8006, 0x8006}; return t[e & 7]; }
 static GLenum compare(u32 f) { static const GLenum t[8] = {GL_NEVER, GL_ALWAYS, GL_EQUAL, GL_NOTEQUAL, GL_LESS, GL_LEQUAL, GL_GREATER, GL_GEQUAL}; return t[f & 7]; }
 static void colour4(float* o, u32 c) { for (int i = 0; i < 4; ++i) o[i] = (c >> i * 8 & 255) / 255.0f; }
+// a number of the lights' settings: sign, exponent, fraction
+static float number(u32 v, int exponent, int fraction) { const u32 e = v >> fraction & ((1u << exponent) - 1), f = v & ((1u << fraction) - 1); if (!e && !f) return 0; const float x = ldexpf(1.0f + (float)f / (float)(1u << fraction), (int)e - (1 << (exponent - 1)) + 1); return v >> (exponent + fraction) & 1 ? -x : x; }
+static float g_table[24][256][2]; static bool g_table_new = true; static GLuint g_table_tex;
+static void set_lights(GLuint p, u32 slot) {
+    static GLint at[PROGRAMS][5]; static bool known[PROGRAMS]; GLint* const U = at[slot];
+    if (!known[slot]) { static const char* N[5] = {"tables", "ls", "lpos", "lspot", "lfall"}; for (int i = 0; i < 5; ++i) U[i] = glGetUniformLocation(p, N[i]); known[slot] = true; }
+    glActiveTexture(GL_TEXTURE0_ + 3); if (!g_table_tex) { glGenTextures(1, &g_table_tex); glBindTexture(GL_TEXTURE_2D, g_table_tex); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST); } else glBindTexture(GL_TEXTURE_2D, g_table_tex);
+    if (g_table_new) { glTexImage2D(GL_TEXTURE_2D, 0, 0x8230 /* RG32F */, 256, 24, 0, 0x8227 /* RG */, GL_FLOAT, g_table); g_table_new = false; }
+    float pos[8][4], spot[8][4], fall[8][2]; for (int i = 0; i < 8; ++i) {
+        const u32* v = &S.lights[i * 16]; auto s13 = [](u32 x) { return (float)((s32)(x << 19) >> 19) / 2047.0f; };
+        pos[i][0] = number(v[4] & 0xffff, 5, 10); pos[i][1] = number(v[4] >> 16, 5, 10); pos[i][2] = number(v[5] & 0xffff, 5, 10); pos[i][3] = (float)(v[9] & 1);
+        spot[i][0] = s13(v[6]); spot[i][1] = s13(v[6] >> 16); spot[i][2] = s13(v[7]); spot[i][3] = 0; fall[i][0] = number(v[10], 7, 12); fall[i][1] = number(v[11], 7, 12);
+    }
+    glUniform1i(U[0], 3); glUniform1uiv(U[1], 160, S.lights); glUniform4fv(U[2], 8, &pos[0][0]); glUniform4fv(U[3], 8, &spot[0][0]); glUniform2fv(U[4], 8, &fall[0][0]);
+}
 static bool prepare() {
     Surface* t = surface(S.target); if (!t || S.program >= PROGRAMS) return false; const GLuint p = g_program[S.program]; 
     enum { TEX0, TEX1, TEX2, ON, ST, FIXED, BUFFER0, UPDATE, ATEST, LIT, C_, B_, LOOPS, FOGT, FOGC, NAMES }; static GLint at[PROGRAMS][NAMES]; static bool known[PROGRAMS]; GLint* const U = at[S.program];
@@ -167,6 +215,10 @@ static bool prepare() {
     glBindFramebuffer(GL_FRAMEBUFFER_, t->fbo); glViewport(S.view[0], S.view[1], S.view[2], S.view[3]); if (S.scissor.on) { glEnable(GL_SCISSOR_TEST); glScissor(S.scissor.x, S.scissor.y, S.scissor.w, S.scissor.h); } else glDisable(GL_SCISSOR_TEST);
     if (S.cull) { glEnable(GL_CULL_FACE); glFrontFace(GL_CCW); glCullFace(S.cull == 1 ? GL_FRONT : GL_BACK); } else glDisable(GL_CULL_FACE);
     if (S.depth.test) glEnable(GL_DEPTH_TEST); else glDisable(GL_DEPTH_TEST); glDepthFunc(compare(S.depth.function)); glDepthMask(S.depth.write ? GL_TRUE : GL_FALSE);
+    if (S.stencil & 1) {
+        static const GLenum act[8] = {GL_KEEP, GL_ZERO, GL_REPLACE, GL_INCR, GL_DECR, GL_INVERT, 0x8507, 0x8508}; const u32 t = S.stencil, o = S.stencil_actions;
+        glEnable(GL_STENCIL_TEST); glStencilFunc(compare(t >> 4), t >> 16 & 255, t >> 24); glStencilMask(t >> 8 & 255); glStencilOp(act[o & 7], act[o >> 4 & 7], act[o >> 8 & 7]);
+    } else glDisable(GL_STENCIL_TEST);
     const u32 m = S.depth.colour_mask; glColorMask(m & 1, m >> 1 & 1, m >> 2 & 1, m >> 3 & 1);
     if (S.blend.on) { float c[4]; colour4(c, S.blend.colour); glEnable(GL_BLEND); glBlendEquationSeparate(equation(S.blend.equation), equation(S.blend.equation >> 8)); const u32 f = S.blend.factors; glBlendFuncSeparate(factor(f), factor(f >> 4), factor(f >> 8), factor(f >> 12)); glBlendColor(c[0], c[1], c[2], c[3]); }
     else glDisable(GL_BLEND);
@@ -180,7 +232,7 @@ static bool prepare() {
     glUniform1i(U[TEX0], 0); glUniform1i(U[TEX1], 1); glUniform1i(U[TEX2], 2); glUniform1iv(U[ON], 3, on);
     for (int i = 0; i < 6; ++i) { const Stage& x = S.stage[i]; const GLint v[4] = {(GLint)x.source, (GLint)x.operand, (GLint)x.function, (GLint)x.scale}; memcpy(st + i * 4, v, 16); colour4(fx + i * 4, x.colour); }
     glUniform4iv(U[ST], 6, st); glUniform4fv(U[FIXED], 6, fx); float e[4]; colour4(e, S.buffer); glUniform4fv(U[BUFFER0], 1, e); glUniform1i(U[UPDATE], S.buffer_update);
-    const GLint a[4] = {(GLint)S.alpha.on, (GLint)S.alpha.function, (GLint)S.alpha.reference, 0}; glUniform4iv(U[ATEST], 1, a); glUniform1i(U[LIT], S.light);
+    const GLint a[4] = {(GLint)S.alpha.on, (GLint)S.alpha.function, (GLint)S.alpha.reference, 0}; glUniform4iv(U[ATEST], 1, a); glUniform1i(U[LIT], S.light); if (S.light) set_lights(p, S.program);
     for (int i = 0; i < 16; ++i) b[i] = S.bools >> i & 1; glUniform4fv(U[C_], 96, &S.c[0][0]); glUniform1iv(U[B_], 16, b); const GLint l[4] = {(GLint)(S.loops & 255), (GLint)(S.loops >> 8 & 1), 0, 0}; glUniform4iv(U[LOOPS], 1, l); if ((S.buffer_update & 7) == 5) { glUniform2fv(U[FOGT], 128, &S.fog[0][0]); glUniform4fv(U[FOGC], 1, S.fog_colour); } ++drawn; return true;
 }
 static void draw_quads(int n) {
@@ -216,7 +268,7 @@ void run(const u8* p, u32 bytes) {
         if (outside) { AcquireSRWLockExclusive(&g_data_lock); const auto x = g_data.find(q[2]); const bool ok = x != g_data.end() && x->second.size() == size; if (ok) memcpy(&h[2], x->second.data(), size); ReleaseSRWLockExclusive(&g_data_lock); if (!ok) { p += 16; continue; } }
         else memcpy(&h[2], q + 2, size);
         const u32* d = &h[2]; if (trace) {
-            static const char* N[] = {"", "target", "viewport", "scissor", "program", "texture", "stages", "buffer", "blend", "alpha", "depth", "cull", "constants", "light", "quads", "mesh", "fog"}; char b[400]; int n = snprintf(b, sizeof b, "  %s", N[h[0] & 31]);
+            static const char* N[] = {"", "target", "viewport", "scissor", "program", "texture", "stages", "buffer", "blend", "alpha", "depth", "cull", "constants", "light", "quads", "mesh", "fog", "stencil", "lights", "table"}; char b[400]; int n = snprintf(b, sizeof b, "  %s", N[h[0] & 31]);
             for (u32 i = 0; i < h[1] / 4 && i < 16; ++i) { const float f = *(const float*)&d[i]; n += (h[0] & 15) == CONSTANTS && i > 1 ? snprintf(b + n, sizeof b - n, " %g", f) : snprintf(b + n, sizeof b - n, " %x", d[i]); } platform::log("%s", b);
         }
         switch (h[0] & 0xffff) {
@@ -226,6 +278,9 @@ void run(const u8* p, u32 bytes) {
         case PROGRAM: S.program = d[0]; S.bools = d[1]; S.loops = d[2]; break;
         case TEXTURE: if (trace && d[2]) { u32 n = 0; const u8* t = (const u8*)(uintptr_t)d[2]; for (u32 i = 0; i < 1024; ++i) n += t[i] != 0; platform::log("   texture %08x: %u of the first 1024 bytes set", d[2], n); } if (d[0] < 3) memcpy(&S.tex[d[0]], d, sizeof S.tex[0]); fetch_saved(*(const Texture*)d); break;
         case STAGES: if (d[0] + d[1] <= 6) memcpy(&S.stage[d[0]], d + 2, d[1] * sizeof(Stage)); break;
+        case LIGHTS: memcpy(S.lights, d, sizeof S.lights); if (trace) for (u32 i = 0; i < 160; i += 8) { u32 any = 0; for (u32 k = 0; k < 8; ++k) any |= d[i + k]; if (any) platform::log("   %x: %x %x %x %x %x %x %x %x", 0x140 + i, d[i], d[i + 1], d[i + 2], d[i + 3], d[i + 4], d[i + 5], d[i + 6], d[i + 7]); } break;
+        case TABLE: if (d[0] < 24) for (int i = 0; i < 256; ++i) { const u32 v = d[2 + i]; g_table[d[0]][i][0] = (v & 0xfff) / 4095.0f; g_table[d[0]][i][1] = (v >> 23 & 1 ? -1 : 1) * (float)(v >> 12 & 0x7ff) / 2047.0f; } g_table_new = true; break;
+        case STENCIL: S.stencil = d[0]; S.stencil_actions = d[1]; break;
         case FOG: colour4(S.fog_colour, d[0]); for (int i = 0; i < 128; ++i) { const u32 v = d[2 + i]; S.fog[i][0] = (v >> 13 & 0x7ff) / 2047.0f; S.fog[i][1] = (float)((s32)(v << 19) >> 19) / 2047.0f; } break;
         case BUFFER: S.buffer_update = d[0]; S.buffer = d[1]; break;
         case BLEND: memcpy(&S.blend, d, sizeof S.blend); break;
@@ -243,9 +298,9 @@ void run(const u8* p, u32 bytes) {
     if (trace && skipped) platform::log("  (%x bytes of the original's own commands)", skipped);
     static int errors = 0; if (const GLenum e = glGetError()) if (errors++ < 8) platform::log("OpenGL error %04x", e);
 }
-static void clear(Surface& s, GLbitfield what) { glBindFramebuffer(GL_FRAMEBUFFER_, s.fbo); glDisable(GL_SCISSOR_TEST); glColorMask(1, 1, 1, 1); glDepthMask(GL_TRUE); glClear(what); }
+static void clear(Surface& s, GLbitfield what) { glBindFramebuffer(GL_FRAMEBUFFER_, s.fbo); glDisable(GL_SCISSOR_TEST); glColorMask(1, 1, 1, 1); glDepthMask(GL_TRUE); glStencilMask(255); glClear(what); }
 void clear_colour(u32 at, u32 c) { if (!g_ready) return; glClearColor((c >> 24) / 255.0f, (c >> 16 & 255) / 255.0f, (c >> 8 & 255) / 255.0f, (c & 255) / 255.0f); for (Surface& s : g_surface) if (s.colour == at) clear(s, GL_COLOR_BUFFER_BIT); }
-void clear_depth(u32 at, float v) { if (!g_ready) return; glClearDepth(v); for (Surface& s : g_surface) if (s.depth == at) clear(s, GL_DEPTH_BUFFER_BIT); }
+void clear_depth(u32 at, float v, u32 mask) { if (!g_ready) return; glClearDepth(v); glClearStencil((GLint)mask); for (Surface& s : g_surface) if (s.depth == at) clear(s, GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT); }
 static u32 lit_pixels(u32 w, u32 h) {      // for the trace: how much of the picture bound for reading is not black
     static u32 px[400 * 400]; glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, px); u32 n = 0; for (u32 i = 0; i < w * h; ++i) n += (px[i] & 0xffffff) != 0;
     static u32 last[400 * 400]; u32 c = 0; for (u32 i = 0; i < w * h; ++i) c += px[i] != last[i]; memcpy(last, px, w * h * 4); platform::log("   changed %u", c); return n;
@@ -256,7 +311,7 @@ void show(u32 at, int n) {      // a finished picture goes to screen 0 (top, 400
     glDisable(GL_SCISSOR_TEST); glColorMask(1, 1, 1, 1); glBindFramebuffer(GL_READ_FRAMEBUFFER_, s->fbo); if (trace) platform::log("  shown on screen %d: %u of %u points lit, surface %ux%u", n, lit_pixels(240, h), 240 * h, s->w, s->h); glBindFramebuffer(GL_DRAW_FRAMEBUFFER_, g_screen[n].fbo); glBlitFramebuffer(0, 0, 240, h, 0, 0, 240, h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
 }
 void present(int w, int h) {
-    if (!g_ready) return; glBindFramebuffer(GL_FRAMEBUFFER_, 0); glViewport(0, 0, w, h); glDisable(GL_SCISSOR_TEST); glDisable(GL_BLEND); glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glColorMask(1, 1, 1, 1); glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT);
+    if (!g_ready) return; glBindFramebuffer(GL_FRAMEBUFFER_, 0); glViewport(0, 0, w, h); glDisable(GL_SCISSOR_TEST); glDisable(GL_STENCIL_TEST); glDisable(GL_BLEND); glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glColorMask(1, 1, 1, 1); glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT);
     glUseProgram(g_present); glUniform1i(glGetUniformLocation(g_present, "t"), 0); glActiveTexture(GL_TEXTURE0_); const GLint box = glGetUniformLocation(g_present, "box");
     for (int n = 0; n < 2; ++n) if (g_screen[n].fbo) { glBindTexture(GL_TEXTURE_2D, g_screen[n].tex); if (n) glUniform4f(box, -0.8f, -1, 1.6f, 1); else glUniform4f(box, -1, 0, 2, 1); glDrawArrays(GL_TRIANGLE_STRIP, 0, 4); }
 }

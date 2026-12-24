@@ -27,8 +27,8 @@ void pc_graphics_requests() {
         switch (kind) {
         case 0: memcpy(G<u8>(e[2]), G<u8>(e[1]), e[3]); render::textures_changed(); done(q, SIG_DMA); break;
         case 1: { const double t = platform::time_seconds(); platform::gl_take(); const double u = platform::time_seconds(); render::run(G<u8>(e[1]), e[2]); platform::gl_release(); const double v = platform::time_seconds(); g_time[0] += v - t; g_time[1] += u - t; if (v - t > g_longest) g_longest = v - t; } done(q, SIG_DRAWN); break;
-        case 2: platform::gl_take(); for (int k = 1; k < 7; k += 3) if (e[k]) { render::clear_colour(e[k], e[k + 1]); render::clear_depth(e[k], (e[k + 1] & 0xffffff) / 16777215.0f); } platform::gl_release();
-                if (e[1]) done(q, SIG_FILL0); if (e[4]) done(q, SIG_FILL1); break;
+        case 2: platform::gl_take(); for (int k = 1; k < 7; k += 3) if (e[k]) { render::clear_colour(e[k], e[k + 1]); render::clear_depth(e[k], (e[k + 1] & 0xffffff) / 16777215.0f, e[k + 1] >> 24); } platform::gl_release();
+                done(q, e[1] ? SIG_FILL0 : SIG_FILL1); break;      // one signal, also for two areas: the game counts signals to know how far its list is
         case 3: render::textures_changed(); platform::gl_take(); render::show(e[1], (e[3] >> 16) == 320); platform::gl_release(); done(q, SIG_COPY); break;
         case 4: platform::gl_take(); if (e[4] >> 16) render::store(e[1], e[2], e[3], (e[4] & 0xffff) * 16, (e[4] >> 16) * 16, (e[5] & 0xffff) * 16, (e[5] >> 16) * 16);
                 else render::save(e[1], e[2], e[3], (e[5] & 0xffff) * 16, (e[5] >> 16) * 16); platform::gl_release(); done(q, SIG_COPY); break;
