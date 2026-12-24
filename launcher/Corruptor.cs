@@ -31,7 +31,18 @@ class CorruptorPage : PagePanel
     readonly MemoryMappedFile map = MemoryMappedFile.CreateOrOpen("Local\\DenpaCorruptor", All); readonly MemoryMappedViewAccessor m;
     readonly string root; readonly Func<(string Exe, string Data, string Rom)?> game; readonly System.Windows.Forms.Timer timer = new() { Interval = 300 };
     uint Get(F f) => m.ReadUInt32((int)f * 4); void Set(F f, uint v) => m.Write((int)f * 4, v); void Ask(F f) => Set(f, Get(f) + 1);
-    string Folder => Path.Combine(root, "corruptions"); string Recordings { get { var d = Path.Combine(root, "recordings"); Directory.CreateDirectory(d); return d; } }
+    string Folder => Path.Combine(root, "corruptions"); 
+    // where recordings go: the player's Downloads, or the folder chosen here (kept in recordings.txt); the variable is for tests
+    string FolderFile => Path.Combine(root, "recordings.txt"); readonly Label where = new() { BackColor = Color.Transparent, AutoEllipsis = true, Location = new Point(296, 284), Size = new Size(530, 20) };
+    string Recordings
+    {
+        get
+        {
+            var d = Environment.GetEnvironmentVariable("DENPA_RECORDINGS") ?? (File.Exists(FolderFile) ? File.ReadAllText(FolderFile).Trim() : ""); var normal = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+            try { Directory.CreateDirectory(d); return d; } catch (Exception e) when (e is IOException or ArgumentException or UnauthorizedAccessException or NotSupportedException) { Directory.CreateDirectory(normal); return normal; }      // (none chosen, or it is gone)
+        }
+    }
+    void ChooseFolder() { using var f = new FolderBrowserDialog { Description = "Where should recordings be saved?", UseDescriptionForTitle = true, InitialDirectory = Recordings }; if (f.ShowDialog(this) != DialogResult.OK) return; File.WriteAllText(FolderFile, f.SelectedPath); where.Text = "Saved in " + Recordings; }
 
     // ---- small pieces of the page ----
     static Label Say(string t, int x, int y) => new() { Text = t, BackColor = Color.Transparent, AutoSize = true, Location = new Point(x, y) };
@@ -49,7 +60,7 @@ class CorruptorPage : PagePanel
     }
 
     // ---- the jukebox ----
-    Process box; readonly ListBox songs = new() { IntegralHeight = false, BorderStyle = BorderStyle.FixedSingle }; readonly Label boxState = Say("", 296, 266); TrackBar boxStrength; NumericUpDown seed, most; CheckBox notes, tools, samples, auto; Button rec; bool playing, recording; string now = "", last = "";
+    Process box; readonly ListBox songs = new() { IntegralHeight = false, BorderStyle = BorderStyle.FixedSingle }; readonly Label boxState = Say("", 296, 258); TrackBar boxStrength; NumericUpDown seed, most; CheckBox notes, tools, samples, auto; Button rec; bool playing, recording; string now = "", last = "";
     void BuildJukebox()
     {
         var c = Card("Jukebox", "Plays the songs of the game, as they are or corrupted. The same number and strength always give the same result.", 4, 0, 312);
@@ -59,7 +70,8 @@ class CorruptorPage : PagePanel
         c.Controls.Add(Say("Change", 520, 134)); notes = Check(c, "Notes", 590, 133, true, null); tools = Check(c, "Instruments", 666, 133, true, null); samples = Check(c, "Samples", 780, 133, true, null);
         boxStrength = Strength(c, 296, 166, 524, 40, null);
         auto = Check(c, "Record every attempt from its first moment", 296, 222, false, null); c.Controls.Add(Say("at most", 610, 223)); most = new NumericUpDown { Minimum = 5, Maximum = 1800, Value = 120, Location = new Point(668, 219), Width = 64 }; c.Controls.Add(most); c.Controls.Add(Say("seconds", 738, 223));
-        rec = B(c, "Record", 836, 82, 104, () => { if (recording) Tell("save"); else if (playing) Tell("record " + FileFor(now)); }); B(c, "Recordings…", 836, 217, 104, () => Process.Start(new ProcessStartInfo("explorer.exe", $"\"{Recordings}\"")));
+        rec = B(c, "Record", 836, 82, 104, () => { if (recording) Tell("save"); else if (playing) Tell("record " + FileFor(now)); }); B(c, "Recordings…", 836, 219, 104, () => Process.Start(new ProcessStartInfo("explorer.exe", $"\"{Recordings}\"")));
+        B(c, "Folder…", 836, 258, 104, ChooseFolder); where.Text = "Saved in " + Recordings; c.Controls.Add(where);
         c.Controls.Add(boxState); boxState.Text = "Choose a song.";
     }
     void StartBox()
