@@ -58,7 +58,12 @@ static void walk(void* ctx) {
 }
 static LONG WINAPI on_crash(EXCEPTION_POINTERS* e) {
     char b[160]; const EXCEPTION_RECORD& r = *e->ExceptionRecord; snprintf(b, sizeof b, "crash %08lx at %p, %s %08x", r.ExceptionCode, r.ExceptionAddress, r.ExceptionInformation[0] ? "writing" : "reading", (u32)r.ExceptionInformation[1]);
-    image::report(b, e->ContextRecord); TerminateProcess(GetCurrentProcess(), 4); return EXCEPTION_EXECUTE_HANDLER;
+    image::report(b, e->ContextRecord);
+    if (const char* n = getenv("DENPA_HEAP")) if (FILE* f = fopen(n, "wb")) {      // for tests: the game's heap at the crash
+        static const u8 zero[4096] = {}; static const char* base = getenv("DENPA_HEAP_FROM"); const u32 from = base ? strtoul(base, nullptr, 16) : 0x08000000;
+        for (u32 page = from; page < from + 0x04000000; page += 4096) { MEMORY_BASIC_INFORMATION m; const void* q = (const void*)(uintptr_t)page; fwrite(VirtualQuery(q, &m, sizeof m) && m.State == MEM_COMMIT ? q : zero, 1, 4096, f); } fclose(f);
+    }
+    TerminateProcess(GetCurrentProcess(), 4); return EXCEPTION_EXECUTE_HANDLER;
 }
 // for tests: DENPA_WATCH=<address>: reports every place in the program that writes there (once per place)
 static u32 g_watch;

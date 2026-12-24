@@ -1800,9 +1800,9 @@ L_1b1ed8:
 
 // 0x1b1fc4: machine-generated draft
 // not decompiled yet: sub_1B1F50, sub_1DFEB0, sub_1DFF6C, sub_1F2EA0, sub_1F2F44, sub_29D930, sub_29DCC4, sub_29DEC4, sub_29E600
-GFUNC(0x1b1fc4, u32, sub_1B1FC4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1b1fc4, u32, sub_1B1FC4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r10{}, r14{};
-    float f1{}, f2{}, f16{};
+    float f16{};
     u32 t1{}, t10{}, t11{}, t12{}, t13{}, t14{}, t15{}, t16{}, t17{}, t19{}, t2{}, t20{}, t22{}, t4{}, t7{}, t9{};
     bool cnd_1b1fc4{};
     t1 = *G<u32>(r0);
@@ -1840,8 +1840,8 @@ GFUNC(0x1b1fc4, u32, sub_1B1FC4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     L_1b2048:
         *G<u8>(r4 + 0xd7) = 2;
         t4 = (u32)sub_1DFEB0(*G<u32>(r4));
-        t7 = (u32)sub_1F2F44(*G<u32>(r4), 1, 2, 0, 1.0f, 0.0f);
-        t9 = (u32)sub_1F2EA0(*G<u32>(r4), 6, 0, 0, 0.0f);
+        t7 = (u32)sub_1F2F44(*G<u32>(r4), 1, 2, 0, 1.0f, 0.0f, 0, 0, f2, f3);
+        t9 = (u32)sub_1F2EA0(*G<u32>(r4), 6, 0, 0, 0.0f, 0.0f, 0, 0, 0.0f, 0.0f);
         t10 = (u32)sub_1B1F50(r4, 0, 0, 0, 2.0f, 4.0f, 0, 0, 0.0f);
         r0 = t10;
         r1 = 0;
@@ -1852,7 +1852,7 @@ GFUNC(0x1b1fc4, u32, sub_1B1FC4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         f2 = 0.0f;
         goto L_1b21cc;
     L_1b20a4:
-        t11 = (u32)sub_29DCC4(r4);
+        t11 = (u32)sub_29DCC4(r4, 0, 0, 0, 0.0f, 0.0f, 0, 0, f2, f3);
         r0 = t11;
         r1 = 0;
         r2 = 0;
@@ -1871,7 +1871,7 @@ GFUNC(0x1b1fc4, u32, sub_1B1FC4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         r8 = 0;
         goto L_1b2158;
     L_1b20d4:
-        t12 = (u32)sub_29E600(r4);
+        t12 = (u32)sub_29E600(r4, 0, 0, 0, 0.0f, 0.0f, 0, 0, f2, f3);
         r0 = t12;
         r1 = 0;
         r2 = 0;
@@ -1879,7 +1879,7 @@ GFUNC(0x1b1fc4, u32, sub_1B1FC4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         r14 = 0;
         goto L_1b21cc;
     L_1b20e8:
-        t13 = (u32)sub_29D930(r4);
+        t13 = (u32)sub_29D930(r4, 0, 0, 0, 0.0f, 0.0f, 0, 0, f2, f3);
         r0 = t13;
         r1 = 0;
         r2 = 0;
@@ -1927,7 +1927,7 @@ GFUNC(0x1b1fc4, u32, sub_1B1FC4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         f0 = f16;
         f1 = 0.0f;
         if (r10 != 0) {
-            t17 = (u32)sub_1F2F44(r0, r5, 1, 0, f0, f1);
+            t17 = (u32)sub_1F2F44(r0, r5, 1, 0, f0, f1, 0, 0, f2, f3);
             t19 = (u32)sub_1DFF6C(*G<u32>(r4), r10, 0, 0, 0.0f);
             r2 = 0;
             r1 = 0;
@@ -1935,7 +1935,7 @@ GFUNC(0x1b1fc4, u32, sub_1B1FC4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
             r3 = 0;
             r14 = 0;
         } else {
-            t20 = (u32)sub_1F2F44(r0, r5, 2, 0, f0, f1);
+            t20 = (u32)sub_1F2F44(r0, r5, 2, 0, f0, f1, 0, 0, f2, f3);
             r2 = 0;
             r1 = 0;
             r0 = t20;
@@ -1943,7 +1943,7 @@ GFUNC(0x1b1fc4, u32, sub_1B1FC4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
             r14 = 0;
         }
         *G<u8>(r4 + 0xd7) = ((r6 == 0) ? 1 : ((r6 != 0) ? 2 : r0));
-        t22 = (u32)sub_1F2EA0(*G<u32>(r4), r7, 0, 0, 0.0f);
+        t22 = (u32)sub_1F2EA0(*G<u32>(r4), r7, 0, 0, 0.0f, f1, 0, 0, f2, f3);
         r0 = t22;
         r1 = 0;
         r2 = 0;
@@ -1958,7 +1958,7 @@ GFUNC(0x1b1fc4, u32, sub_1B1FC4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         *G<u8>(r4 + 0xd0) = r9;
         *G<u8>(r4 + 0xd2) = 0;
         *G<float>(r4 + 0xc8) = 0.0f;
-        return sub_29DEC4(r4, 0, 0, 0, 0.0f);
+        return sub_29DEC4(r4, 0, 0, 0, 0.0f, f1, 0, 0, f2, f3);
     }
     return r0;
 }
@@ -2099,7 +2099,7 @@ GFUNC(0x1b3118, u32, sub_1B3118, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 
 // 0x1b4868: machine-generated draft
 // not decompiled yet: sub_1E9A50, sub_1EAD4C
-GFUNC(0x1b4868, u32, sub_1B4868, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1b4868, u32, sub_1B4868, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r10{}, r11{}, r14{};
     u32 t1{}, t10{}, t11{}, t2{}, t4{}, t5{}, t6{}, t7{}, t9{};
     bool cnd_1b48dc{};
@@ -2141,7 +2141,7 @@ L_1b4894:
     *G<u32>(fr + 0xc) = r9;
     *G<u32>(fr + 0) = r8;
     *G<u32>(fr + 4) = r8;
-    t11 = (u32)sub_1E9A50(t10, 2, t9, 0, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
+    t11 = (u32)sub_1E9A50(t10, 2, t9, 0, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), f2, f3, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
     return t11;
 }
 
@@ -2183,7 +2183,7 @@ GFUNC(0x1b4ff0, u32, sub_1B4FF0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 
 // 0x1b504c: machine-generated draft
 // not decompiled yet: sub_1E9A08, sub_1E9A50, sub_1EAD4C, sub_29738C
-GFUNC(0x1b504c, u32, sub_1B504C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1b504c, u32, sub_1B504C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 t1{}, t2{}, t3{}, t4{}, t5{}, t6{}, t7{}, t8{};
     const Frame fr(48);   // 48 bytes of locals
     t1 = (u32)sub_1EAD4C(r0 + 8, 0x2e2);
@@ -2191,7 +2191,7 @@ GFUNC(0x1b504c, u32, sub_1B504C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     *G<u32>(fr + 0xc) = 1;
     *G<u32>(fr + 0) = 0;
     *G<u32>(fr + 4) = 0;
-    t2 = (u32)sub_1E9A50(t1, 0x24, 0, 0, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
+    t2 = (u32)sub_1E9A50(t1, 0x24, 0, 0, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), f2, f3, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
     t3 = (u32)sub_1EAD4C(r0 + 8, 0x2e3);
     *G<u32>(fr + 8) = 0;
     *G<u32>(fr + 0xc) = 1;
@@ -2202,7 +2202,7 @@ GFUNC(0x1b504c, u32, sub_1B504C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     t6 = (u32)sub_1E9A08(t5, 0, 0, 0, -0.05000000074505806f);
     t7 = (u32)sub_1EAD4C(r0 + 8, 0x2e5);
     t8 = (u32)sub_1E9A08(t7, 0, 0, 0, -0.05000000074505806f);
-    return sub_29738C(*G<u32>(r0 + 0xe8), r1, 0, 0);
+    return sub_29738C(*G<u32>(r0 + 0xe8), r1, 0, 0, 0.0f, 0.0f, 0, 0, 0.0f, 0.0f);
 }
 
 // 0x1b5214: machine-generated draft
@@ -2379,9 +2379,10 @@ GFUNC(0x1b5ea0, u32, sub_1B5EA0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 
 // 0x1b74c4: machine-generated draft
 // not decompiled yet: sub_14AD6C, sub_18F5F0, sub_1919C8, sub_1EC460, sub_1FAF78, sub_200358, sub_209FA8, sub_20A9E4, sub_20C300, sub_25DCF0, sub_261074, sub_2617D0
-GFUNC(0x1b74c4, u32, sub_1B74C4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5)) {
+GFUNC(0x1b74c4, u32, sub_1B74C4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r10{}, r11{}, r12{}, r14{};
     u32 t1{}, t13{}, t14{}, t15{}, t16{}, t18{}, t19{}, t20{}, t21{}, t22{}, t23{}, t25{}, t26{}, t27{}, t29{}, t3{}, t30{}, t31{}, t33{}, t34{}, t35{}, t36{}, t37{}, t38{}, t4{}, t40{}, t41{}, t42{}, t43{}, t44{}, t45{}, t46{}, t47{}, t48{}, t49{}, t5{}, t50{}, t51{}, t53{}, t54{}, t55{}, t56{}, t57{}, t59{}, t60{}, t7{}, t8{}, t9{};
+    float t61{}, t62{}, t63{};
     bool cnd_1b752c{}, cnd_1b7548{}, cnd_1b76b8{}, cnd_1b76d4{};
     const Frame fr(208, 8);   // 200 bytes of locals, 2 stack arguments
     *G<u32>(fr + 200) = a4;
@@ -2579,12 +2580,18 @@ L_1b77b0:
     t37 = *G<u32>(fr + 0x40);
     t38 = *G<u32>(fr + 8);
     t40 = fcall(r12, t37 & 0x30000, 0x101, t38, *G<u32>(fr + 0x3c));
+    t63 = xr.s2;
+    t62 = xr.s1;
+    t61 = xr.s0;
     r0 = t40;
     r2 = 0;
     r3 = 0;
     r7 = t37 & 0x30000;
     r1 = 0;
     r14 = 0;
+    f0 = t61;
+    f1 = t62;
+    f2 = t63;
     r11 = t40;
     if (t40 != 0) {
         t41 = (u32)sub_20A9E4(r0);
@@ -2668,15 +2675,14 @@ L_1b78d4:
     t56 = *G<u32>(fr + 0x60);
     t57 = *G<u32>(fr + 0x98);
     t59 = (u32)sub_1919C8(r6 + 4, t57, *G<u32>(fr + 0x9c), t56, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
-    t60 = (u32)sub_18F5F0(r6, 0, 0, 0);
+    t60 = (u32)sub_18F5F0(r6, 0, 0, 0, f0, f1, 0, 0, f2);
     return t60;
 }
 
 // 0x1b7a30: machine-generated draft
 // not decompiled yet: sub_1F2F44
-GFUNC(0x1b7a30, u32, sub_1B7A30, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1b7a30, u32, sub_1B7A30, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{};
-    float f1{};
     u32 t1{}, t10{}, t2{}, t3{}, t5{}, t8{};
     t1 = *G<u16>(r0 + 0x382);
     r4 = r0;
@@ -2691,7 +2697,7 @@ GFUNC(0x1b7a30, u32, sub_1B7A30, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
             t3 = *G<u8>(r4 + 0x21a);
             r1 = t3;
             if (t3 != 0) {
-                t5 = (u32)sub_1F2F44(*G<u32>(r4 + 4), r1, 0, 0, f0, f1);
+                t5 = (u32)sub_1F2F44(*G<u32>(r4 + 4), r1, 0, 0, f0, f1, 0, 0, f2, f3);
                 return vcall(r4, 7, 5, 0, 0);
             }
         }
@@ -2699,7 +2705,7 @@ GFUNC(0x1b7a30, u32, sub_1B7A30, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     t8 = *G<u8>(r4 + 0x217);
     r1 = t8;
     if (t8 != 0) {
-        t10 = (u32)sub_1F2F44(*G<u32>(r4 + 4), r1, 0, 0, f0, f1);
+        t10 = (u32)sub_1F2F44(*G<u32>(r4 + 4), r1, 0, 0, f0, f1, 0, 0, f2, f3);
         return vcall(r4, 7, *G<u8>(r4 + 0x1cf), r5, 0);
     }
     return r0;
@@ -3200,7 +3206,7 @@ L_1b8dcc:
 
 // 0x1b9204: machine-generated draft
 // not decompiled yet: sub_14FBFC, sub_1B866C, sub_1B8BE8, sub_1BA1FC, sub_1BA3EC, sub_1DE90C, sub_1F023C, sub_1F0908, sub_1F0A80, sub_1F0C08, sub_1F293C, sub_1F7A44, sub_1F7C2C
-GFUNC(0x1b9204, u32, sub_1B9204, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1b9204, u32, sub_1B9204, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r10{}, r11{}, r12{}, r14{};
     u32 t1{}, t10{}, t100{}, t11{}, t12{}, t13{}, t14{}, t15{}, t16{}, t17{}, t19{}, t2{}, t20{}, t21{}, t22{}, t24{}, t26{}, t27{}, t29{}, t30{}, t31{}, t33{}, t34{}, t37{}, t38{}, t39{}, t4{}, t41{}, t42{}, t43{}, t44{}, t46{}, t48{}, t49{}, t5{}, t50{}, t51{}, t52{}, t53{}, t55{}, t57{}, t58{}, t59{}, t60{}, t62{}, t63{}, t64{}, t66{}, t67{}, t68{}, t69{}, t7{}, t70{}, t72{}, t74{}, t75{}, t77{}, t78{}, t79{}, t8{}, t80{}, t81{}, t82{}, t83{}, t84{}, t85{}, t86{}, t87{}, t89{}, t90{}, t91{}, t92{}, t93{}, t94{}, t95{}, t96{}, t98{}, t99{};
     bool cnd_1b9204{}, cnd_1b94bc{}, cnd_1b9588{}, cnd_1b96ec{};
@@ -3349,7 +3355,7 @@ L_1b92c8:
     L_1b9454:
         t38 = *G<u32>(fr + 0xf0);
         t39 = *G<u32>(fr + 0xf8);
-        t41 = (u32)sub_14FBFC(*G<u32>(r11) + 0x48, t38 + 0x98, t39, r9);
+        t41 = (u32)sub_14FBFC(*G<u32>(r11) + 0x48, t38 + 0x98, t39, r9, f0, f1, 0, 0, f2, f3);
         t42 = *G<u32>(r7);
         r0 = (t42 << 0xb) >> 0x17;
         r2 = 0;
@@ -3564,7 +3570,7 @@ L_1b9704:
 
 // 0x1b9e24: machine-generated draft
 // not decompiled yet: sub_1F831C
-GFUNC(0x1b9e24, u32, sub_1B9E24, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1b9e24, u32, sub_1B9E24, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r10{}, r11{}, r14{};
     u32 t1{}, t11{}, t12{}, t13{}, t15{}, t3{}, t4{}, t6{}, t8{}, t9{};
     u64 t7{};
@@ -3618,7 +3624,7 @@ L_1b9e90:
     *G<u32>(fr + 4) = r11;
     *G<u32>(fr + 8) = r8;
     *G<u32>(fr + 0xc) = r10;
-    t11 = (u32)sub_1F831C(*G<u32>(r9), 0, 0x4bdfd901, t9, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
+    t11 = (u32)sub_1F831C(*G<u32>(r9), 0, 0x4bdfd901, t9, f0, f1, *G<u32>(fr + 0), *G<u32>(fr + 4), f2, f3, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
     *G<u32>(r6 + (r4 << 2)) = t11;
     t12 = *G<u8>(r6 + 0x1c);
     *G<u8>(r6 + 0x1c) = t12 + 1;
@@ -3641,7 +3647,7 @@ L_1b9e90:
         *G<u32>(fr + 4) = r11;
         *G<u32>(fr + 8) = r8;
         *G<u32>(fr + 0xc) = r10;
-        t15 = (u32)sub_1F831C(*G<u32>(r9), 0, 0x4bdfd901, 0x98275800, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
+        t15 = (u32)sub_1F831C(*G<u32>(r9), 0, 0x4bdfd901, 0x98275800, f0, f1, *G<u32>(fr + 0), *G<u32>(fr + 4), f2, f3, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
         *G<u32>(r6 + 0x10) = t15;
         r0 = t15;
         r1 = 0;
@@ -3654,7 +3660,7 @@ L_1b9e90:
 
 // 0x1b9f5c: machine-generated draft
 // not decompiled yet: sub_1F831C, sub_202EB8, sub_2067B4
-GFUNC(0x1b9f5c, u32, sub_1B9F5C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4)) {
+GFUNC(0x1b9f5c, u32, sub_1B9F5C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r6{}, r7{}, r12{}, r14{};
     float f16{};
     u32 t1{}, t10{}, t11{}, t13{}, t14{}, t2{}, t4{}, t5{}, t6{}, t7{}, t9{};
@@ -3696,7 +3702,7 @@ GFUNC(0x1b9f5c, u32, sub_1B9F5C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
         t5 = *G<u32>(r4 + 0x14);
         t6 = *G<u32>(r4 + 0x10);
         t7 = *G<u32>(t5);
-        t9 = (u32)sub_1F831C(*G<u32>(0x2ef708), 0, t6, t7, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
+        t9 = (u32)sub_1F831C(*G<u32>(0x2ef708), 0, t6, t7, f0, f1, *G<u32>(fr + 0), *G<u32>(fr + 4), f2, f3, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
         *G<u32>(r4 + 8) = t9;
         if (t9 == 0) { *G<u8>(r4 + 0xd) = r7; }
         r0 = ((t9 == 0) ? r4 : t9);
@@ -3711,7 +3717,7 @@ GFUNC(0x1b9f5c, u32, sub_1B9F5C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
         r0 = t10;
         r1 = t11 & 0xfffffff8;
         if (r5 != 0) {
-            t13 = (u32)sub_2067B4(*G<u32>(r4 + 8), 0, 0, r3, 1.0f, f16);
+            t13 = (u32)sub_2067B4(*G<u32>(r4 + 8), 0, 0, r3, 1.0f, f16, 0, 0, f2, f3);
             t14 = xr.r1;
             r2 = 0;
             r0 = t13;
@@ -3777,13 +3783,14 @@ GFUNC(0x1ba870, u32, sub_1BA870, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
 
 // 0x1bab04: machine-generated draft
 // not decompiled yet: sub_1CE8C4, sub_1F82C4, sub_1F82F8, sub_208E08, sub_208E4C, sub_208E7C, sub_20BF18, sub_20C08C
-GFUNC(0x1bab04, u32, sub_1BAB04, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1bab04, u32, sub_1BAB04, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1)) {
     u32 r4{}, r5{}, r6{}, r7{}, r14{};
+    float f2{}, f3{};
     u32 t1{}, t10{}, t12{}, t13{}, t14{}, t16{}, t17{}, t18{}, t2{}, t20{}, t22{}, t24{}, t25{}, t26{}, t27{}, t29{}, t3{}, t30{}, t32{}, t34{}, t4{}, t5{}, t6{}, t8{}, t9{};
     bool cnd_1bac1c{}, cnd_1baca4{};
     const Frame fr(56);   // 56 bytes of locals
     t1 = (u32)sub_20C08C(fr + 0);
-    t2 = (u32)sub_208E08(fr + 0, r0 + 0x108, 6);
+    t2 = (u32)sub_208E08(fr + 0, r0 + 0x108, 6, 0, f0, f1);
     r5 = r0;
     r1 = 0;
     r2 = 0;
@@ -3894,7 +3901,7 @@ GFUNC(0x1bab04, u32, sub_1BAB04, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
             r14 = 0;
             r4 = r4 + 1;
             if (cnd_1baca4) goto L_1baca4;
-            t25 = (u32)sub_208E7C(fr + 0, 0, 0);
+            t25 = (u32)sub_208E7C(fr + 0, 0, 0, 0, f0, f1, 0, 0, f2, f3);
             t26 = (u32)sub_1CE8C4(fr + 0, r5, 0x98, 1);
             r2 = 0;
             r1 = 0;
@@ -3904,14 +3911,14 @@ GFUNC(0x1bab04, u32, sub_1BAB04, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
             if (t26 == 0x98) goto L_1bad2c;
         }
     }
-    t27 = (u32)sub_20BF18(fr + 0, 0, r2, r3);
+    t27 = (u32)sub_20BF18(fr + 0, 0, r2, r3, f0, f1, 0, 0, f2, f3);
     return 0;
 L_1bad2c:
     *G<u8>(r5 + 0x148) = *G<u8>(r5 + 0x148) | 2;
-    t29 = (u32)sub_1F82F8(fr + 0, 0, r2, r3);
-    t30 = (u32)sub_208E4C(fr + 0, 0, 0, 0);
+    t29 = (u32)sub_1F82F8(fr + 0, 0, r2, r3, f0, f1, 0, 0, f2, f3);
+    t30 = (u32)sub_208E4C(fr + 0, 0, 0, 0, 0.0f, 0.0f, 0, 0, 0.0f, 0.0f);
     t32 = (u32)sub_1F82C4();
-    t34 = (u32)sub_20BF18(fr + 0, 0, 0, 0);
+    t34 = (u32)sub_20BF18(fr + 0, 0, 0, 0, 0.0f, 0.0f, 0, 0, 0.0f, 0.0f);
     return 1;
 }
 
@@ -4440,11 +4447,13 @@ GFUNC(0x1bcb1c, u32, sub_1BCB1C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 GFUNC(0x1bcb4c, u32, sub_1BCB4C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r10{}, r11{}, r14{};
     u32 t1{}, t10{}, t13{}, t14{}, t15{}, t16{}, t17{}, t18{}, t19{}, t20{}, t21{}, t3{}, t6{}, t7{}, t8{}, t9{};
+    float t22{};
     const Frame fr(100, 4);   // 96 bytes of locals, 1 stack arguments
     *G<u32>(fr + 96) = a4;
     t1 = *G<u32>(fr + 0x60);
     t3 = (u32)sub_2AA278(*G<u32>(r0 + 4), r1);
     t6 = vcall(r0, 3, t3);
+    t22 = xr.s0;
     r6 = r0;
     r7 = r1;
     r5 = r2;
@@ -4452,12 +4461,13 @@ GFUNC(0x1bcb4c, u32, sub_1BCB4C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
     r4 = r3;
     r14 = 0;
     r11 = t3;
+    f0 = t22;
     r0 = t6;
     r1 = t6;
     r2 = 0;
     r3 = 0;
     if (t6 == 0) {
-        t7 = (u32)sub_267704(r6, r7, r4, r10);
+        t7 = (u32)sub_267704(r6, r7, r4, r10, f0);
         r3 = 0;
         r2 = 0;
         r1 = t7;
@@ -4495,7 +4505,7 @@ GFUNC(0x1bcb4c, u32, sub_1BCB4C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
         t18 = (u32)sub_2AA150(fr + 8, r5);
         *G<u32>(fr + 0) = t18;
         *G<u32>(fr + 4) = r10;
-        t19 = (u32)sub_1BCCA8(r6, r11, r4 + 0x20, r7, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
+        t19 = (u32)sub_1BCCA8(r6, r11, r4 + 0x20, r7, f0, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
         r0 = t19;
         r1 = 0;
         r2 = 0;
@@ -4532,7 +4542,7 @@ GFUNC(0x1bcca8, u32, sub_1BCCA8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
     t1 = *G<u32>(fr + 0x20);
     t2 = *G<u32>(fr + 0x24);
     *G<u32>(fr + 0) = 1;
-    t4 = (u32)sub_263070(*G<u32>(r0 + 4), r1, r0 + 8, 0x200, 0.0f, 0.0f, *G<u32>(fr + 0));
+    t4 = (u32)sub_263070(*G<u32>(r0 + 4), r1, r0 + 8, 0x200, f0, 0.0f, *G<u32>(fr + 0));
     r6 = r0;
     r9 = r2;
     r5 = t1;
@@ -4632,14 +4642,15 @@ L_1bcdf0:
 
 // 0x1bd124: machine-generated draft
 // not decompiled yet: sub_1BCCA8, sub_1BDCA8, sub_20D6D4, sub_23A98C, sub_2AA1F8
-GFUNC(0x1bd124, u32, sub_1BD124, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4)) {
+GFUNC(0x1bd124, u32, sub_1BD124, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r10{}, r14{};
     u32 t1{}, t11{}, t12{}, t13{}, t14{}, t15{}, t18{}, t2{}, t4{}, t6{}, t7{}, t8{};
+    float t19{};
     const Frame fr(60, 4);   // 56 bytes of locals, 1 stack arguments
     *G<u32>(fr + 56) = a4;
     t1 = *G<u32>(r0);
     t2 = *G<u32>(fr + 0x38);
-    t4 = vcall(r0, 4, r1, *G<u32>(t1 + 0x10), r3);
+    t4 = vcallx(r0, 4, r1, *G<u32>(t1 + 0x10), r3, f0, f1, 0, 0, f2, f3);
     r5 = r0;
     r6 = r2;
     r7 = t2;
@@ -4666,11 +4677,13 @@ GFUNC(0x1bd124, u32, sub_1BD124, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
         r4 = ((t6 != 0) ? t7 : r4);
         if (t8 != 0) goto L_1bd240;
         t11 = vcall(r6, 2, r4, *G<u32>(*G<u32>(r6) + 8), r3);
+        t19 = xr.s0;
         r0 = t11;
         r1 = 0;
         r2 = 0;
         r3 = 0;
         r14 = 0;
+        f0 = t19;
         r6 = t11;
         if (t11 == 0) goto L_1bd240;
         if (r7 != 0) {
@@ -4690,7 +4703,7 @@ GFUNC(0x1bd124, u32, sub_1BD124, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
     L_1bd1e0:
         *G<u32>(fr + 4) = r8;
         *G<u32>(fr + 0) = r9;
-        t14 = (u32)sub_1BCCA8(r5, r10, r6, r4, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
+        t14 = (u32)sub_1BCCA8(r5, r10, r6, r4, f0, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
         r3 = 0;
         r2 = 0;
         r1 = 0;
@@ -4719,7 +4732,7 @@ L_1bd240:
 
 // 0x1bd2d0: machine-generated draft
 // not decompiled yet: sub_2AA1C8, sub_2AA288, sub_2AA2B8, sub_2AA4AC
-GFUNC(0x1bd2d0, u32, sub_1BD2D0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1bd2d0, u32, sub_1BD2D0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r14{};
     u32 t1{}, t10{}, t2{}, t3{}, t5{}, t6{}, t7{};
     const Frame fr(40);   // 40 bytes of locals
@@ -4961,7 +4974,7 @@ GFUNC(0x1bde4c, u32, sub_1BDE4C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 // 0x1bdecc: machine-generated draft
 // not decompiled yet: sub_20A638
 EXTRA_RESULTS(0x1bdecc, 2)
-GFUNC(0x1bdecc, u32, sub_1BDECC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1bdecc, u32, sub_1BDECC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r12{}, r14{};
     u32 t1{}, t2{}, t3{}, t4{};
     t1 = *G<u32>(0x2fd658);
@@ -5054,7 +5067,7 @@ GFUNC(0x1bdfd4, u32, sub_1BDFD4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 
 // 0x1be030: machine-generated draft
 EXTRA_RESULTS(0x1be030, 4)
-GFUNC(0x1be030, u32, sub_1BE030, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1be030, u32, sub_1BE030, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r6{}, r7{}, r12{}, r14{};
     u32 t1{}, t2{}, t3{}, t4{};
     bool cnd_1be0ec{};
@@ -5197,6 +5210,7 @@ L_1bead4:
 GFUNC(0x1bf258, u32, sub_1BF258, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r10{}, r11{}, r12{}, r14{};
     u32 t1{}, t10{}, t11{}, t12{}, t13{}, t14{}, t15{}, t16{}, t17{}, t18{}, t19{}, t2{}, t20{}, t21{}, t23{}, t24{}, t25{}, t26{}, t27{}, t28{}, t29{}, t3{}, t30{}, t31{}, t32{}, t33{}, t34{}, t35{}, t36{}, t37{}, t38{}, t39{}, t4{}, t40{}, t41{}, t42{}, t43{}, t44{}, t45{}, t46{}, t47{}, t48{}, t5{}, t50{}, t51{}, t52{}, t53{}, t54{}, t55{}, t57{}, t58{}, t59{}, t6{}, t60{}, t61{}, t62{}, t7{}, t8{}, t9{};
+    float t63{}, t64{}, t65{};
     bool cnd_1bf474{}, cnd_1bf548{}, cnd_1bf564{}, cnd_1bf594{}, cnd_1bf5d0{};
     const Frame fr(40);   // 40 bytes of locals
     t1 = *G<u32>(0x2f04cc);
@@ -5236,12 +5250,14 @@ GFUNC(0x1bf258, u32, sub_1BF258, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         }
         r4 = ((r12 == 0) ? 0 : r4);
         if (r12 != 0) {
-            t8 = fcall(r12, 0x10000, 0x100, 0, 0x10);
+            t8 = fcallx(r12, 0x10000, 0x100, 0, 0x10, f0);
+            t63 = xr.s0;
             r3 = 0;
             r2 = 0;
             r1 = 0;
             r0 = t8;
             r14 = 0;
+            f0 = t63;
             r4 = t8;
         }
         *G<u32>(r4) = r6;
@@ -5252,11 +5268,13 @@ GFUNC(0x1bf258, u32, sub_1BF258, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         r12 = t9;
         if (t9 != 0) {
             t10 = fcall(r12, 0x10000, 0x100, 0, 0x1c);
+            t64 = xr.s0;
             r3 = 0;
             r2 = 0;
             r1 = 0;
             r0 = t10;
             r14 = 0;
+            f0 = t64;
             if (t10 != 0) {
                 *G<u32>(r0) = r8;
                 *G<u32>(r0 + 4) = r8;
@@ -5294,7 +5312,7 @@ GFUNC(0x1bf258, u32, sub_1BF258, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         if (r0 != 0) goto L_1bf438;
         goto L_1bf3d8;
     L_1bf3b4:
-        t16 = (u32)sub_202738();
+        t16 = (u32)sub_202738(0, 0, 0, 0, f0);
         *G<u32>(r4 + 8) = t16;
         *G<u32>(r4 + 4) = r11;
         r0 = t16;
@@ -5315,12 +5333,14 @@ GFUNC(0x1bf258, u32, sub_1BF258, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         if (r10 == 0x6800) goto L_1bf458;
         r0 = ((r12 == 0) ? 0 : r0);
         if (r12 != 0) {
-            t18 = fcall(r12, 0x10000, 0x100, 0, 0x1c);
+            t18 = fcallx(r12, 0x10000, 0x100, 0, 0x1c, f0);
+            t65 = xr.s0;
             r3 = 0;
             r2 = 0;
             r1 = 0;
             r0 = t18;
             r14 = 0;
+            f0 = t65;
             if (t18 != 0) {
                 *G<u32>(r0) = r8;
                 *G<u32>(r0 + 4) = r8;
@@ -5342,7 +5362,7 @@ L_1bf438:
     if (r0 != 1) goto L_1bf618;
     goto L_1bf638;
 L_1bf458:
-    t19 = (u32)sub_202738();
+    t19 = (u32)sub_202738(0, 0, 0, 0, f0);
     *G<u32>(r4 + 8) = t19;
     *G<u32>(r4 + 4) = r11;
     r0 = t19;
@@ -5454,7 +5474,7 @@ L_1bf518:
     r0 = t50;
     if (t50 != 0) {
         *G<u32>(fr + 0) = r0;
-        t51 = (u32)sub_11994C(1, fr + 0);
+        t51 = (u32)sub_11994C(1, fr + 0, 0, 0, f0);
         t52 = *G<u32>(r7);
         *G<u32>(t52 + 0x804) = r8;
         r1 = 0;
@@ -5663,7 +5683,7 @@ L_1bf8a0:
         r0 = ((t39 == 0) ? 0 : 0x2efd78);
         r12 = t39;
         if (t39 != 0) {
-            t41 = fcall(r12, 0x10000, 0x100, 0, *G<u32>(fr + 0x1b4) << 4);
+            t41 = fcallx(r12, 0x10000, 0x100, 0, *G<u32>(fr + 0x1b4) << 4, f0);
             r0 = t41;
             r2 = 0;
             r1 = 0;
@@ -7230,8 +7250,10 @@ L_1c0fb0:
 // not decompiled yet: sub_1FA7C0, sub_202EB8, sub_20DE98
 GFUNC(0x1c1430, u32, sub_1C1430, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r10{}, r11{}, r12{}, r14{};
+    float f1{}, f2{}, f3{};
     u32 t1{}, t100{}, t101{}, t103{}, t104{}, t105{}, t106{}, t107{}, t109{}, t11{}, t110{}, t111{}, t112{}, t113{}, t115{}, t116{}, t117{}, t118{}, t119{}, t121{}, t123{}, t124{}, t125{}, t127{}, t128{}, t129{}, t13{}, t130{}, t131{}, t132{}, t133{}, t134{}, t135{}, t136{}, t137{}, t138{}, t139{}, t14{}, t140{}, t141{}, t142{}, t143{}, t144{}, t145{}, t147{}, t148{}, t149{}, t15{}, t151{}, t152{}, t153{}, t154{}, t155{}, t156{}, t157{}, t158{}, t159{}, t16{}, t160{}, t161{}, t162{}, t163{}, t164{}, t165{}, t166{}, t167{}, t168{}, t169{}, t17{}, t170{}, t171{}, t172{}, t173{}, t174{}, t175{}, t176{}, t177{}, t179{}, t18{}, t180{}, t181{}, t183{}, t184{}, t185{}, t186{}, t187{}, t188{}, t19{}, t190{}, t191{}, t192{}, t193{}, t194{}, t195{}, t196{}, t197{}, t198{}, t199{}, t2{}, t20{}, t200{}, t201{}, t202{}, t203{}, t204{}, t205{}, t206{}, t207{}, t208{}, t209{}, t21{}, t210{}, t211{}, t212{}, t213{}, t214{}, t215{}, t216{}, t217{}, t218{}, t219{}, t22{}, t220{}, t221{}, t222{}, t223{}, t224{}, t225{}, t226{}, t227{}, t228{}, t229{}, t23{}, t231{}, t232{}, t233{}, t234{}, t235{}, t236{}, t237{}, t239{}, t240{}, t241{}, t242{}, t243{}, t244{}, t245{}, t246{}, t247{}, t248{}, t249{}, t25{}, t250{}, t251{}, t252{}, t253{}, t254{}, t255{}, t256{}, t257{}, t258{}, t259{}, t26{}, t260{}, t261{}, t262{}, t263{}, t264{}, t265{}, t266{}, t267{}, t268{}, t269{}, t27{}, t270{}, t271{}, t272{}, t273{}, t274{}, t275{}, t276{}, t277{}, t278{}, t279{}, t28{}, t280{}, t281{}, t282{}, t283{}, t284{}, t285{}, t286{}, t287{}, t288{}, t289{}, t290{}, t291{}, t292{}, t294{}, t295{}, t297{}, t298{}, t299{}, t3{}, t300{}, t301{}, t303{}, t304{}, t305{}, t306{}, t308{}, t309{}, t31{}, t310{}, t311{}, t312{}, t314{}, t315{}, t317{}, t318{}, t320{}, t321{}, t322{}, t323{}, t324{}, t326{}, t327{}, t328{}, t329{}, t33{}, t331{}, t332{}, t333{}, t334{}, t335{}, t336{}, t337{}, t338{}, t339{}, t341{}, t342{}, t344{}, t345{}, t346{}, t347{}, t348{}, t349{}, t350{}, t351{}, t352{}, t353{}, t354{}, t355{}, t356{}, t357{}, t359{}, t36{}, t361{}, t38{}, t39{}, t4{}, t40{}, t41{}, t42{}, t43{}, t44{}, t45{}, t47{}, t49{}, t5{}, t51{}, t53{}, t55{}, t57{}, t59{}, t61{}, t62{}, t63{}, t65{}, t66{}, t67{}, t68{}, t69{}, t7{}, t70{}, t71{}, t72{}, t73{}, t74{}, t75{}, t76{}, t77{}, t78{}, t79{}, t8{}, t80{}, t81{}, t82{}, t83{}, t84{}, t85{}, t86{}, t87{}, t88{}, t89{}, t9{}, t90{}, t91{}, t92{}, t93{}, t94{}, t95{}, t96{}, t97{}, t98{}, t99{};
     u64 t238{};
+    float t362{}, t363{}, t364{}, t365{}, t366{}, t367{}, t368{}, t369{}, t370{}, t371{}, t372{}, t373{}, t374{}, t375{}, t376{}, t377{}, t378{}, t379{}, t380{}, t381{}, t382{}, t383{}, t384{}, t385{}, t386{}, t387{}, t388{}, t389{};
     bool cnd_1c152c{}, cnd_1c1554{}, cnd_1c157c{}, cnd_1c171c{}, cnd_1c1758{}, cnd_1c17b8{}, cnd_1c180c{}, cnd_1c1988{}, cnd_1c19f0{}, cnd_1c1a50{}, cnd_1c1a94{}, cnd_1c1abc{}, cnd_1c1ba0{}, cnd_1c1d20{}, cnd_1c1dd0{}, cnd_1c1e0c{}, cnd_1c1e6c{}, cnd_1c1ebc{}, cnd_1c1f2c{}, cnd_1c1f94{}, cnd_1c2120{}, cnd_1c2164{}, cnd_1c21b8{}, cnd_1c23a4{}, cnd_1c2538{}, cnd_1c25b0{}, cnd_1c25e4{};
     u32 fl_1c1bdca{}, fl_1c1bdcb{};
     const Frame fr(80);   // 80 bytes of locals
@@ -7249,12 +7271,20 @@ GFUNC(0x1c1430, u32, sub_1C1430, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     r12 = t3;
     r5 = (t1 + (t2 << 2)) + 8;
     if (t3 != 0) {
-        t4 = fcall(r12, 0x10000, 0x100, 0, 0x24);
+        t4 = fcallx(r12, 0x10000, 0x100, 0, 0x24, f0);
+        t365 = xr.s3;
+        t364 = xr.s2;
+        t363 = xr.s1;
+        t362 = xr.s0;
         r3 = 0;
         r2 = 0;
         r1 = 0;
         r0 = t4;
         r14 = 0;
+        f0 = t362;
+        f1 = t363;
+        f2 = t364;
+        f3 = t365;
         r4 = t4;
         if (t4 != 0) {
             *G<u32>(r4) = 0;
@@ -7271,11 +7301,19 @@ GFUNC(0x1c1430, u32, sub_1C1430, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
             r12 = t5;
             if (t5 != 0) {
                 t7 = fcall(r12, 0x10000, 0x100, 0, *G<u32>(r5 + 0xc) << 2);
+                t369 = xr.s3;
+                t368 = xr.s2;
+                t367 = xr.s1;
+                t366 = xr.s0;
                 r0 = t7;
                 r2 = 0;
                 r1 = 0;
                 r3 = 0;
                 r14 = 0;
+                f0 = t366;
+                f1 = t367;
+                f2 = t368;
+                f3 = t369;
             }
             *G<u32>(r4) = r0;
             t8 = *G<u32>(r5 + 0xc);
@@ -7285,11 +7323,19 @@ GFUNC(0x1c1430, u32, sub_1C1430, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
             r12 = t9;
             if (t9 != 0) {
                 t11 = fcall(r12, 0x10000, 0x100, 0, *G<u32>(r5 + 0x14) << 2);
+                t373 = xr.s3;
+                t372 = xr.s2;
+                t371 = xr.s1;
+                t370 = xr.s0;
                 r0 = t11;
                 r2 = 0;
                 r1 = 0;
                 r3 = 0;
                 r14 = 0;
+                f0 = t370;
+                f1 = t371;
+                f2 = t372;
+                f3 = t373;
             }
             *G<u32>(r4 + 8) = r0;
             *G<u32>(r4 + 0xc) = *G<u32>(r5 + 0x14);
@@ -7353,11 +7399,19 @@ GFUNC(0x1c1430, u32, sub_1C1430, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
                 r0 = ((t28 == 0) ? 0 : r0);
                 if (t28 != 0) {
                     t31 = fcall(r12, 0x10000, 0x100, 0, *G<u32>(*G<u32>(fr + 0x10) + 4) * 0xe8);
+                    t377 = xr.s3;
+                    t376 = xr.s2;
+                    t375 = xr.s1;
+                    t374 = xr.s0;
                     r0 = t31;
                     r1 = 0;
                     r2 = 0;
                     r3 = 0;
                     r14 = 0;
+                    f0 = t374;
+                    f1 = t375;
+                    f2 = t376;
+                    f3 = t377;
                 }
                 *G<u32>(r4 + 0x10) = r0;
                 t33 = *G<u32>(*G<u32>(fr + 0x10) + 4);
@@ -7476,11 +7530,19 @@ GFUNC(0x1c1430, u32, sub_1C1430, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
                             r12 = t82;
                             if (t82 != 0) {
                                 t83 = fcallx(r12, 0x10000, 0x100, 0, r1 << 4, 0.0f, 0.0f, *G<u32>(fr + 0));
+                                t381 = xr.s3;
+                                t380 = xr.s2;
+                                t379 = xr.s1;
+                                t378 = xr.s0;
                                 r3 = 0;
                                 r2 = 0;
                                 r1 = 0;
                                 r0 = t83;
                                 r14 = 0;
+                                f0 = t378;
+                                f1 = t379;
+                                f2 = t380;
+                                f3 = t381;
                             }
                             t84 = *G<u32>(r4 + 0x10);
                             *G<u32>(t84 + (0x30 + (r5 << 3))) = r0;
@@ -7861,11 +7923,19 @@ GFUNC(0x1c1430, u32, sub_1C1430, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
                             r0 = ((t177 == 0) ? 0 : r0);
                             if (t177 != 0) {
                                 t179 = fcallx(r12, 0x10000, 0x100, 0, *G<u32>(r6 + 0x3c), 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16));
+                                t385 = xr.s3;
+                                t384 = xr.s2;
+                                t383 = xr.s1;
+                                t382 = xr.s0;
                                 r3 = 0;
                                 r2 = 0;
                                 r1 = 0;
                                 r0 = t179;
                                 r14 = 0;
+                                f0 = t382;
+                                f1 = t383;
+                                f2 = t384;
+                                f3 = t385;
                             }
                             t180 = *G<u32>(r4 + 0x10);
                             *G<u32>(fr + 0x14) = 0xe0 + (r5 << 3);
@@ -7950,11 +8020,19 @@ GFUNC(0x1c1430, u32, sub_1C1430, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
                                     r0 = ((t205 == 0) ? 0 : r0);
                                     if (t205 != 0) {
                                         t206 = fcallx(r12, 0x10000, 0x100, 0, (r0 + (r0 << 2)) << 2, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20));
+                                        t389 = xr.s3;
+                                        t388 = xr.s2;
+                                        t387 = xr.s1;
+                                        t386 = xr.s0;
                                         r0 = t206;
                                         r2 = 0;
                                         r3 = 0;
                                         r1 = 0;
                                         r14 = 0;
+                                        f0 = t386;
+                                        f1 = t387;
+                                        f2 = t388;
+                                        f3 = t389;
                                     }
                                     t207 = *G<u32>(r4 + 0x10);
                                     *G<u32>(t207 + (0x58 + (r5 << 3))) = r0;
@@ -8420,7 +8498,7 @@ GFUNC(0x1c1430, u32, sub_1C1430, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
                                 t354 = *G<u32>(r0 + 0x18);
                                 *G<u32>(r0 + 0x18) = t354 - 1;
                                 t355 = *G<u32>(r5);
-                                if (t354 == 1) { t356 = (u32)sub_1FA7C0(t355); }
+                                if (t354 == 1) { t356 = (u32)sub_1FA7C0(t355, 0, 0, 0, f0, f1, 0, 0, f2, f3); }
                                 r1 = t354 - 1;
                                 r0 = ((t354 == 1) ? t356 : t355);
                             }
@@ -8451,16 +8529,17 @@ GFUNC(0x1c1430, u32, sub_1C1430, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 
 // 0x1c29ec: machine-generated draft
 EXTRA_RESULTS(0x1c29ec, 2)
-GFUNC(0x1c29ec, u32, sub_1C29EC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return vcall(*G<u32>(0x2f0d2c), 2, r0, r1, 0);
+GFUNC(0x1c29ec, u32, sub_1C29EC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
+    return vcallx(*G<u32>(0x2f0d2c), 2, r0, r1, 0, f0, f1, 0, 0, f2, f3);
 }
 
 // 0x1c2a24: machine-generated draft
 // not decompiled yet: sub_1AF4F0, sub_2028D8, sub_2029A0, sub_203F7C, sub_20DE98
 EXTRA_RESULTS(0x1c2a24, 2)
-GFUNC(0x1c2a24, u32, sub_1C2A24, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1c2a24, u32, sub_1C2A24, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r10{}, r11{}, r12{}, r14{};
     u32 sv_1c2a24_r0{}, t1{}, t10{}, t100{}, t101{}, t11{}, t12{}, t13{}, t14{}, t15{}, t16{}, t17{}, t18{}, t19{}, t2{}, t20{}, t21{}, t22{}, t23{}, t24{}, t27{}, t28{}, t29{}, t3{}, t30{}, t31{}, t32{}, t33{}, t34{}, t35{}, t36{}, t37{}, t38{}, t39{}, t40{}, t41{}, t44{}, t45{}, t46{}, t47{}, t48{}, t49{}, t5{}, t50{}, t51{}, t52{}, t53{}, t54{}, t55{}, t56{}, t57{}, t59{}, t6{}, t60{}, t61{}, t62{}, t63{}, t64{}, t65{}, t66{}, t67{}, t68{}, t69{}, t7{}, t70{}, t71{}, t72{}, t73{}, t74{}, t75{}, t76{}, t77{}, t78{}, t79{}, t8{}, t80{}, t81{}, t82{}, t83{}, t84{}, t85{}, t86{}, t87{}, t88{}, t89{}, t90{}, t91{}, t92{}, t93{}, t94{}, t95{}, t96{}, t97{}, t98{}, t99{};
+    float t102{}, t103{}, t104{}, t105{}, t106{}, t107{}, t108{}, t109{}, t110{}, t111{}, t112{}, t113{}, t114{}, t115{}, t116{}, t117{};
     bool cnd_1c2a24{}, cnd_1c2a8c{}, cnd_1c2aac{}, cnd_1c2b7c{}, cnd_1c2f20{}, cnd_1c2f4c{}, cnd_1c2f6c{}, cnd_1c3010{}, cnd_1c3058{}, cnd_1c308c{};
     u32 fl_1c2a24a{}, fl_1c2a24b{}, fl_1c2a78a{}, fl_1c2a78b{}, fl_1c2a8ca{}, fl_1c2a8cb{}, fl_1c2b0ca{}, fl_1c2b0cb{}, fl_1c2b48a{}, fl_1c2b48b{}, fl_1c2eb8a{};
     const Frame fr(40);   // 40 bytes of locals
@@ -8594,15 +8673,19 @@ L_1c2bcc:
         }
         r4 = ((r12 == 0) ? 0 : r4);
         if (r12 != 0) {
-            t15 = fcall(r12, 0x10000, 0x100, 0, 0x10);
+            t15 = fcallx(r12, 0x10000, 0x100, 0, 0x10, f0, f1, 0, 0, f2, f3);
+            t103 = xr.s2;
+            t102 = xr.s0;
             r3 = 0;
             r2 = 0;
             r1 = 0;
             r0 = t15;
             r14 = 0;
+            f0 = t102;
+            f2 = t103;
             r4 = t15;
         }
-        t16 = (u32)sub_2029A0(r5);
+        t16 = (u32)sub_2029A0(r5, 0, 0, 0, f0, 0.0f, 0, 0, f2);
         *G<u32>(r4) = t16;
         *G<u32>(r4 + 4) = r7;
         *G<u32>(r4 + 8) = r5;
@@ -8615,7 +8698,7 @@ L_1c2bcc:
         r14 = 0;
         goto L_1c2c84;
     L_1c2c78:
-        t18 = (u32)sub_2029A0(r5);
+        t18 = (u32)sub_2029A0(r5, 0, 0, 0, f0, 0.0f, 0, 0, f2);
         *G<u32>(r4) = t18;
         *G<u32>(r4 + 4) = r7;
         r0 = t18;
@@ -8660,15 +8743,19 @@ L_1c2cf8:
 L_1c2d10:
     r4 = ((r12 == 0) ? 0 : r4);
     if (r12 != 0) {
-        t30 = fcall(r12, 0x10000, 0x100, 0, 0x10);
+        t30 = fcallx(r12, 0x10000, 0x100, 0, 0x10, f0, f1, 0, 0, f2, f3);
+        t105 = xr.s2;
+        t104 = xr.s0;
         r3 = 0;
         r2 = 0;
         r1 = 0;
         r0 = t30;
         r14 = 0;
+        f0 = t104;
+        f2 = t105;
         r4 = t30;
     }
-    t31 = (u32)sub_2028D8(r5);
+    t31 = (u32)sub_2028D8(r5, 0, 0, 0, f0, 0.0f, 0, 0, f2);
     *G<u32>(r4) = t31;
     *G<u32>(r4 + 4) = r9;
     *G<u32>(r4 + 8) = r5;
@@ -8681,7 +8768,7 @@ L_1c2d10:
     r14 = 0;
     goto L_1c2d6c;
 L_1c2d60:
-    t33 = (u32)sub_2028D8(r5);
+    t33 = (u32)sub_2028D8(r5, 0, 0, 0, f0, 0.0f, 0, 0, f2);
     *G<u32>(r4) = t33;
     *G<u32>(r4 + 4) = r9;
     r0 = t33;
@@ -8733,12 +8820,20 @@ L_1c2dd0:
         r11 = r2;
         r4 = ((r12 == 0) ? 0 : r4);
         if (r12 != 0) {
-            t51 = fcall(r12, 0x10000, 0x100, 0, 0x10);
+            t51 = fcallx(r12, 0x10000, 0x100, 0, 0x10, f0, f1, 0, 0, f2, f3);
+            t109 = xr.s3;
+            t108 = xr.s2;
+            t107 = xr.s1;
+            t106 = xr.s0;
             r3 = 0;
             r2 = 0;
             r1 = 0;
             r0 = t51;
             r14 = 0;
+            f0 = t106;
+            f1 = t107;
+            f2 = t108;
+            f3 = t109;
             r4 = t51;
         }
         t52 = *G<u32>(r11);
@@ -8746,11 +8841,19 @@ L_1c2dd0:
         r11 = ((t52 == 0) ? 0 : r11);
         if (t52 != 0) {
             t53 = fcall(r12, 0x10000, 0x100, 0, 0x9c);
+            t113 = xr.s3;
+            t112 = xr.s2;
+            t111 = xr.s1;
+            t110 = xr.s0;
             r3 = 0;
             r2 = 0;
             r1 = 0;
             r0 = t53;
             r14 = 0;
+            f0 = t110;
+            f1 = t111;
+            f2 = t112;
+            f3 = t113;
             r11 = t53;
             if (t53 != 0) {
                 t54 = (u32)sub_20DE98(r0, 0x9c);
@@ -8776,13 +8879,21 @@ L_1c2dd0:
     L_1c2eac:
         r11 = ((r12 == 0) ? 0 : r11);
         if (r12 != 0) {
-            t56 = fcall(r12, 0x10000, 0x100, 0, 0x9c);
+            t56 = fcallx(r12, 0x10000, 0x100, 0, 0x9c, f0, f1, 0, 0, f2, f3);
+            t117 = xr.s3;
+            t116 = xr.s2;
+            t115 = xr.s1;
+            t114 = xr.s0;
             fl_1c2eb8a = t56;
             r3 = 0;
             r2 = 0;
             r1 = 0;
             r0 = t56;
             r14 = 0;
+            f0 = t114;
+            f1 = t115;
+            f2 = t116;
+            f3 = t117;
             r11 = t56;
             if (t56 != 0) {
                 t57 = (u32)sub_20DE98(r0, 0x9c);
@@ -8919,7 +9030,7 @@ L_1c2f98:
     r4 = 0x2f04f8;
     if (t82 == 0) goto L_1c2b6c;
     *G<u32>(fr + 0) = r0;
-    t83 = (u32)sub_203F7C(1, fr + 0);
+    t83 = (u32)sub_203F7C(1, fr + 0, 0, 0, f0, f1, 0, 0, f2, f3);
     t84 = *G<u32>(r4);
     *G<u32>(t84 + 0xc) = r7;
     return t84;
@@ -8951,7 +9062,7 @@ L_1c30cc:
         r9 = r2;
         r4 = ((r12 == 0) ? 0 : r4);
         if (r12 != 0) {
-            t90 = fcallx(r12, 0x10000, 0x100, 0, 0x10, 0.0f, 0.0f, *G<u32>(fr + 0));
+            t90 = fcallx(r12, 0x10000, 0x100, 0, 0x10, f0, f1, *G<u32>(fr + 0), 0, f2, f3);
             r3 = 0;
             r2 = 0;
             r1 = 0;
@@ -8995,7 +9106,7 @@ L_1c30cc:
     L_1c31bc:
         r7 = ((r12 == 0) ? 0 : r7);
         if (r12 != 0) {
-            t95 = fcallx(r12, 0x10000, 0x100, 0, 0x820, 0.0f, 0.0f, *G<u32>(fr + 0));
+            t95 = fcallx(r12, 0x10000, 0x100, 0, 0x820, f0, f1, *G<u32>(fr + 0), 0, f2, f3);
             r3 = 0;
             r2 = 0;
             r1 = 0;
@@ -9297,7 +9408,7 @@ L_1c3d4c:
 EXTRA_RESULTS(0x1c4510, 2)
 GFUNC(0x1c4510, u32, sub_1C4510, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r10{}, r11{}, r12{}, r14{};
-    u32 t10{}, t100{}, t101{}, t102{}, t103{}, t104{}, t105{}, t106{}, t11{}, t111{}, t112{}, t113{}, t114{}, t115{}, t116{}, t117{}, t12{}, t120{}, t122{}, t123{}, t124{}, t125{}, t128{}, t129{}, t13{}, t130{}, t134{}, t135{}, t136{}, t137{}, t138{}, t139{}, t140{}, t143{}, t144{}, t145{}, t146{}, t147{}, t148{}, t153{}, t154{}, t155{}, t156{}, t157{}, t158{}, t159{}, t16{}, t162{}, t164{}, t165{}, t166{}, t167{}, t170{}, t171{}, t172{}, t176{}, t177{}, t178{}, t179{}, t18{}, t180{}, t181{}, t182{}, t183{}, t186{}, t187{}, t188{}, t189{}, t19{}, t190{}, t191{}, t193{}, t197{}, t198{}, t199{}, t2{}, t20{}, t200{}, t201{}, t202{}, t203{}, t206{}, t208{}, t209{}, t21{}, t210{}, t211{}, t214{}, t215{}, t216{}, t220{}, t221{}, t222{}, t223{}, t224{}, t225{}, t226{}, t229{}, t230{}, t231{}, t232{}, t233{}, t234{}, t235{}, t239{}, t24{}, t240{}, t241{}, t242{}, t243{}, t244{}, t245{}, t246{}, t249{}, t25{}, t250{}, t26{}, t27{}, t28{}, t29{}, t30{}, t31{}, t33{}, t34{}, t35{}, t37{}, t38{}, t39{}, t41{}, t42{}, t43{}, t45{}, t46{}, t47{}, t49{}, t50{}, t51{}, t53{}, t54{}, t55{}, t57{}, t58{}, t59{}, t6{}, t60{}, t61{}, t62{}, t64{}, t65{}, t66{}, t68{}, t69{}, t7{}, t70{}, t72{}, t73{}, t74{}, t76{}, t78{}, t8{}, t82{}, t83{}, t84{}, t85{}, t86{}, t87{}, t88{}, t89{}, t9{}, t92{}, t94{}, t95{}, t96{}, t97{};
+    u32 t10{}, t100{}, t101{}, t102{}, t103{}, t104{}, t105{}, t106{}, t11{}, t111{}, t112{}, t113{}, t114{}, t115{}, t116{}, t117{}, t12{}, t120{}, t122{}, t123{}, t124{}, t125{}, t128{}, t129{}, t13{}, t130{}, t134{}, t135{}, t136{}, t137{}, t138{}, t139{}, t140{}, t143{}, t144{}, t145{}, t146{}, t147{}, t148{}, t153{}, t154{}, t155{}, t156{}, t157{}, t158{}, t159{}, t16{}, t162{}, t164{}, t165{}, t166{}, t167{}, t170{}, t171{}, t172{}, t176{}, t177{}, t178{}, t179{}, t18{}, t180{}, t181{}, t182{}, t183{}, t186{}, t187{}, t188{}, t189{}, t19{}, t190{}, t191{}, t193{}, t197{}, t198{}, t199{}, t2{}, t20{}, t200{}, t201{}, t202{}, t203{}, t206{}, t208{}, t209{}, t21{}, t210{}, t211{}, t214{}, t215{}, t216{}, t220{}, t221{}, t222{}, t223{}, t224{}, t225{}, t226{}, t229{}, t230{}, t231{}, t232{}, t233{}, t234{}, t235{}, t239{}, t24{}, t240{}, t241{}, t242{}, t243{}, t244{}, t245{}, t246{}, t249{}, t25{}, t250{}, t26{}, t27{}, t28{}, t29{}, t3{}, t30{}, t31{}, t33{}, t34{}, t35{}, t37{}, t38{}, t39{}, t41{}, t42{}, t43{}, t45{}, t46{}, t47{}, t49{}, t50{}, t51{}, t53{}, t54{}, t55{}, t57{}, t58{}, t59{}, t6{}, t60{}, t61{}, t62{}, t64{}, t65{}, t66{}, t68{}, t69{}, t7{}, t70{}, t72{}, t73{}, t74{}, t76{}, t78{}, t8{}, t82{}, t83{}, t84{}, t85{}, t86{}, t87{}, t88{}, t89{}, t9{}, t92{}, t94{}, t95{}, t96{}, t97{};
     float t32{}, t40{}, t44{};
     bool cnd_1c4aec{}, cnd_1c4b0c{}, cnd_1c4c38{}, cnd_1c4d50{}, cnd_1c4df4{}, cnd_1c4f14{}, cnd_1c4fcc{}, cnd_1c50e0{}, cnd_1c51c4{};
     u32 fl_1c5160a{}, fl_1c5160b{};
@@ -9305,7 +9416,8 @@ GFUNC(0x1c4510, u32, sub_1C4510, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     *G<u32>(fr + 108) = r0;
     *G<u32>(fr + 112) = r1;
     t2 = *G<u32>(*G<u32>(r0 + 8) + 0x18);
-    t6 = vcall(*G<u32>(r0 + 4), 2, t2 << 2, 4);
+    t3 = *G<u32>(r0 + 4);
+    t6 = vcallx(t3, 2, t2 << 2, 4, *G<u32>(*G<u32>(t3) + 8), f0);
     r4 = r0;
     r5 = ((t6 == 0) ? 0x80000000 : 0);
     r10 = t2;
@@ -10455,6 +10567,7 @@ GFUNC(0x1c607c, u32, sub_1C607C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 GFUNC(0x1c6138, u32, sub_1C6138, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r10{}, r12{}, r14{};
     u32 t1{}, t10{}, t11{}, t14{}, t18{}, t19{}, t2{}, t20{}, t21{}, t22{}, t23{}, t24{}, t25{}, t26{}, t27{}, t28{}, t29{}, t3{}, t32{}, t33{}, t34{}, t35{}, t36{}, t39{}, t4{}, t40{}, t41{}, t42{}, t43{}, t44{}, t45{}, t46{}, t48{}, t5{}, t50{}, t8{}, t9{};
+    float t51{};
     bool cnd_1c6344{};
     u32 fl_1c61e8a{}, fl_1c61e8b{};
     t1 = *G<u32>(r0 + 0x28);
@@ -10476,17 +10589,19 @@ GFUNC(0x1c6138, u32, sub_1C6138, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         r9 = ((t5 == 0) ? r8 : ((t5 != 0) ? (t5 + (r0 + 0x28)) : r9));
         r0 = r0 + 0x28;
     }
-    t8 = vcall(r1, 2, 0x68, 4);
+    t8 = vcallx(r1, 2, 0x68, 4, *G<u32>(*G<u32>(r1) + 8), f0);
+    t51 = xr.s0;
     r0 = t8;
     r5 = r1;
     r7 = (r2 & 0xffffff00) | 1;
     r3 = 0;
     r14 = 0;
+    f0 = t51;
     r2 = 0;
     r1 = 0;
     if (t8 != 0) {
         t9 = (u32)sub_1C52F0(r0, r9, r4, r5);
-        t10 = (u32)sub_1C4510(t9, (u32)(s32)(s8)r7);
+        t10 = (u32)sub_1C4510(t9, (u32)(s32)(s8)r7, 0, 0, f0);
         t11 = xr.r1;
         r2 = 0;
         r3 = 0;
@@ -10677,9 +10792,9 @@ L_1c6464:
 }
 
 // 0x1c6568: machine-generated draft
-GFUNC(0x1c6568, u32, sub_1C6568, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1c6568, u32, sub_1C6568, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r14{};
-    float f1{}, f2{};
+    float f2{};
     u32 t1{}, t11{}, t12{}, t13{}, t17{}, t2{}, t20{}, t21{}, t24{}, t25{}, t4{}, t5{}, t6{}, t7{};
     u64 t19{}, t3{}, t8{};
     float t14{}, t15{}, t16{};
@@ -10740,7 +10855,7 @@ L_1c6630:
     *G<u32>(r4 + 8) = r0;
     return r7;
 L_1c663c:
-    t11 = vcall(r3, 2, (r5 + (r5 << 1)) << 2, 0x20, r3);
+    t11 = vcallx(r3, 2, (r5 + (r5 << 1)) << 2, 0x20, r3, f0, f1);
     t12 = *G<u32>(r4 + 4);
     t13 = *G<u32>(r4 + 8);
     r1 = t12;
@@ -10934,13 +11049,13 @@ GFUNC(0x1c6f94, u32, sub_1C6F94, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
 }
 
 // 0x1c728c: machine-generated draft
-GFUNC(0x1c728c, u32, sub_1C728C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1c728c, u32, sub_1C728C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1)) {
     u32 t1{}, t4{};
     const Frame fr(16);   // 16 bytes of locals
     *G<u32>(fr + 0) = 0x2df4ec;
     *G<float>(fr + 4) = f0;
     t1 = *G<u32>(r0 + 4);
-    t4 = vcallx(t1, 8, fr + 0, *G<u32>(*G<u32>(t1) + 0x20), r3, f0, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4));
+    t4 = vcallx(t1, 8, fr + 0, *G<u32>(*G<u32>(t1) + 0x20), r3, f0, f1, *G<u32>(fr + 0), *G<u32>(fr + 4));
     return t4;
 }
 
@@ -10950,7 +11065,7 @@ GFUNC(0x1c77a4, u32, sub_1C77A4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r14{};
     float f1{}, f2{}, f16{}, f17{}, f18{}, f19{};
     u32 t1{}, t10{}, t100{}, t101{}, t102{}, t103{}, t104{}, t109{}, t11{}, t113{}, t114{}, t115{}, t117{}, t118{}, t119{}, t120{}, t122{}, t123{}, t124{}, t125{}, t126{}, t129{}, t130{}, t132{}, t134{}, t140{}, t15{}, t16{}, t18{}, t19{}, t2{}, t20{}, t21{}, t22{}, t23{}, t24{}, t25{}, t26{}, t27{}, t3{}, t31{}, t32{}, t36{}, t37{}, t38{}, t39{}, t4{}, t40{}, t41{}, t42{}, t44{}, t45{}, t46{}, t47{}, t48{}, t49{}, t5{}, t50{}, t51{}, t52{}, t53{}, t54{}, t55{}, t56{}, t57{}, t6{}, t60{}, t61{}, t62{}, t63{}, t64{}, t65{}, t66{}, t67{}, t68{}, t69{}, t7{}, t70{}, t71{}, t72{}, t73{}, t74{}, t75{}, t8{}, t80{}, t81{}, t82{}, t83{}, t84{}, t85{}, t9{}, t90{}, t91{}, t93{}, t94{}, t96{}, t97{}, t99{};
-    float t105{}, t108{}, t110{}, t111{}, t112{}, t131{}, t133{}, t30{}, t76{}, t79{};
+    float t105{}, t108{}, t110{}, t111{}, t112{}, t131{}, t133{}, t141{}, t30{}, t76{}, t79{};
     u32 fl_1c7e58a{}, fl_1c7e58b{};
     const Frame fr(384);   // 384 bytes of locals
     t1 = *G<u32>(r0 + 0x78);
@@ -10999,12 +11114,14 @@ L_1c77dc:
     }
     t11 = (u32)sub_28D644(r4, fr + 0x60);
     t15 = vcall(*G<u32>(r6 + 0x258), 4);
+    t141 = xr.s0;
     t16 = *G<u32>(t15);
     r1 = 0;
     r0 = t16;
     r2 = 0;
     r3 = 0;
     r14 = 0;
+    f0 = t141;
     if (t16 == 0x80000000) goto L_1c78b0;
     r8 = 0xb727c5ac;
     f18 = 0.0f;
@@ -11015,7 +11132,7 @@ L_1c78a8:
     r6 = *G<u32>(r0);
     goto L_1c77dc;
 L_1c78b0:
-    t18 = (u32)sub_2A706C(r6, 0, r2, r3);
+    t18 = (u32)sub_2A706C(r6, 0, r2, r3, f0);
     t19 = *G<u32>(t18);
     t20 = *G<u32>(t18 + 4);
     t21 = *G<u32>(t18 + 8);
@@ -11041,7 +11158,7 @@ L_1c78b0:
     }
     t27 = (u32)sub_20BDE8(r4 + 0x28, fr + 0xc);
     *G<u16>(r4) = *G<u16>(r4) | 3;
-    t30 = subf_2A7124(r6, 0, 0, r3);
+    t30 = subf_2A7124(r6, 0, 0, r3, f0);
     r1 = 0;
     r0 = 0;
     r2 = 0;
@@ -11103,7 +11220,7 @@ L_1c78b0:
     r14 = 0;
     goto L_1c7de0;
 L_1c7a10:
-    t48 = (u32)sub_2A706C(r6, 0, r2, r3);
+    t48 = (u32)sub_2A706C(r6, 0, r2, r3, f0);
     t49 = *G<u32>(t48);
     t50 = *G<u32>(t48 + 4);
     t51 = *G<u32>(t48 + 8);
@@ -11129,7 +11246,7 @@ L_1c7a10:
     }
     t57 = (u32)sub_20BDE8(r4 + 0x28, fr + 0x1c);
     *G<u16>(r4) = *G<u16>(r4) | 3;
-    t60 = (u32)sub_2A703C(r6, 0, 0, r3);
+    t60 = (u32)sub_2A703C(r6, 0, 0, r3, f0);
     t61 = *G<u32>(t60);
     t62 = *G<u32>(t60 + 4);
     t63 = *G<u32>(t60 + 8);
@@ -11218,7 +11335,7 @@ L_1c7bc4:
     r14 = 0;
     goto L_1c7de0;
 L_1c7be0:
-    t83 = (u32)sub_2A6FA0(r6, 0, r2, r3);
+    t83 = (u32)sub_2A6FA0(r6, 0, r2, r3, f0);
     t84 = *G<u32>(t83);
     t85 = *G<u32>(t83 + 4);
     *G<u32>(fr + 0x5c) = *G<u32>(t83 + 8);
@@ -11323,7 +11440,7 @@ L_1c7de0:
         *G<float>(fr + 0x14) = f19;
         *G<float>(fr + 0x18) = 10000.0f;
         *G<u32>(fr + 0) = fr + 0x18;
-        t132 = (u32)sub_2A6FD0(r6, fr + 8, fr + 0x10, fr + 0x14, 0.0f, 0.0f, *G<u32>(fr + 0));
+        t132 = (u32)sub_2A6FD0(r6, fr + 8, fr + 0x10, fr + 0x14, 10000.0f, 0.0f, *G<u32>(fr + 0));
         t133 = *G<float>(fr + 8);
         *G<float>(fr + 8) = t133 * 57.2957763671875f;
         f18 = t131;
@@ -11362,7 +11479,7 @@ L_1c7eb4:
 
 // 0x1c9174: machine-generated draft
 // not decompiled yet: sub_1E40BC, sub_1F27E4, sub_1F293C, sub_1F3F60, sub_1F7C2C, sub_1F7CD0, sub_1F7D3C
-GFUNC(0x1c9174, u32, sub_1C9174, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1c9174, u32, sub_1C9174, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r14{};
     u32 t1{}, t10{}, t12{}, t13{}, t14{}, t16{}, t18{}, t2{}, t20{}, t22{}, t3{}, t4{}, t6{}, t8{};
     const Frame fr(160);   // 160 bytes of locals
@@ -11420,7 +11537,7 @@ L_1c9234:
     *G<u32>(t14 + 0x38) = 0;
     *G<u32>(t14 + 0x3c) = 0;
     *G<u32>(fr + 0) = 1;
-    t16 = (u32)sub_1F27E4(*G<u32>(r5), (u32)(u16)r4, fr + 8, 0, 0.0f, 0.0f, *G<u32>(fr + 0));
+    t16 = (u32)sub_1F27E4(*G<u32>(r5), (u32)(u16)r4, fr + 8, 0, f0, f1, *G<u32>(fr + 0), 0, f2, f3);
     t18 = (u32)sub_1F7C2C(0, fr + 8, 1);
     r0 = t18;
     r1 = 0;
@@ -11450,8 +11567,9 @@ L_1c92e0:
 
 // 0x1c9df8: machine-generated draft
 // not decompiled yet: sub_1CA200, sub_1DBF74, sub_20CCA8, sub_20CCC0, sub_20CD74, sub_20CDCC, sub_20D004
-GFUNC(0x1c9df8, u32, sub_1C9DF8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1c9df8, u32, sub_1C9DF8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r14{};
+    float f2{}, f3{};
     u32 t1{}, t11{}, t12{}, t13{}, t14{}, t15{}, t17{}, t18{}, t2{}, t20{}, t21{}, t22{}, t23{}, t24{}, t26{}, t27{}, t28{}, t29{}, t3{}, t30{}, t31{}, t5{}, t7{}, t8{}, t9{};
     const Frame fr(104);   // 104 bytes of locals
     t1 = *G<u32>(0x2ef564);
@@ -11464,7 +11582,7 @@ GFUNC(0x1c9df8, u32, sub_1C9DF8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     *G<u32>(fr + 0x1c) = 0;
     *G<u32>(fr + 0x10) = 0;
     *G<u32>(fr + 0x14) = 0;
-    t5 = (u32)sub_20CDCC(fr + 0xc, t1 + 0x108, 1);
+    t5 = (u32)sub_20CDCC(fr + 0xc, t1 + 0x108, 1, 0, f0, f1);
     r6 = r0;
     r5 = fr + 8;
     r4 = 0x2e0fd0;
@@ -11484,7 +11602,7 @@ GFUNC(0x1c9df8, u32, sub_1C9DF8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     *G<u32>(fr + 8) = t8;
     t9 = *G<u32>(t8 - 0x30);
     *G<u32>(r5 + t9) = *G<u32>(r4 + 0xc);
-    t11 = (u32)sub_20CD74(fr + 0xc, fr + 0);
+    t11 = (u32)sub_20CD74(fr + 0xc, fr + 0, 0, 0, f0, f1, 0, 0, f2, f3);
     if ((t11 >> 0x1f) != 0) { t12 = (u32)sub_20D004(t11, 0x1c9e98); }
     t13 = *G<u32>(fr + 0);
     t14 = (u32)HAND(Game_Alloc(t13));
@@ -11504,7 +11622,7 @@ GFUNC(0x1c9df8, u32, sub_1C9DF8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     *G<u32>(fr + 0x34) = r8;
     *G<u32>(fr + 0x28) = r8;
     *G<u32>(fr + 0x2c) = r8;
-    t21 = (u32)sub_20CDCC(fr + 0x24, t20, 2);
+    t21 = (u32)sub_20CDCC(fr + 0x24, t20, 2, 0, 0.0f, 0.0f);
     t22 = xr.r1;
     r0 = t21 & 0x80000000;
     r1 = t22;
@@ -11533,7 +11651,7 @@ GFUNC(0x1c9df8, u32, sub_1C9DF8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     r4 = r9 + (u32)((s32)r5 >> 0x1f);
     if ((t24 & 0xfffffffe) == 0) goto L_1c9fec;
 L_1c9f70:
-    t26 = (u32)sub_20CCA8(*G<u32>(fr + 0x24) & 0xfffffffe, 0, r2, r3);
+    t26 = (u32)sub_20CCA8(*G<u32>(fr + 0x24) & 0xfffffffe, 0, r2, r3, f0, f1, 0, 0, f2, f3);
     *G<u32>(fr + 0x24) = r8;
     r0 = t26;
     r1 = 0;
@@ -11570,7 +11688,7 @@ L_1c9f88:
     r4 = r9 + (u32)((s32)r4 >> 0x1f);
     if ((t30 & 0xfffffffe) != 0) goto L_1c9f70;
 L_1c9fec:
-    t31 = (u32)sub_1CA200(fr + 8, 0, r2, r3);
+    t31 = (u32)sub_1CA200(fr + 8, 0, r2, r3, f0, f1, 0, 0, f2, f3);
     return r4;
 }
 
@@ -11604,7 +11722,7 @@ GFUNC(0x1ca770, u32, sub_1CA770, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
 
 // 0x1ca890: machine-generated draft
 // not decompiled yet: sub_1E9A50, sub_2054A8, sub_205580
-GFUNC(0x1ca890, u32, sub_1CA890, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1ca890, u32, sub_1CA890, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r14{};
     u32 t1{}, t10{}, t13{}, t16{}, t19{}, t2{}, t23{}, t27{}, t28{}, t30{}, t4{}, t6{}, t8{};
     float t29{};
@@ -11618,7 +11736,7 @@ GFUNC(0x1ca890, u32, sub_1CA890, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         *G<u32>(fr + 0xc) = 1;
         *G<u32>(fr + 0) = 0;
         *G<u32>(fr + 4) = 0;
-        t4 = (u32)sub_1E9A50(*G<u32>(t2 + 0xc), r1, 0, 0, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
+        t4 = (u32)sub_1E9A50(*G<u32>(t2 + 0xc), r1, 0, 0, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), f2, f3, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
         *G<u32>(fr + 8) = 0;
         *G<u32>(fr + 0xc) = 1;
         *G<u32>(fr + 0) = 0;
@@ -11656,7 +11774,7 @@ GFUNC(0x1ca890, u32, sub_1CA890, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 
 // 0x1ca980: machine-generated draft
 // not decompiled yet: sub_1E9A50, sub_2054A8, sub_205580
-GFUNC(0x1ca980, u32, sub_1CA980, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1ca980, u32, sub_1CA980, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r14{};
     u32 t1{}, t10{}, t13{}, t16{}, t19{}, t2{}, t23{}, t27{}, t28{}, t30{}, t4{}, t6{}, t8{};
     float t29{};
@@ -11670,7 +11788,7 @@ GFUNC(0x1ca980, u32, sub_1CA980, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         *G<u32>(fr + 0xc) = 1;
         *G<u32>(fr + 0) = 0;
         *G<u32>(fr + 4) = 0;
-        t4 = (u32)sub_1E9A50(*G<u32>(t2 + 0xc), r1, 0, 0, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
+        t4 = (u32)sub_1E9A50(*G<u32>(t2 + 0xc), r1, 0, 0, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), f2, f3, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
         *G<u32>(fr + 8) = 0;
         *G<u32>(fr + 0xc) = 1;
         *G<u32>(fr + 0) = 0;
@@ -11708,7 +11826,7 @@ GFUNC(0x1ca980, u32, sub_1CA980, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 
 // 0x1caa9c: machine-generated draft
 // not decompiled yet: sub_1E9A50, sub_2054A8, sub_205580
-GFUNC(0x1caa9c, u32, sub_1CAA9C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1caa9c, u32, sub_1CAA9C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r14{};
     u32 t1{}, t10{}, t13{}, t16{}, t19{}, t2{}, t23{}, t27{}, t28{}, t30{}, t4{}, t6{}, t8{};
     float t29{};
@@ -11722,7 +11840,7 @@ GFUNC(0x1caa9c, u32, sub_1CAA9C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         *G<u32>(fr + 0xc) = 1;
         *G<u32>(fr + 0) = 0;
         *G<u32>(fr + 4) = 0;
-        t4 = (u32)sub_1E9A50(*G<u32>(t2 + 0xc), r1, 0, 0, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
+        t4 = (u32)sub_1E9A50(*G<u32>(t2 + 0xc), r1, 0, 0, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), f2, f3, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
         *G<u32>(fr + 8) = 0;
         *G<u32>(fr + 0xc) = 1;
         *G<u32>(fr + 0) = 0;
@@ -11772,7 +11890,7 @@ GFUNC(0x1caaf0, u32, sub_1CAAF0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
     *G<u32>(fr + 0xc) = r9;
     *G<u32>(fr) = r8;
     *G<u32>(fr + 4) = r8;
-    t2 = (u32)sub_1E9A50(*G<u32>(r4 + 8), 3, r6, 0, 0.0f, 0.0f, 0, 0, 0.0f, 0.0f, 0, 0, 0.0f, 0.0f, 0, 0, 0.0f, 0.0f, 0, 0);
+    t2 = (u32)sub_1E9A50(*G<u32>(r4 + 8), 3, r6, 0, 0.0f, 0.0f, 0, 0, f2, f3, 0, 0, 0.0f, 0.0f, 0, 0, 0.0f, 0.0f, 0, 0);
     *G<u32>(fr + 8) = r8;
     *G<u32>(fr + 0xc) = r9;
     *G<u32>(fr) = r8;
@@ -11791,7 +11909,7 @@ GFUNC(0x1caaf0, u32, sub_1CAAF0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
 
 // 0x1cac38: machine-generated draft
 // not decompiled yet: sub_1E9A50, sub_2054A8, sub_205580
-GFUNC(0x1cac38, u32, sub_1CAC38, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1cac38, u32, sub_1CAC38, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r14{};
     u32 t1{}, t10{}, t13{}, t16{}, t19{}, t2{}, t23{}, t27{}, t28{}, t30{}, t4{}, t6{}, t8{};
     float t29{};
@@ -11805,7 +11923,7 @@ GFUNC(0x1cac38, u32, sub_1CAC38, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         *G<u32>(fr + 0xc) = 1;
         *G<u32>(fr + 0) = 0;
         *G<u32>(fr + 4) = 0;
-        t4 = (u32)sub_1E9A50(*G<u32>(t2 + 0xc), r1, 0, 0, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
+        t4 = (u32)sub_1E9A50(*G<u32>(t2 + 0xc), r1, 0, 0, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), f2, f3, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
         *G<u32>(fr + 8) = 0;
         *G<u32>(fr + 0xc) = 1;
         *G<u32>(fr + 0) = 0;
@@ -11843,7 +11961,7 @@ GFUNC(0x1cac38, u32, sub_1CAC38, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 
 // 0x1cb7f8: machine-generated draft
 // not decompiled yet: sub_1D92FC, sub_1E0D8C, sub_1E3EB0, sub_1EAD4C, sub_2054A8
-GFUNC(0x1cb7f8, u32, sub_1CB7F8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1cb7f8, u32, sub_1CB7F8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r10{}, r14{};
     u32 t10{}, t16{}, t17{}, t18{}, t19{}, t2{}, t3{}, t5{}, t6{}, t7{}, t9{};
     bool cnd_1cb8c4{};
@@ -11888,7 +12006,7 @@ L_1cb830:
         *G<u32>(fr + 0) = *G<u32>(((r5 + ((r4 + (r4 << 2)) << 4)) + (*G<u32>((r5 + ((r4 + (r4 << 2)) << 4)) + 0x8c) << 2)) + 0x48);
         *G<u32>(fr + 4) = r8;
         *G<u32>(fr + 8) = r8;
-        t16 = (u32)sub_1E3EB0(r7, fr + 0xc, 9, *G<u32>((r5 + ((r4 + (r4 << 2)) << 4)) + 0x44), 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
+        t16 = (u32)sub_1E3EB0(r7, fr + 0xc, 9, *G<u32>((r5 + ((r4 + (r4 << 2)) << 4)) + 0x44), f0, f1, *G<u32>(fr + 0), *G<u32>(fr + 4), f2, f3, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
         r1 = 0;
         r0 = t16;
         r2 = 0;
@@ -12259,10 +12377,11 @@ L_1cdcc4:
 // not decompiled yet: sub_1912F4, sub_19131C, sub_1A44DC, sub_1D15BC, sub_1D7114, sub_1D72F0, sub_1E9A50, sub_1EAD4C, sub_200B2C, sub_2054A8, sub_209394
 GFUNC(0x1cdd5c, u32, sub_1CDD5C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r10{}, r11{}, r14{};
+    float f1{}, f2{}, f3{};
     u32 t1{}, t12{}, t13{}, t18{}, t19{}, t20{}, t21{}, t22{}, t23{}, t24{}, t25{}, t26{}, t27{}, t29{}, t3{}, t31{}, t33{}, t35{}, t36{}, t37{}, t39{}, t4{}, t40{}, t42{}, t44{}, t45{}, t46{}, t47{}, t48{}, t50{}, t51{}, t52{}, t54{}, t55{}, t56{}, t8{}, t9{};
     bool cnd_1cdea4{}, cnd_1ce054{};
     const Frame fr(120);   // 120 bytes of locals
-    t1 = (u32)sub_1A44DC(r0);
+    t1 = (u32)sub_1A44DC(r0, 0, 0, 0, f0);
     *G<u16>(r0 + 0x1f28) = 0;
     r7 = r1;
     r4 = r0;
@@ -12286,7 +12405,7 @@ L_1cdd88:
         *G<u32>(fr + 4) = r9;
         *G<u32>(fr + 8) = r9;
         *G<u32>(fr + 0xc) = r10;
-        t8 = (u32)sub_1E9A50(t4, *G<u32>(*G<u32>(*G<u32>(r4 + 0x60) + ((r5 + (r5 << 1)) << 2))), 0, 0, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
+        t8 = (u32)sub_1E9A50(t4, *G<u32>(*G<u32>(*G<u32>(r4 + 0x60) + ((r5 + (r5 << 1)) << 2))), 0, 0, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), f2, f3, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
         t9 = (u32)sub_1EAD4C(r4 + 0x3c, r5 + 0x1d5);
         t12 = *G<u32>(*G<u32>(*G<u32>(r4 + 0x60) + ((r5 + (r5 << 1)) << 2)) + 0x10);
         *G<u32>(fr + 0) = r9;
@@ -12343,7 +12462,7 @@ L_1cdd88:
         *G<u32>(fr + 0x1c) = t25;
         *G<u32>(fr + 8) = fr + 0x48;
         *G<u32>(fr + 0xc) = r10;
-        t29 = (u32)sub_1D7114(*G<u32>(r4 + 0x5c), r7, fr + 0x28, 8, 120.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28), *G<u32>(fr + 32));
+        t29 = (u32)sub_1D7114(*G<u32>(r4 + 0x5c), r7, fr + 0x28, 8, 120.0f, f1, *G<u32>(fr + 0), *G<u32>(fr + 4), f2, f3, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28), *G<u32>(fr + 32));
         t31 = (u32)sub_19131C(*G<u32>(r4 + 0x5c), 0x20);
         t33 = (u32)sub_1912F4(*G<u32>(r4 + 0x5c), 0x10);
         *G<u32>(*G<u32>(r4 + 0x5c) + 0x70) = 0x2b;
@@ -12497,14 +12616,15 @@ L_1ce100:
 }
 
 // 0x1ce358: machine-generated draft
-GFUNC(0x1ce358, u32, sub_1CE358, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return vcall(*G<u32>(r0 + 4), 2, 0, r2, r3);
+GFUNC(0x1ce358, u32, sub_1CE358, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
+    return vcallx(*G<u32>(r0 + 4), 2, 0, r2, r3, f0, f1, 0, 0, f2, f3);
 }
 
 // 0x1ce3b8: machine-generated draft
 // not decompiled yet: sub_1D92FC, sub_1E3EB0, sub_1EAD4C, sub_201CA0
 GFUNC(0x1ce3b8, u32, sub_1CE3B8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r10{}, r11{}, r14{};
+    float f1{}, f2{}, f3{};
     u32 t1{}, t10{}, t11{}, t12{}, t14{}, t16{}, t2{}, t4{}, t6{}, t7{}, t8{};
     bool cnd_1ce3b8{}, cnd_1ce4b8{};
     const Frame fr(64);   // 64 bytes of locals
@@ -12552,7 +12672,7 @@ GFUNC(0x1ce3b8, u32, sub_1CE3B8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         r5 = r8 + r4;
         if ((s32)t7 > (s32)(r8 + r4)) {
             t8 = *G<u16>((r6 + (r5 << 1)) + 0x48);
-            t10 = (u32)sub_1E3EB0(*G<u32>(fr + 0x10), fr + 0xc, 0xa, t8, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
+            t10 = (u32)sub_1E3EB0(*G<u32>(fr + 0x10), fr + 0xc, 0xa, t8, f0, f1, *G<u32>(fr + 0), *G<u32>(fr + 4), f2, f3, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
             t11 = *G<u16>(fr + 0xc);
             *G<u32>(fr + 0) = r9;
             *G<u32>(fr + 4) = r9;
@@ -12566,7 +12686,7 @@ GFUNC(0x1ce3b8, u32, sub_1CE3B8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
             r1 = 0;
             r14 = 0;
         } else {
-            t16 = (u32)sub_1E3EB0(*G<u32>(fr + 0x10), fr + 0xc, 0x121c, 0, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
+            t16 = (u32)sub_1E3EB0(*G<u32>(fr + 0x10), fr + 0xc, 0x121c, 0, f0, f1, *G<u32>(fr + 0), *G<u32>(fr + 4), f2, f3, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
             r2 = 0;
             r0 = t16;
             r3 = 0;
@@ -12818,7 +12938,7 @@ L_1ce914:
 EXTRA_RESULTS(0x1ce9d4, 2)
 GFUNC(0x1ce9d4, u32, sub_1CE9D4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     u32 r4{}, r5{}, r6{}, r14{};
-    float f16{}, f17{};
+    float f2{}, f3{}, f16{}, f17{};
     u32 t1{}, t10{}, t2{}, t3{}, t5{}, t6{}, t8{};
     t1 = *G<u32>(r0 + 4);
     r4 = r0;
@@ -12838,7 +12958,7 @@ GFUNC(0x1ce9d4, u32, sub_1CE9D4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         if (t2 == 0) goto L_1cea44;
         *G<float>(r4 + 0x200) = f16;
         if (r6 != 0) {
-            t5 = (u32)sub_1F30B0(*G<u32>(r4 + 4), r6, 0, r3, 1.0f, f17);
+            t5 = (u32)sub_1F30B0(*G<u32>(r4 + 4), r6, 0, r3, 1.0f, f17, 0, 0, f2, f3);
             t6 = xr.r1;
             r0 = t5;
             r2 = 0;
@@ -12852,7 +12972,7 @@ GFUNC(0x1ce9d4, u32, sub_1CE9D4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 L_1cea44:
     t8 = (u32)sub_1F3C04(*G<u32>(r4 + 4), r4 + 0x320);
     t10 = (u32)sub_2035F4(*G<u32>(r4 + 4), r4 + 0x1d4);
-    return sub_1E4D30(r4, r5, 0, 6);
+    return sub_1E4D30(r4, r5, 0, 6, 0.0f, 0.0f, 0, 0, 0.0f, 0.0f);
 }
 
 // 0x1cf6a4: machine-generated draft
@@ -12902,7 +13022,7 @@ L_1cf728:
 
 // 0x1d0294: machine-generated draft
 // not decompiled yet: sub_187B24, sub_187C80, sub_1E24DC, sub_20BDE8
-GFUNC(0x1d0294, u32, sub_1D0294, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1d0294, u32, sub_1D0294, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r6{}, r7{}, r14{};
     float f16{};
     u32 t1{}, t2{}, t3{}, t4{}, t5{}, t7{};
@@ -12935,7 +13055,7 @@ GFUNC(0x1d0294, u32, sub_1D0294, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     t3 = *G<u32>(t2 - 4);
     *G<u32>(fr + 4) = 4;
     *G<u32>(fr + 0) = r7;
-    t4 = (u32)sub_1E24DC(0, 0xf, 0, 0, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
+    t4 = (u32)sub_1E24DC(0, 0xf, 0, 0, f0, f1, *G<u32>(fr + 0), *G<u32>(fr + 4), f2, f3, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
     *G<u32>(t3 + 0x4c) = t4;
     *G<float>(t3 + 0x50) = f16;
     *G<float>(t3 + 0x54) = f16;
@@ -12986,7 +13106,7 @@ L_1d08e8:
 
 // 0x1d0af8: machine-generated draft
 // not decompiled yet: sub_12B420, sub_1D0CB8, sub_1E403C, sub_1E9A50, sub_1EABF0, sub_1EAD4C
-GFUNC(0x1d0af8, u32, sub_1D0AF8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2)) {
+GFUNC(0x1d0af8, u32, sub_1D0AF8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r10{}, r11{}, r14{};
     u32 t11{}, t12{}, t13{}, t15{}, t16{}, t17{}, t18{}, t2{}, t20{}, t21{}, t22{}, t23{}, t25{}, t26{}, t27{}, t28{}, t30{}, t31{}, t32{}, t4{}, t8{}, t9{};
     bool cnd_1d0bc4{}, cnd_1d0c3c{};
@@ -12994,10 +13114,10 @@ GFUNC(0x1d0af8, u32, sub_1D0AF8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
     *G<u32>(fr + 16) = r0;
     *G<u32>(fr + 20) = r1;
     *G<u32>(fr + 24) = r2;
-    t2 = (u32)sub_12B420(*G<u32>(0x2efa88), 0x25, r2, 0, f0, 0.0f, 0, 0, f2);
+    t2 = (u32)sub_12B420(*G<u32>(0x2efa88), 0x25, r2, 0, f0, f1, 0, 0, f2, f3);
     *G<u16>(r0 + 0x1f26) = 0x1c5;
     *G<u16>(r0 + 0x1f2c) = r1;
-    t4 = (u32)sub_1D0CB8(r0, 1, 0, 0, 0.0f, 0.0f, 0, 0, 0.0f);
+    t4 = (u32)sub_1D0CB8(r0, 1, 0, 0, 0.0f, 0.0f, 0, 0, 0.0f, 0.0f);
     t8 = vcall(r0, 14, *G<u32>(r0 + 0x1eac));
     t9 = (u32)sub_1EAD4C(r0 + 0xc, 0x1c5);
     t11 = (u32)sub_1EABF0(*G<u32>(0x2ef830), t9, 1);
@@ -13080,13 +13200,13 @@ L_1d0b84:
     *G<u32>(fr + 4) = 0;
     *G<u32>(fr + 8) = 0;
     *G<u32>(fr + 0xc) = r10;
-    t32 = (u32)sub_1E9A50(t31, 2, r4, 0, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
+    t32 = (u32)sub_1E9A50(t31, 2, r4, 0, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), f2, f3, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
     return t32;
 }
 
 // 0x1d0cb8: machine-generated draft
 // not decompiled yet: sub_1D094C, sub_1D7008, sub_1EABF0, sub_1EAD4C, sub_2054A8
-GFUNC(0x1d0cb8, u32, sub_1D0CB8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2)) {
+GFUNC(0x1d0cb8, u32, sub_1D0CB8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r10{}, r11{}, r14{};
     u32 t10{}, t12{}, t13{}, t14{}, t15{}, t16{}, t17{}, t18{}, t19{}, t2{}, t21{}, t23{}, t24{}, t26{}, t28{}, t3{}, t30{}, t31{}, t33{}, t34{}, t36{}, t37{}, t39{}, t4{}, t41{}, t43{}, t45{}, t46{}, t47{}, t49{}, t5{}, t51{}, t52{}, t55{}, t56{}, t58{}, t6{}, t60{}, t61{}, t62{}, t7{}, t9{};
     bool cnd_1d0cdc{}, cnd_1d0d0c{}, cnd_1d0df0{}, cnd_1d0f38{}, cnd_1d1020{}, cnd_1d102c{}, cnd_1d1038{};
@@ -13125,7 +13245,7 @@ L_1d0cdc:
         t7 = (u32)sub_2054A8(t6, 1);
         t9 = (u32)sub_1EAD4C(r4 + 0xc, 0x1b0);
         t10 = (u32)sub_2054A8(t9, 1);
-        t12 = (u32)sub_1D094C(r4, 0, 0, 0, 0.0f, 0.0f, 0, 0, f2);
+        t12 = (u32)sub_1D094C(r4, 0, 0, 0, 0.0f, 0.0f, 0, 0, f2, f3);
         t13 = (u32)sub_1EAD4C(r4 + 0xc, r8);
         *G<u8>(t13 + 0x4f4) = 0;
         t14 = (u32)sub_1EAD4C(r4 + 0xc, r9);
@@ -13172,7 +13292,7 @@ L_1d0cdc:
         t31 = (u32)sub_2054A8(t30, 0);
         t33 = (u32)sub_1EAD4C(r4 + 0xc, 0x1b0);
         t34 = (u32)sub_2054A8(t33, 0);
-        t36 = (u32)sub_1D094C(r4, 1, 0, 0, 0.0f, 0.0f, 0, 0, f2);
+        t36 = (u32)sub_1D094C(r4, 1, 0, 0, 0.0f, 0.0f, 0, 0, f2, f3);
         t37 = (u32)sub_1EAD4C(r4 + 0xc, r8);
         *G<u8>(t37 + 0x4f4) = *G<u16>(r6 + 0x18) & 0xff;
         t39 = (u32)sub_1EAD4C(r4 + 0xc, r9);
@@ -13292,7 +13412,7 @@ GFUNC(0x1d21b4, u32, sub_1D21B4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     *G<u32>(t4 + 0x4a8) = t7;
     t9 = *G<u32>(*G<u32>(r1 + 0x14) + 4);
     t10 = (u32)sub_1E4EEC(t3, 0x59, (((t9 & 0x40000) != 0) ? 0 : r2));
-    t11 = (u32)sub_15C1B4(t10, 1);
+    t11 = (u32)sub_15C1B4(t10, 1, 0, 0, 0.0f);
     t12 = (u32)sub_1F3C04(t10, r1 + 4);
     t13 = *G<u32>(r1 + 0x10);
     *G<float>(fr + 8) = 0.0f;
@@ -13494,7 +13614,7 @@ L_1d3480:
 
 // 0x1d3a44: machine-generated draft
 // not decompiled yet: sub_1B504C, sub_1B510C, sub_1E100C, sub_1EABF0, sub_1EAD4C, sub_28FA04, sub_2972D4, sub_2AD9E0
-GFUNC(0x1d3a44, u32, sub_1D3A44, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1d3a44, u32, sub_1D3A44, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r6{}, r14{};
     u32 t10{}, t11{}, t12{}, t13{}, t14{}, t16{}, t2{}, t4{}, t5{}, t7{}, t9{};
     t2 = (u32)sub_2972D4(*G<u32>(r0 + 0xe8));
@@ -13574,9 +13694,9 @@ L_1d3b2c:
     r5 = 1;
     if (t9 == r6) goto L_1d3b94;
 L_1d3b4c:
-    t10 = (u32)sub_28FA04(r4, r0 - 0x2ec);
+    t10 = (u32)sub_28FA04(r4, r0 - 0x2ec, 0, 0, 0.0f, 0.0f, 0, 0, f2, f3);
     t11 = *G<u32>(r4 + 0xe8);
-    if (t11 != 0) { t12 = (u32)sub_1B510C(t11, (r0 - 0x2e1) & 0xff, 8, 1); }
+    if (t11 != 0) { t12 = (u32)sub_1B510C(t11, (r0 - 0x2e1) & 0xff, 8, 1, 0.0f, 0.0f, 0, 0, 0.0f, 0.0f); }
     t13 = (u32)sub_1E100C((r4 + ((r0 - 0x2ec) << 4)) + 0x48, 0, 0, 1);
     r5 = r0 - 0x2ec;
     r1 = 0;
@@ -13586,7 +13706,7 @@ L_1d3b4c:
     r0 = t13;
     goto L_1d3bac;
 L_1d3b94:
-    t14 = (u32)sub_1B504C(r4, r5);
+    t14 = (u32)sub_1B504C(r4, r5, 0, 0, 0.0f, 0.0f, 0, 0, f2, f3);
     t16 = (u32)sub_1EAD4C(r4 + 0x28, *G<u32>(r4 + 0xf0));
     r1 = 0;
     r0 = t16;
@@ -13598,13 +13718,13 @@ L_1d3bac:
 }
 
 // 0x1d3c90: machine-generated draft
-GFUNC(0x1d3c90, u32, sub_1D3C90, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1d3c90, u32, sub_1D3C90, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1)) {
     u32 t1{}, t4{};
     const Frame fr(16);   // 16 bytes of locals
     *G<u32>(fr + 0) = 0x2df4ec;
     *G<float>(fr + 4) = f0;
     t1 = *G<u32>(r0 + 4);
-    t4 = vcallx(t1, 8, fr + 0, *G<u32>(*G<u32>(t1) + 0x20), r3, f0, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4));
+    t4 = vcallx(t1, 8, fr + 0, *G<u32>(*G<u32>(t1) + 0x20), r3, f0, f1, *G<u32>(fr + 0), *G<u32>(fr + 4));
     return t4;
 }
 
@@ -13999,9 +14119,9 @@ GFUNC(0x1d5278, u32, sub_1D5278, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
 
 // 0x1d55b8: machine-generated draft
 // not decompiled yet: sub_1DE9B4, sub_1DEB28, sub_1DECE4, sub_1E42FC, sub_1EB5CC, sub_1EED8C, sub_1F3C04, sub_1FAB38, sub_1FCA48, sub_1FCA5C, sub_1FFC44, sub_1FFD64, sub_20344C, sub_203968, sub_2039BC, sub_2067B4, sub_20A514, sub_20BDE8
-GFUNC(0x1d55b8, u32, sub_1D55B8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1d55b8, u32, sub_1D55B8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r14{};
-    float f1{}, f2{}, f3{}, f16{}, f17{}, f18{}, f19{};
+    float f16{}, f17{}, f18{}, f19{};
     u32 t1{}, t100{}, t101{}, t102{}, t105{}, t108{}, t111{}, t113{}, t12{}, t13{}, t14{}, t15{}, t16{}, t18{}, t2{}, t3{}, t31{}, t32{}, t33{}, t35{}, t36{}, t4{}, t41{}, t47{}, t5{}, t51{}, t58{}, t59{}, t60{}, t61{}, t7{}, t75{}, t78{}, t8{}, t82{}, t83{}, t84{}, t86{}, t88{}, t90{}, t91{}, t95{}, t96{}, t97{}, t98{}, t99{};
     float t17{}, t19{}, t20{}, t21{}, t22{}, t23{}, t24{}, t25{}, t26{}, t27{}, t28{}, t29{}, t30{}, t37{}, t38{}, t39{}, t40{}, t44{}, t52{}, t54{}, t56{}, t57{}, t62{}, t63{}, t64{}, t65{}, t66{}, t67{}, t68{}, t69{}, t70{}, t71{}, t72{}, t73{}, t74{}, t87{};
     bool cnd_1d55dc{};
@@ -14025,7 +14145,7 @@ GFUNC(0x1d55b8, u32, sub_1D55B8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
             r0 = t4;
             if (t4 != 0) {
                 t5 = *G<u16>(r4 + 0x14);
-                t7 = (u32)sub_2039BC(*G<u32>(r0 + 0x10), t5, fr + 0x18, r3);
+                t7 = (u32)sub_2039BC(*G<u32>(r0 + 0x10), t5, fr + 0x18, r3, f0);
                 t8 = xr.r1;
                 *G<u32>(fr + 0x78) = *G<u32>(fr + 0x24);
                 *G<u32>(fr + 0x7c) = *G<u32>(fr + 0x34);
@@ -14268,9 +14388,9 @@ GFUNC(0x1d55b8, u32, sub_1D55B8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
                     r3 = 0;
                 }
             }
-            t111 = (u32)sub_1EED8C(*G<u32>(*G<u32>(r4) + 0x10), 0, r2, r3);
+            t111 = (u32)sub_1EED8C(*G<u32>(*G<u32>(r4) + 0x10), 0, r2, r3, f0, f1, 0, 0, 0.0f, f3);
             t113 = (u32)HAND(NodeOwner_SetVisible(*G<u32>(r4), 1));
-            return sub_2067B4(*G<u32>(r4), 0, 0, 0, f17, f16);
+            return sub_2067B4(*G<u32>(r4), 0, 0, 0, f17, f16, 0, 0, 0.0f, 0.0f);
         }
     }
     return r0;
@@ -14278,9 +14398,8 @@ GFUNC(0x1d55b8, u32, sub_1D55B8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 
 // 0x1d5b30: machine-generated draft
 // not decompiled yet: sub_1DED04, sub_1DEE60, sub_1DEFB8, sub_1E2914, sub_1EE3AC, sub_1EF55C, sub_1F831C, sub_20BDE8
-GFUNC(0x1d5b30, u32, sub_1D5B30, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1d5b30, u32, sub_1D5B30, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r10{}, r11{}, r14{};
-    float f1{}, f2{}, f3{};
     u32 t1{}, t12{}, t15{}, t16{}, t18{}, t2{}, t20{}, t21{}, t22{}, t24{}, t25{}, t27{}, t28{}, t30{}, t31{}, t32{}, t33{}, t38{}, t4{}, t43{}, t44{}, t45{}, t46{}, t47{}, t48{}, t49{}, t5{}, t50{}, t51{}, t52{}, t53{}, t54{}, t55{}, t56{}, t57{}, t58{}, t6{}, t60{}, t62{}, t63{}, t66{}, t67{}, t69{}, t70{}, t72{}, t76{}, t78{}, t8{}, t9{};
     float t35{}, t36{}, t37{};
     bool cnd_1d5dbc{};
@@ -14289,7 +14408,7 @@ GFUNC(0x1d5b30, u32, sub_1D5B30, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     *G<u32>(fr + 56) = r1;
     *G<u32>(fr + 60) = r2;
     *G<u32>(fr + 64) = r3;
-    t1 = (u32)sub_1DEFB8(r0);
+    t1 = (u32)sub_1DEFB8(r0, 0, 0, 0, f0, f1, 0, 0, f2, f3);
     t2 = *G<u32>(0x2ec8d0);
     t4 = *G<u32>(*G<u32>(t2 + 0x3c));
     if (t4 > r1) { *G<u32>(t2 + 0x44) = r1; }
@@ -14311,7 +14430,7 @@ GFUNC(0x1d5b30, u32, sub_1D5B30, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         *G<u32>(fr + 4) = 2;
         *G<u32>(fr + 8) = 0;
         *G<u32>(fr + 0xc) = 0x80000;
-        t8 = (u32)sub_1F831C(*G<u32>(0x2ef708), 0, 0x8756a407, r3, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
+        t8 = (u32)sub_1F831C(*G<u32>(0x2ef708), 0, 0x8756a407, r3, f0, f1, *G<u32>(fr + 0), *G<u32>(fr + 4), f2, f3, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
         *G<u32>(r4) = t8;
         t9 = *G<u32>(t8 + 0x10);
         *G<u32>(t9 + 0x48) = *G<u32>(t9 + 0x48) | 0x1000;
@@ -14340,13 +14459,13 @@ GFUNC(0x1d5b30, u32, sub_1D5B30, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
             *G<u8>(fr + 0x29) = 8;
             *G<u32>(fr + 0x24) = t16;
             *G<u32>(fr + 0x2c) = r8;
-            t18 = (u32)sub_1E2914(*G<u32>(r10), fr + 0x1c);
+            t18 = (u32)sub_1E2914(*G<u32>(r10), fr + 0x1c, 0, 0, f0, f1, 0, 0, f2, f3);
             *G<u32>(r4 + 4) = t18;
             *G<u32>(r4 + 0xc) = *G<u32>(t18 + 8);
             t20 = *G<u32>(t18 + 0x10);
             t21 = *G<u32>(r4);
             t22 = *G<u32>(t20 + 0x4c);
-            t24 = (u32)sub_1EF55C(*G<u32>(t21 + 0x10), t22, 1, 0);
+            t24 = (u32)sub_1EF55C(*G<u32>(t21 + 0x10), t22, 1, 0, 0.0f, 0.0f);
             r0 = t24;
             r1 = 0;
             r2 = 0;
@@ -14358,7 +14477,7 @@ GFUNC(0x1d5b30, u32, sub_1D5B30, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         t25 = *G<u32>(r5 + 8);
         r1 = t25;
         if (t25 != 0) {
-            t27 = (u32)sub_1DEE60(*G<u32>(r7 + 0x10), r1, r4 + 0x14, r3);
+            t27 = (u32)sub_1DEE60(*G<u32>(r7 + 0x10), r1, r4 + 0x14, r3, f0);
             t28 = xr.r1;
             r0 = t27;
             r2 = 0;
@@ -14477,9 +14596,9 @@ GFUNC(0x1d5b30, u32, sub_1D5B30, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 
 // 0x1d5f68: machine-generated draft
 // not decompiled yet: sub_1D8668, sub_1D8700, sub_20BDE8
-GFUNC(0x1d5f68, u32, sub_1D5F68, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1d5f68, u32, sub_1D5F68, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r14{};
-    float f1{}, f2{}, f16{};
+    float f2{}, f16{};
     u32 t1{}, t10{}, t11{}, t12{}, t4{}, t5{}, t6{}, t7{}, t9{};
     const Frame fr(48);   // 48 bytes of locals
     t1 = *G<u32>(r0 + 0xc);
@@ -14490,7 +14609,7 @@ GFUNC(0x1d5f68, u32, sub_1D5F68, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     f16 = f0;
     r0 = t1;
     if (t1 != 0) {
-        t4 = vcallx(r0, 1, *G<u32>(*G<u32>(r0) + 4), r2, r3, f0);
+        t4 = vcallx(r0, 1, *G<u32>(*G<u32>(r0) + 4), r2, r3, f0, f1);
         *G<u32>(r5 + 0xc) = r9;
         r1 = 0;
         r0 = t4;
@@ -14853,8 +14972,9 @@ GFUNC(0x1d805c, u32, sub_1D805C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
 
 // 0x1d8160: machine-generated draft
 // not decompiled yet: sub_20CCA8, sub_20CCC0, sub_20CD48, sub_20CD74, sub_20CDCC, sub_20D004
-GFUNC(0x1d8160, u32, sub_1D8160, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1d8160, u32, sub_1D8160, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r14{};
+    float f2{}, f3{};
     u32 t1{}, t10{}, t11{}, t12{}, t13{}, t14{}, t15{}, t16{}, t18{}, t19{}, t2{}, t20{}, t21{}, t22{}, t24{}, t26{}, t27{}, t29{}, t30{}, t32{}, t33{}, t4{}, t6{}, t7{}, t8{};
     const Frame fr(64);   // 64 bytes of locals
     t1 = *G<u32>(0x2e0fd4);
@@ -14866,7 +14986,7 @@ GFUNC(0x1d8160, u32, sub_1D8160, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     *G<u32>(fr + 0x14) = 0;
     *G<u32>(fr + 8) = 0;
     *G<u32>(fr + 0xc) = 0;
-    t4 = (u32)sub_20CDCC(fr + 4, r1, 1);
+    t4 = (u32)sub_20CDCC(fr + 4, r1, 1, 0, f0, f1);
     r5 = r0;
     r7 = r2;
     r4 = 0x2e0fd0;
@@ -14888,7 +15008,7 @@ GFUNC(0x1d8160, u32, sub_1D8160, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     *G<u32>(fr + 0) = t7;
     t8 = *G<u32>(t7 - 0x30);
     *G<u32>(r6 + t8) = *G<u32>(r4 + 0xc);
-    t10 = (u32)sub_20CD74(fr + 4, fr + 0x18);
+    t10 = (u32)sub_20CD74(fr + 4, fr + 0x18, 0, 0, f0, f1, 0, 0, f2, f3);
     if ((t10 >> 0x1f) != 0) { t11 = (u32)sub_20D004(t10, 0x1d81fc); }
     t12 = *G<u32>(fr + 0x18);
     t13 = *G<u32>(fr + 0x1c);
@@ -14906,7 +15026,7 @@ GFUNC(0x1d8160, u32, sub_1D8160, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     r0 = t16 & 0xfffffffe;
     if ((t16 & 0xfffffffe) == 0) goto L_1d8234;
 L_1d8224:
-    t18 = (u32)sub_20CCA8(*G<u32>(fr + 4) & 0xfffffffe, 0, r2, r3);
+    t18 = (u32)sub_20CCA8(*G<u32>(fr + 4) & 0xfffffffe, 0, r2, r3, f0, f1, 0, 0, f2, f3);
     *G<u32>(fr + 4) = r9;
     r0 = t18;
     r1 = 0;
@@ -14916,7 +15036,7 @@ L_1d8224:
 L_1d8234:
     return 0;
 L_1d8240:
-    t19 = (u32)sub_20CD74(r4 + 4, fr + 0x18);
+    t19 = (u32)sub_20CD74(r4 + 4, fr + 0x18, 0, 0, f0, f1, 0, 0, f2, f3);
     if ((t19 >> 0x1f) != 0) { t20 = (u32)sub_20D004(t19, 0x1d8254); }
     t21 = *G<u32>(fr + 0x18);
     *G<u32>(r5 + 4) = t21;
@@ -14937,7 +15057,7 @@ L_1d8240:
         r0 = t27 & 0xfffffffe;
         r14 = 0;
         if ((t27 & 0xfffffffe) != 0) {
-            t29 = (u32)sub_20CCA8(*G<u32>(fr + 4) & 0xfffffffe, 0, r2, r3);
+            t29 = (u32)sub_20CCA8(*G<u32>(fr + 4) & 0xfffffffe, 0, r2, r3, f0, f1, 0, 0, f2, f3);
             *G<u32>(fr + 4) = r9;
             r0 = t29;
             r1 = 0;
@@ -14948,7 +15068,7 @@ L_1d8240:
         t30 = *G<u32>(fr + 4);
         r0 = t30 & 0xfffffffe;
         if ((t30 & 0xfffffffe) != 0) {
-            t32 = (u32)sub_20CCA8(*G<u32>(fr + 4) & 0xfffffffe, 0, r2, r3);
+            t32 = (u32)sub_20CCA8(*G<u32>(fr + 4) & 0xfffffffe, 0, r2, r3, f0, f1, 0, 0, f2, f3);
             *G<u32>(fr + 4) = r9;
             r0 = t32;
             r1 = 0;
@@ -15216,7 +15336,7 @@ L_1d8ecc:
 
 // 0x1d90ac: machine-generated draft
 // not decompiled yet: sub_17B1D8, sub_1E3D3C, sub_1E3E90, sub_1E3EB0, sub_1E40BC, sub_1ED578, sub_1F293C, sub_1F3F60, sub_273C18
-GFUNC(0x1d90ac, u32, sub_1D90AC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1d90ac, u32, sub_1D90AC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r10{}, r11{}, r12{}, r14{};
     u32 t1{}, t10{}, t12{}, t13{}, t14{}, t15{}, t16{}, t18{}, t19{}, t2{}, t20{}, t21{}, t22{}, t24{}, t25{}, t26{}, t27{}, t28{}, t3{}, t30{}, t31{}, t32{}, t33{}, t34{}, t35{}, t4{}, t6{}, t7{}, t8{};
     bool cnd_1d91e0{}, cnd_1d92bc{};
@@ -15329,7 +15449,7 @@ GFUNC(0x1d90ac, u32, sub_1D90AC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
             r4 = r4 + 1;
             if (cnd_1d91e0) goto L_1d9190;
             if (r5 != 0) {
-                t24 = (u32)sub_17B1D8(r5, r8, *G<u32>(fr + 0x94));
+                t24 = (u32)sub_17B1D8(r5, r8, *G<u32>(fr + 0x94), 0, 0.0f, f1, 0, 0, f2, f3);
                 r2 = 0;
                 r1 = 0;
                 r0 = t24;
@@ -15345,7 +15465,7 @@ L_1d920c:
     *G<u32>(t25 + 0x38) = 0;
     *G<u32>(t25 + 0x3c) = 0;
     *G<u32>(fr + 0) = r9;
-    t26 = (u32)sub_1E3D3C(r8, fr + 8, 0, 0, 0.0f, 0.0f, *G<u32>(fr + 0));
+    t26 = (u32)sub_1E3D3C(r8, fr + 8, 0, 0, f0, f1, *G<u32>(fr + 0), 0, f2, f3);
     r0 = t26;
     r1 = 0;
     r2 = 0;
@@ -15387,14 +15507,14 @@ L_1d9294:
     r3 = r7;
     r0 = r10;
 L_1d92b0:
-    t34 = (u32)sub_1E3EB0(r0, r1, r2, r3, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
+    t34 = (u32)sub_1E3EB0(r0, r1, r2, r3, f0, f1, *G<u32>(fr + 0), *G<u32>(fr + 4), f2, f3, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
     return t34;
 L_1d92bc:
     cnd_1d92bc = (s32)r6 > (s32)(r4 + 1);
     r4 = r4 + 1;
     if (cnd_1d92bc) goto L_1d9260;
     if (r5 == 0) goto L_1d9204;
-    t35 = (u32)sub_17B1D8(r5, r8, r7);
+    t35 = (u32)sub_17B1D8(r5, r8, r7, 0, 0.0f, f1, 0, 0, f2, f3);
     return t35;
 }
 
@@ -15537,7 +15657,7 @@ GFUNC(0x1d95b0, u32, sub_1D95B0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
     if ((s32)t23 > (s32)0) {
     L_1d973c:
         if (!(((s32)r5 >= (s32)r6) ? ((s32)r7 <= (s32)r5) : ((s32)r5 <= (s32)r6))) {
-            t24 = (u32)sub_1DE058(r4, r5);
+            t24 = (u32)sub_1DE058(r4, r5, 0, 0, f0, f1, 0, 0, f2, f3);
             r1 = 0;
             r0 = t24;
             r2 = 0;
@@ -15702,7 +15822,7 @@ L_1daa5c:
 
 // 0x1db1b8: machine-generated draft
 // not decompiled yet: sub_17A560, sub_1E0A60
-GFUNC(0x1db1b8, u32, sub_1DB1B8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1db1b8, u32, sub_1DB1B8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r14{};
     u32 t1{}, t11{}, t13{}, t14{}, t2{}, t3{}, t5{}, t6{}, t8{}, t9{};
     const Frame fr(32);   // 32 bytes of locals
@@ -15730,7 +15850,7 @@ GFUNC(0x1db1b8, u32, sub_1DB1B8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
                     if (t8 > r5) { *G<u8>(t6 + 0x148) = ((t8 > r5) ? 1 : t8); }
                     t9 = (u32)HAND(Cursor_ElementAddr(t6 + 0x134, ((t8 <= r5) ? 0xffffffff : r5)));
                     *G<u32>(t6 + 0x144) = t9;
-                    t11 = (u32)sub_17A560(r6, *G<u8>(t9 + 0x19), r7);
+                    t11 = (u32)sub_17A560(r6, *G<u8>(t9 + 0x19), r7, 0, f0, f1, 0, 0, f2, f3);
                     r0 = t11;
                     r1 = 0;
                     r4 = t6 + 0x134;
@@ -15752,12 +15872,12 @@ GFUNC(0x1db1b8, u32, sub_1DB1B8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         return r0;
     }
     t14 = *G<u32>(r0 + 0x34);
-    return sub_17A560(r0, t14, *G<u32>(r0 + 0x38));
+    return sub_17A560(r0, t14, *G<u32>(r0 + 0x38), 0, f0, f1, 0, 0, f2, f3);
 }
 
 // 0x1db780: machine-generated draft
 // not decompiled yet: sub_173598, sub_1863E8, sub_186438, sub_196990, sub_1DA3D0, sub_1DA488, sub_1DA518, sub_1DB588, sub_1F4724, sub_1F4740, sub_1F4758, sub_1F4ED0, sub_1F5174
-GFUNC(0x1db780, u32, sub_1DB780, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1db780, u32, sub_1DB780, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{};
     u32 t1{}, t12{}, t13{}, t14{}, t15{}, t16{}, t19{}, t2{}, t21{}, t22{}, t23{}, t25{}, t26{}, t28{}, t29{}, t3{}, t32{}, t33{}, t34{}, t36{}, t37{}, t38{}, t39{}, t4{}, t42{}, t45{}, t46{}, t47{}, t5{}, t50{}, t6{}, t9{};
     float t18{}, t31{};
@@ -15789,7 +15909,7 @@ GFUNC(0x1db780, u32, sub_1DB780, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         r4 = r4 + 1;
         if (cnd_1db7e0) goto L_1db7b8;
         t9 = (u32)sub_173598(*G<u32>(*G<u32>(r5 + 8) + 0x14), 0);
-        t12 = (u32)sub_196990(*G<u32>(*G<u32>(r5 + 8) + 0x20), 0, 0, r3);
+        t12 = (u32)sub_196990(*G<u32>(*G<u32>(r5 + 8) + 0x20), 0, 0, r3, 0.0f, f1, 0, 0, f2, f3);
         t13 = (u32)sub_1F4740();
         t14 = (u32)sub_1DA488();
         t15 = (u32)sub_1F4758(0);
@@ -15801,7 +15921,7 @@ GFUNC(0x1db780, u32, sub_1DB780, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         *G<float>(fr + 4) = 0.0f;
         *G<u32>(fr + 8) = t21;
         t22 = (u32)sub_1F4ED0(fr + 0, 2, 1, 0, 120.0f);
-        t23 = (u32)sub_1DA518(r5, r8);
+        t23 = (u32)sub_1DA518(r5, r8, 0, 0, 0.0f, 0.0f, 0, 0, 0.0f, 0.0f);
         t25 = *G<u32>(*G<u32>(r7) + 0x14);
         t26 = (u32)sub_1F4724(t13 >> 1);
         t28 = *G<u32>(*G<u32>(t26 + 0x10) + 0x14);
@@ -15812,7 +15932,7 @@ GFUNC(0x1db780, u32, sub_1DB780, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         *G<float>(fr + 0x14) = t31 + 200.0f;
         t32 = (u32)sub_186438(t25 + 0xd98, fr + 0xc);
         t33 = (u32)sub_1863E8(t25 + 0xd98, 1);
-        t34 = (u32)sub_1DB588(r5, 0, 0, 0, 0.0f);
+        t34 = (u32)sub_1DB588(r5, 0, 0, 0, 0.0f, 0.0f, 0, 0, 0.0f, 0.0f);
         HAND(Ui_SelectElement1());
         return 0;
     }
@@ -15834,7 +15954,7 @@ L_1db918:
     r4 = r4 + 1;
     if (cnd_1db938) goto L_1db918;
     t42 = (u32)sub_173598(*G<u32>(*G<u32>(r5 + 8) + 0x14), 1);
-    t45 = (u32)sub_196990(*G<u32>(*G<u32>(r5 + 8) + 0x20), 1, 0, r3);
+    t45 = (u32)sub_196990(*G<u32>(*G<u32>(r5 + 8) + 0x20), 1, 0, r3, 0.0f, f1, 0, 0, f2, f3);
     t46 = (u32)sub_1DA3D0();
     t47 = (u32)sub_1F4758(1);
     t50 = (u32)sub_1863E8(*G<u32>(*G<u32>(r7) + 0x14) + 0xd98, 0);
@@ -15900,7 +16020,7 @@ L_1dbb8c:
 
 // 0x1dbe18: machine-generated draft
 // not decompiled yet: sub_20D6E8
-GFUNC(0x1dbe18, u32, sub_1DBE18, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1dbe18, u32, sub_1DBE18, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1)) {
     u32 r4{}, r5{}, r12{}, r14{};
     u32 t1{}, t11{}, t2{}, t4{}, t5{}, t6{}, t7{}, t8{};
     bool cnd_1dbe38{}, cnd_1dbe68{}, cnd_1dbeb0{}, cnd_1dbf4c{};
@@ -16335,7 +16455,7 @@ GFUNC(0x1dc070, u32, sub_1DC070, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 
 // 0x1dc580: machine-generated draft
 // not decompiled yet: sub_1E6574, sub_1E65D8, sub_1F4788
-GFUNC(0x1dc580, u32, sub_1DC580, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1dc580, u32, sub_1DC580, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r10{}, r14{};
     float f16{};
     u32 t1{}, t11{}, t12{}, t14{}, t17{}, t19{}, t20{}, t21{}, t24{}, t28{}, t29{}, t3{}, t32{}, t33{}, t35{}, t37{}, t39{}, t4{}, t41{}, t43{}, t47{}, t5{}, t6{}, t7{}, t8{};
@@ -16364,7 +16484,7 @@ GFUNC(0x1dc580, u32, sub_1DC580, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
             r0 = t5;
             r6 = ((t6 != 0) ? 0 : 1);
             if (t7 != 0) goto L_1dc624;
-            t8 = (u32)sub_1E65D8(r0, 0, 0, r3, f0);
+            t8 = (u32)sub_1E65D8(r0, 0, 0, r3, f0, f1, 0, 0, f2, f3);
             HAND(Fade_Start(*G<u32>(r10), 0.6000000238418579f, f16));
             r0 = 0;
             r1 = 0;
@@ -16377,7 +16497,7 @@ GFUNC(0x1dc580, u32, sub_1DC580, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
             if (t11 != 3) goto L_1dc684;
             goto L_1dc638;
         L_1dc624:
-            t12 = (u32)sub_1E65D8(r0, 0, 0, r3, f0);
+            t12 = (u32)sub_1E65D8(r0, 0, 0, r3, f0, f1, 0, 0, f2, f3);
             r0 = t12;
             r1 = 0;
             r2 = 0;
@@ -16484,7 +16604,7 @@ GFUNC(0x1dc82c, u32, sub_1DC82C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 
 // 0x1dc8b8: machine-generated draft
 // not decompiled yet: sub_1E6690
-GFUNC(0x1dc8b8, u32, sub_1DC8B8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2)) {
+GFUNC(0x1dc8b8, u32, sub_1DC8B8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 t1{};
     const Frame fr(40);   // 40 bytes of locals
     *G<u32>(fr + 0) = 0;
@@ -16493,7 +16613,7 @@ GFUNC(0x1dc8b8, u32, sub_1DC8B8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
     *G<u32>(fr + 0xc) = 2;
     *G<u32>(fr + 8) = 1;
     *G<u32>(fr + 4) = 0;
-    t1 = (u32)sub_1E6690(r0, 0, r1, r2, f0, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), f2, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
+    t1 = (u32)sub_1E6690(r0, 0, r1, r2, f0, f1, *G<u32>(fr + 0), *G<u32>(fr + 4), f2, f3, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
     return t1;
 }
 
@@ -16715,7 +16835,7 @@ L_1dd3b4:
 
 // 0x1ddaf0: machine-generated draft
 // not decompiled yet: sub_1F831C
-GFUNC(0x1ddaf0, u32, sub_1DDAF0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1ddaf0, u32, sub_1DDAF0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 t1{}, t2{}, t3{}, t5{};
     const Frame fr(40);   // 40 bytes of locals
     t1 = *G<u32>(r0 + 0xb28);
@@ -16725,18 +16845,17 @@ GFUNC(0x1ddaf0, u32, sub_1DDAF0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     *G<u32>(fr + 4) = 2;
     *G<u32>(fr + 8) = 0;
     *G<u32>(fr + 0xc) = 0;
-    t5 = (u32)sub_1F831C(*G<u32>(0x2ef708), 0, r1, r2, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
+    t5 = (u32)sub_1F831C(*G<u32>(0x2ef708), 0, r1, r2, f0, f1, *G<u32>(fr + 0), *G<u32>(fr + 4), f2, f3, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
     *G<u32>(r0 + 0xb28) = t5;
     return t5;
 }
 
 // 0x1de058: machine-generated draft
 // not decompiled yet: sub_165838, sub_1F293C
-GFUNC(0x1de058, u32, sub_1DE058, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1de058, u32, sub_1DE058, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r12{}, r14{};
-    float f1{}, f2{};
     u32 t1{}, t10{}, t11{}, t13{}, t14{}, t16{}, t17{}, t18{}, t19{}, t2{}, t20{}, t21{}, t23{}, t24{}, t25{}, t27{}, t3{}, t4{}, t5{}, t6{}, t8{}, t9{};
-    float t12{};
+    float t12{}, t28{}, t29{};
     u32 fl_1de0d4a{}, fl_1de0d4b{}, fl_1de164a{}, fl_1de164b{};
     const Frame fr(112);   // 112 bytes of locals
     t1 = *G<u32>(r0 + 0x148);
@@ -16760,11 +16879,13 @@ GFUNC(0x1de058, u32, sub_1DE058, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     if (t6 == 0) goto L_1de204;
     *G<u32>(fr + 0) = *G<u32>(r5 + 0x34);
     t8 = fcallx(r12, (u32)(u16)r6, fr + 0x10, fr + 0x44, fr + 0x48, 0.0f, 0.0f, *G<u32>(fr + 0));
+    t28 = xr.s3;
     r0 = t8;
     r3 = 0;
     r2 = 0;
     r1 = 0;
     r14 = 0;
+    f3 = t28;
     if (t8 == 0) goto L_1de204;
     t9 = *G<u8>(r4 + 0x14);
     r0 = t9;
@@ -16791,6 +16912,7 @@ GFUNC(0x1de058, u32, sub_1DE058, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         r7 = (u32)(u16)0;
         if (t14 != 0) {
             t16 = fcallx(r2, r0, *G<u32>(r5 + 0x34), r2, r3, f0, f1, *G<u32>(fr + 0), 0, f2);
+            t29 = xr.s3;
             fl_1de164a = fl_1de0d4a;
             fl_1de164b = fl_1de0d4b;
             r1 = 0;
@@ -16798,6 +16920,7 @@ GFUNC(0x1de058, u32, sub_1DE058, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
             r2 = (u32)((s32)t16 >> 0x10);
             r3 = 0;
             r14 = 0;
+            f3 = t29;
             r7 = (u32)(u16)t16 | ((u32)((s32)t16 >> 0x10) << 0x10);
         }
         *G<u16>(r8) = r7;
@@ -16822,7 +16945,7 @@ GFUNC(0x1de058, u32, sub_1DE058, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     *G<u32>(fr + 8) = fr + 0x4c;
     t20 = *G<u8>(fr + 0x48);
     t21 = *G<u8>(fr + 0x44);
-    t23 = (u32)sub_165838(*G<u32>(0x2ec890), fr + 0x10, t21, t20, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
+    t23 = (u32)sub_165838(*G<u32>(0x2ec890), fr + 0x10, t21, t20, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, f3, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
     r0 = 4;
     r1 = 0;
     r2 = 0;
@@ -16858,7 +16981,7 @@ L_1de204:
 
 // 0x1de540: machine-generated draft
 // not decompiled yet: sub_166128
-GFUNC(0x1de540, u32, sub_1DE540, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1de540, u32, sub_1DE540, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r6{}, r12{};
     u32 t1{}, t13{}, t2{}, t3{}, t5{}, t7{};
     bool cnd_1de540{}, cnd_1de578{};
@@ -16873,7 +16996,7 @@ GFUNC(0x1de540, u32, sub_1DE540, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     r2 = t3;
     if (!(cnd_1de540)) {
         *G<u32>(fr + 0) = *G<u8>(r0 + 0xb7);
-        t5 = (u32)sub_166128(r12, r1, r2, r3, 0.0f, 0.0f, *G<u32>(fr + 0));
+        t5 = (u32)sub_166128(r12, r1, r2, r3, f0, f1, *G<u32>(fr + 0), 0, f2, f3);
         return t5;
     }
 L_1de578:
@@ -16891,7 +17014,7 @@ L_1de578:
     *G<u8>(r12 + 0x13ae) = *G<u8>(r0 + 0x72);
     *G<u8>(r12 + 0x13af) = *G<u8>(r0 + 0x6c);
     *G<u32>(fr + 0) = *G<u8>(r0 + 0xb7);
-    t13 = (u32)sub_166128(r12, 0x2fd90c, r2, r3, 0.0f, 0.0f, *G<u32>(fr + 0));
+    t13 = (u32)sub_166128(r12, 0x2fd90c, r2, r3, f0, f1, *G<u32>(fr + 0), 0, f2, f3);
     return t13;
 }
 
@@ -17067,7 +17190,7 @@ GFUNC(0x1e0a0c, u32, sub_1E0A0C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 
 // 0x1e0b1c: machine-generated draft
 // not decompiled yet: sub_1E0C74, sub_1E9A50, sub_1EC9B4
-GFUNC(0x1e0b1c, u32, sub_1E0B1C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4)) {
+GFUNC(0x1e0b1c, u32, sub_1E0B1C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r12{}, r14{};
     u32 t11{}, t12{}, t13{}, t16{}, t17{}, t19{}, t2{}, t20{}, t3{}, t4{}, t6{}, t7{}, t8{}, t9{};
     bool cnd_1e0bbc{};
@@ -17078,7 +17201,7 @@ GFUNC(0x1e0b1c, u32, sub_1E0B1C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
     *G<u32>(r0) = r1;
     *G<u32>(r0 + 4) = r2;
     *G<u32>(r0 + 8) = 0;
-    t2 = (u32)sub_1E0C74(r0, 1, 0, r3);
+    t2 = (u32)sub_1E0C74(r0, 1, 0, r3, f0, 0.0f, 0, 0, f2, f3);
     t3 = *G<u32>(r0 + 8);
     r4 = r0;
     r1 = t3;
@@ -17135,7 +17258,7 @@ L_1e0c08:
             *G<u32>(fr + 4) = 0;
             *G<u32>(fr + 8) = 0;
             *G<u32>(fr + 0xc) = r9;
-            t19 = (u32)sub_1E9A50(r12, 1, *G<u32>(r7), 0, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
+            t19 = (u32)sub_1E9A50(r12, 1, *G<u32>(r7), 0, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), f2, f3, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
             r0 = t19;
             r1 = 0;
             r3 = 0;
@@ -17264,7 +17387,7 @@ L_1e1618:
 
 // 0x1e1674: machine-generated draft
 // not decompiled yet: sub_20DE98
-GFUNC(0x1e1674, u32, sub_1E1674, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1e1674, u32, sub_1E1674, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r14{};
     u32 t1{}, t3{};
     bool cnd_1e16ac{};
@@ -17308,7 +17431,7 @@ GFUNC(0x1e24dc, u32, sub_1E24DC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
     t1 = *G<float>(fr + 0x70);
     t2 = *G<float>(fr + 0x74);
     t3 = (u32)sub_1F293C(fr + 0x14);
-    t5 = (u32)sub_1E7398(0, (u32)(u16)r0, fr + 0x14);
+    t5 = (u32)sub_1E7398(0, (u32)(u16)r0, fr + 0x14, 0, f0, f1, 0, 0, f2, f3);
     t6 = (u32)sub_161658(r0 & 0xff);
     t8 = (u32)sub_1ED958(*G<u32>(0x2ef478), (u32)(u16)r0);
     *G<u32>(fr + 8) = r0 & 0xff;
@@ -17366,9 +17489,11 @@ GFUNC(0x1e2fb8, u32, sub_1E2FB8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 // not decompiled yet: sub_15BA44, sub_2057EC, sub_209E88
 GFUNC(0x1e31bc, u32, sub_1E31BC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r10{}, r11{}, r14{};
+    float f1{};
     u32 sv_1e321c_r0{}, t1{}, t10{}, t11{}, t12{}, t13{}, t14{}, t15{}, t16{}, t17{}, t18{}, t19{}, t2{}, t3{}, t6{}, t7{}, t8{}, t9{};
+    float t20{}, t21{};
     bool cnd_1e321c{}, cnd_1e32ec{};
-    t1 = (u32)sub_15BA44(r1, 0, r2, r3);
+    t1 = (u32)sub_15BA44(r1, 0, r2, r3, f0);
     r9 = r1;
     r11 = r0;
     r2 = 0;
@@ -17390,11 +17515,15 @@ GFUNC(0x1e31bc, u32, sub_1E31BC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
             r6 = 0x2f0b64;
             if (t3 != 0) {
                 t6 = vcall(r5, 2, *G<u32>(*G<u32>(r5) + 8), r2, r3);
+                t21 = xr.s1;
+                t20 = xr.s0;
                 r0 = t6;
                 r1 = 0;
                 r2 = 0;
                 r3 = 0;
                 r14 = 0;
+                f0 = t20;
+                f1 = t21;
             L_1e320c:
                 if (r0 == r6) {
                     if (r5 == 0) goto L_1e3264;
@@ -17438,7 +17567,7 @@ GFUNC(0x1e31bc, u32, sub_1E31BC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
                 r0 = 1;
                 if ((s32)(t14 & 0x3fffffff) <= (s32)(u32)((s32)(t12 - t13) >> 2)) {
                     t15 = ((r1 != 0) ? (((r1 == 0) ? 1 : r1) << 1) : ((r1 == 0) ? 1 : r1));
-                    t16 = (u32)sub_2057EC(r4, t15);
+                    t16 = (u32)sub_2057EC(r4, t15, 0, 0, f0, f1);
                     r1 = 0;
                     r0 = t16;
                     r2 = 0;
@@ -17531,7 +17660,7 @@ L_1e3730:
 
 // 0x1e39cc: machine-generated draft
 // not decompiled yet: sub_2964D0
-GFUNC(0x1e39cc, u32, sub_1E39CC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1e39cc, u32, sub_1E39CC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 t1{}, t2{};
     t1 = (u32)sub_2964D0(r0, 5);
     *G<u32>(t1 + 0x48) = 1;
@@ -17576,7 +17705,7 @@ GFUNC(0x1e39cc, u32, sub_1E39CC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 
 // 0x1e3d3c: machine-generated draft
 // not decompiled yet: sub_1E3FAC, sub_1E40BC, sub_1F27E4, sub_1F3F60, sub_209FA8
-GFUNC(0x1e3d3c, u32, sub_1E3D3C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4)) {
+GFUNC(0x1e3d3c, u32, sub_1E3D3C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r10{}, r14{};
     u32 t1{}, t10{}, t11{}, t12{}, t14{}, t16{}, t3{}, t5{}, t6{}, t8{};
     const Frame fr(44, 4);   // 40 bytes of locals, 1 stack arguments
@@ -17596,7 +17725,7 @@ GFUNC(0x1e3d3c, u32, sub_1E3D3C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
     if (r0 == 3) goto L_1e3e34;
     if (r5 != 0) { *G<u32>(r2) = r6; }
     *G<u32>(fr + 0) = r10;
-    t5 = (u32)sub_1F27E4(*G<u32>(r9), (u32)(u16)r6, r8, r7, 0.0f, 0.0f, *G<u32>(fr + 0));
+    t5 = (u32)sub_1F27E4(*G<u32>(r9), (u32)(u16)r6, r8, r7, f0, f1, *G<u32>(fr + 0), 0, f2, f3);
     r1 = 0;
     r0 = t5;
     r3 = 0;
@@ -17650,7 +17779,7 @@ L_1e3e34:
     r14 = 0;
     if ((s32)t14 < (s32)0) goto L_1e3dc0;
     *G<u32>(fr + 0) = r10;
-    t16 = (u32)sub_1F27E4(*G<u32>(r9), (u32)(u16)r0, r8, r7, 0.0f, 0.0f, *G<u32>(fr + 0));
+    t16 = (u32)sub_1F27E4(*G<u32>(r9), (u32)(u16)r0, r8, r7, f0, f1, *G<u32>(fr + 0), 0, f2, f3);
     r1 = 0;
     r0 = t16;
     r3 = 0;
@@ -17892,9 +18021,9 @@ GFUNC(0x1e4b78, u32, sub_1E4B78, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 // 0x1e4d30: machine-generated draft
 // not decompiled yet: sub_1D530C, sub_20BDE8
 EXTRA_RESULTS(0x1e4d30, 2)
-GFUNC(0x1e4d30, u32, sub_1E4D30, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1e4d30, u32, sub_1E4D30, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r6{}, r7{}, r14{};
-    float f1{}, f2{}, f3{}, f16{};
+    float f16{};
     u32 t1{}, t10{}, t12{}, t13{}, t15{}, t16{}, t17{}, t18{}, t2{}, t20{}, t22{}, t23{}, t25{}, t26{}, t27{}, t28{}, t30{}, t34{}, t35{}, t4{}, t5{}, t7{}, t8{};
     const Frame fr(40);   // 40 bytes of locals
     t1 = *G<u32>(r0 + 4);
@@ -17932,7 +18061,7 @@ GFUNC(0x1e4d30, u32, sub_1E4D30, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         f3 = (float)r5;
         r0 = ftou((f0 + (float)r5 * 0.5f));
         if (t5 != 0) {
-            t7 = (u32)sub_1D530C(*G<u32>(r4 + 4), r1, 0, r3, f0, f16);
+            t7 = (u32)sub_1D530C(*G<u32>(r4 + 4), r1, 0, r3, f0, f16, 0, 0, f2, f3);
             t8 = xr.r1;
             r0 = t7;
             r2 = 0;
@@ -17947,7 +18076,7 @@ L_1e4df8:
     *G<u8>(r4 + 0x215) = r0;
     *G<u8>(r4 + 0x216) = r0;
     *G<u8>(r4 + 0x1ce) = 6;
-    t10 = (u32)sub_1D530C(*G<u32>(r4 + 4), r6, 0, r3, f0, f16);
+    t10 = (u32)sub_1D530C(*G<u32>(r4 + 4), r6, 0, r3, f0, f16, 0, 0, f2, f3);
     t12 = *G<u32>(r4);
     t13 = *G<u8>(r4 + 0x1cf);
     t15 = vcallx(r4, 7, t13, 0, *G<u32>(t12 + 0x1c), 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8));
@@ -17960,7 +18089,7 @@ L_1e4e40:
         t18 = *G<u8>(r4 + 0x217);
         r1 = t18;
         if (t18 == 0) goto L_1e4dec;
-        t20 = (u32)sub_1D530C(*G<u32>(r4 + 4), r1, 0, r3, f0, f16);
+        t20 = (u32)sub_1D530C(*G<u32>(r4 + 4), r1, 0, r3, f0, f16, 0, 0, f2, f3);
         t22 = *G<u32>(r4);
         t23 = *G<u8>(r4 + 0x1cf);
         t25 = vcallx(r4, 7, t23, 1, *G<u32>(t22 + 0x1c), 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8));
@@ -17973,7 +18102,7 @@ L_1e4e40:
     t28 = *G<u8>(r4 + 0x21a);
     r1 = t28;
     if (t28 == 0) goto L_1e4dec;
-    t30 = (u32)sub_1D530C(*G<u32>(r4 + 4), r1, 0, r3, f0, f16);
+    t30 = (u32)sub_1D530C(*G<u32>(r4 + 4), r1, 0, r3, f0, f16, 0, 0, f2, f3);
     t34 = vcallx(r4, 7, 5, 0, *G<u32>(*G<u32>(r4) + 0x1c), 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8));
     t35 = xr.r1;
     return (xr.r1 = t35, t34);
@@ -17981,7 +18110,7 @@ L_1e4e40:
 
 // 0x1e52ac: machine-generated draft
 // not decompiled yet: sub_1F3300, sub_1F3C04, sub_1F3C9C
-GFUNC(0x1e52ac, u32, sub_1E52AC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1e52ac, u32, sub_1E52AC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r10{}, r11{}, r14{};
     u32 t1{}, t10{}, t11{}, t13{}, t14{}, t16{}, t17{}, t18{}, t2{}, t20{}, t22{}, t28{}, t30{}, t4{}, t5{}, t6{}, t7{}, t8{}, t9{};
     float t24{};
@@ -18064,7 +18193,7 @@ L_1e5378:
     *G<u32>(fr + 4) = r7;
     *G<u32>(fr + 8) = r7;
     t18 = *G<u32>(t17);
-    t20 = (u32)sub_1F3C9C(*G<u32>(r8), 0, t18, 0, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
+    t20 = (u32)sub_1F3C9C(*G<u32>(r8), 0, t18, 0, f0, f1, *G<u32>(fr + 0), *G<u32>(fr + 4), f2, f3, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
     *G<u32>(r6 + 0xc) = t20;
     t22 = *G<u32>(*G<u32>(r6 + 4) + 0x10);
     *G<u32>(fr + 0xc) = *G<u32>(t22 + 0x14);
@@ -18079,7 +18208,7 @@ L_1e5378:
 
 // 0x1e5f24: machine-generated draft
 // not decompiled yet: sub_1D841C, sub_1E2914
-GFUNC(0x1e5f24, u32, sub_1E5F24, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1e5f24, u32, sub_1E5F24, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r14{};
     u32 t11{}, t2{}, t4{}, t6{}, t7{}, t8{};
     const Frame fr(32);   // 32 bytes of locals
@@ -18100,7 +18229,7 @@ GFUNC(0x1e5f24, u32, sub_1E5F24, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         if (t4 == 2) { *G<u8>(fr + 0xe) = ((t4 == 2) ? 3 : t4); }
         r0 = ((t4 == 2) ? 3 : t4);
     }
-    t6 = (u32)sub_1E2914(*G<u32>(0x2ef708), fr + 0);
+    t6 = (u32)sub_1E2914(*G<u32>(0x2ef708), fr + 0, 0, 0, f0, f1, 0, 0, f2, f3);
     *G<u32>(r4 + 4) = t6;
     t7 = *G<u8>(fr + 0xe);
     if (t7 == 3) { t8 = *G<u8>(r4 + 9); }
@@ -18209,7 +18338,7 @@ GFUNC(0x1e6c88, u32, sub_1E6C88, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 
 // 0x1e6ed8: machine-generated draft
 // not decompiled yet: sub_1F3C9C, sub_20BDE8
-GFUNC(0x1e6ed8, u32, sub_1E6ED8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1e6ed8, u32, sub_1E6ED8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r10{}, r11{}, r14{};
     float f16{}, f17{};
     u32 t1{}, t10{}, t13{}, t15{}, t16{}, t17{}, t18{}, t2{}, t3{}, t5{}, t7{};
@@ -18250,7 +18379,7 @@ GFUNC(0x1e6ed8, u32, sub_1E6ED8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         *G<u32>(fr + 0) = r10;
         *G<u32>(fr + 8) = r9;
         t3 = *G<u32>(r8 + (r6 << 2));
-        t5 = (u32)sub_1F3C9C(*G<u32>(r11), 0, t3, 0, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
+        t5 = (u32)sub_1F3C9C(*G<u32>(r11), 0, t3, 0, f0, f1, *G<u32>(fr + 0), *G<u32>(fr + 4), f2, f3, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
         *G<u32>(*G<u32>(r4 + 8) + (((r6 + (r6 << 2)) + (r6 << 3)) << 2)) = t5;
         t7 = *G<u32>(t5 + 0x10);
         *G<u32>(t7 + 0x10) = *G<u32>(t7 + 0x10) & 0xfffffff8;
@@ -18317,7 +18446,7 @@ L_1e7250:
 
 // 0x1e7398: machine-generated draft
 // not decompiled yet: sub_1E8188, sub_1F256C
-GFUNC(0x1e7398, u32, sub_1E7398, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1e7398, u32, sub_1E7398, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r14{};
     u32 t2{}, t7{}, t9{};
     const Frame fr(104);   // 104 bytes of locals
@@ -18355,13 +18484,13 @@ GFUNC(0x1e7398, u32, sub_1E7398, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     t7 = (u32)sub_1E8188(*G<u32>(r7), 0x1c, r5, fr + 0x14);
     *G<u32>(fr + 0) = fr + 0xc;
     *G<u32>(fr + 4) = fr + 0x14;
-    t9 = (u32)sub_1F256C(r6, r4, *G<u8>(fr + 0x10), fr + 0x30, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
+    t9 = (u32)sub_1F256C(r6, r4, *G<u8>(fr + 0x10), fr + 0x30, f0, f1, *G<u32>(fr + 0), *G<u32>(fr + 4), f2, f3, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
     return t9;
 }
 
 // 0x1e6788: machine-generated draft
 // not decompiled yet: sub_205430, sub_20DCD8
-GFUNC(0x1e6788, u32, sub_1E6788, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x1e6788, u32, sub_1E6788, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r14{};
     u32 t1{}, t11{}, t12{}, t15{}, t16{}, t17{}, t18{}, t19{}, t21{}, t22{}, t3{}, t4{}, t5{}, t7{}, t9{};
     float t8{};
@@ -18416,7 +18545,7 @@ L_1e6824:
     r0 = t17;
     if ((t17 & 4) != 0) {
         t18 = *G<u32>(r4 + 0x34);
-        t19 = fcall(t18, t18, r1, r2, r3);
+        t19 = fcallx(t18, t18, r1, r2, r3, f0);
         r0 = t19;
         r1 = 0;
         r2 = 0;

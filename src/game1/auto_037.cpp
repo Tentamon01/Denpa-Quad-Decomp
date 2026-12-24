@@ -233,7 +233,7 @@ GFUNC(0x2b54cc, u32, sub_2B54CC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 }
 
 // 0x2b54f8: machine-generated draft
-GFUNC(0x2b54f8, u32, sub_2B54F8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+GFUNC(0x2b54f8, u32, sub_2B54F8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
     *G<u32>(0x2ef5a8) = 0xffffffff;
     *G<u32>(0x2ef5ac) = 0xffffffff;
     *G<u32>(0x2ef5b0) = 0;

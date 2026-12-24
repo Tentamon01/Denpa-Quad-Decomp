@@ -5,6 +5,8 @@
 #include "../ctr/guest.h"
 #include "../platform/platform.h"
 #include <vector>
+#include <unordered_map>
+#include <windows.h>
 #include <cstring>
 #include <cstdio>
 #include <algorithm>
@@ -15,10 +17,15 @@ namespace render {
 u32 drawn = 0; bool trace = false; static u32 lit_pixels(u32 w, u32 h);
 // ---------------------------------------------------------------- recording: [mark | kind][bytes of data] data, in units of 8 bytes, at the game's current list position (0x2f01a8)
 enum : u32 { MARK = 0x9C4D0000, TARGET = 1, VIEWPORT, SCISSOR, PROGRAM, TEXTURE, STAGES, BUFFER, BLEND, ALPHA, DEPTH, CULL, CONSTANTS, LIGHT, QUADS, MESH };
+// Data of more than 8 bytes is kept outside the list, which only holds its number: the game sizes its lists for its own commands, some of them tightly, and ours would not always fit.
+// A place in a list owns its data until something else is recorded there, so lists that the game keeps and draws again stay valid.
+static std::unordered_map<u32, std::vector<u8>> g_data; static SRWLOCK g_data_lock = SRWLOCK_INIT; enum : u32 { OUTSIDE = 0x80000000 };
 static void put(u32 kind, const void* a, u32 na, const void* b = nullptr, u32 nb = 0) {
-    u32& at = *G<u32>(0x2f01a8); if (!at) return; const u32 n = (na + nb + 7) & ~7u; const u32 end = *G<u32>(0x2f01ac);
-    if (end && at < end && at + 8 + n > end) { static int told = 0; if (told++ < 5) platform::log("a drawing list is full (%u bytes more)", 8 + n); return; }
-    u32* p = G<u32>(at); p[0] = MARK | kind; p[1] = n; if (n) p[2 + n / 4 - 1] = 0; memcpy(p + 2, a, na); if (nb) memcpy((u8*)(p + 2) + na, b, nb); at += 8 + n;
+    u32& at = *G<u32>(0x2f01a8); if (!at) return; const u32 n = (na + nb + 7) & ~7u, need = n > 8 ? 16 : 8 + n; const u32 end = *G<u32>(0x2f01ac);
+    if (end && at <= end && at + need > end) { static int told = 0; if (told++ < 5) platform::log("a drawing list is full (%u bytes more)", need); return; }
+    u32* p = G<u32>(at); p[0] = MARK | kind; p[1] = n; u8* d = (u8*)(p + 2);
+    if (n > 8) { p[1] = n | OUTSIDE; p[2] = at; p[3] = 0; AcquireSRWLockExclusive(&g_data_lock); std::vector<u8>& v = g_data[at]; v.assign(n, 0); d = v.data(); } else if (n) p[2] = p[3] = 0;
+    memcpy(d, a, na); if (nb) memcpy(d + na, b, nb); if (n > 8) ReleaseSRWLockExclusive(&g_data_lock); at += need;
 }
 void target(const Target& t) { put(TARGET, &t, sizeof t); }
 void viewport(int x, int y, int w, int h) { const s32 v[4] = {x, y, w, h}; put(VIEWPORT, v, sizeof v); }
@@ -200,8 +207,12 @@ static void draw_mesh(const Mesh& m) {
 void run(const u8* p, u32 bytes) {
     if (!g_ready) return; const u8* end = p + bytes; if (trace) platform::log("list %08x, %x bytes", (u32)(uintptr_t)p, bytes); u32 skipped = 0;
     while (p + 8 <= end) {
-        const u32* h = (const u32*)p; if ((h[0] & 0xffff0000) != MARK || h[1] > (u32)(end - p) - 8) { p += 8; skipped += 8; continue; }      // (anything else in the buffer is not for this renderer)
-        const u32* d = h + 2; if (trace) {
+        const u32* q = (const u32*)p; const bool outside = q[1] & OUTSIDE; const u32 size = q[1] & ~OUTSIDE, here = outside ? 8 : size;
+        if ((q[0] & 0xffff0000) != MARK || here > (u32)(end - p) - 8) { p += 8; skipped += 8; continue; }      // (anything else in the buffer is not for this renderer)
+        static std::vector<u32> h; h.resize(2 + std::max(size, 8u) / 4); h[0] = q[0]; h[1] = size;
+        if (outside) { AcquireSRWLockExclusive(&g_data_lock); const auto x = g_data.find(q[2]); const bool ok = x != g_data.end() && x->second.size() == size; if (ok) memcpy(&h[2], x->second.data(), size); ReleaseSRWLockExclusive(&g_data_lock); if (!ok) { p += 16; continue; } }
+        else memcpy(&h[2], q + 2, size);
+        const u32* d = &h[2]; if (trace) {
             static const char* N[] = {"", "target", "viewport", "scissor", "program", "texture", "stages", "buffer", "blend", "alpha", "depth", "cull", "constants", "light", "quads", "mesh"}; char b[400]; int n = snprintf(b, sizeof b, "  %s", N[h[0] & 15]);
             for (u32 i = 0; i < h[1] / 4 && i < 16; ++i) { const float f = *(const float*)&d[i]; n += (h[0] & 15) == CONSTANTS && i > 1 ? snprintf(b + n, sizeof b - n, " %g", f) : snprintf(b + n, sizeof b - n, " %x", d[i]); } platform::log("%s", b);
         }
@@ -223,7 +234,7 @@ void run(const u8* p, u32 bytes) {
         case MESH: if (trace) { const Mesh& m = *(const Mesh*)d; const float* f = (const float*)(uintptr_t)m.a[0].address; platform::log("   place at %08x step %u type %u x%u: %g %g %g, fixed %g %g; texture place at %08x", m.a[0].address, m.a[0].stride, m.a[0].type, m.a[0].count, f ? f[0] : 0, f ? f[1] : 0, f ? f[2] : 0, m.a[0].fixed[0], m.a[0].fixed[3], m.a[4].address); }
             draw_mesh(*(const Mesh*)d); if (trace) platform::log("   -> %u lit, error %x", lit_pixels(240, 400), glGetError()); break;
         }
-        p += 8 + h[1];
+        p += 8 + here;
     }
     if (trace && skipped) platform::log("  (%x bytes of the original's own commands)", skipped);
     static int errors = 0; if (const GLenum e = glGetError()) if (errors++ < 8) platform::log("OpenGL error %04x", e);
