@@ -15,7 +15,7 @@ void font(const u8* file, u32 size);                            // one of the ga
 void tell(const State&);                                        // from the game's thread
 bool beaten(int id); void beat(int id);                         // which monsters were beaten so far; kept in save\monsters_beaten.txt, not in the game's own save
 struct Layer { const void* bgra; int x, y, w, h; u32 number; }; // premultiplied, first line at the top; number changes with the contents
-bool take(int w, int h, int bx, int by, int bw, int bh, Layer out[5]);      // from the graphics thread: the newest finished pictures for a window of this size (background, party, right, items, skills); must be followed by give_back
+bool take(int w, int h, int bx, int by, int bw, int bh, Layer out[7]);      // from the graphics thread: the newest finished pictures for a window of this size (background, party, right, items, skills; 5 and 6: the audience on the left and right, to be drawn right after the background); must be followed by give_back
 void give_back();
 // menu: what a fight waits for: 0 nothing, 1 orders, 2 what one member (who) should do, 3 for whom, 4 against whom, 5 with which item
 enum { SKILL = 100, ITEM = 200, PAGE = 300, AUTO = 400, NO_SKILLS, RUN, ATTACK, OWN_SKILL, USE_ITEM, BACK, CARD = 500, FOE = 600 };      // what can be clicked: + the member's or the row's number

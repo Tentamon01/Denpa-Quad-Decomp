@@ -1,6 +1,7 @@
 // Carries out the requests the game leaves for the graphics unit and tells it when they are done.
 // The shared block holds two lists: finished signals (byte 0 first entry, 1 count, 12.. ids) and, from 0x800, requests (byte 0 first, 1 count, entries of 32 bytes from 0x820).
 #ifndef DENPA_ORACLE
+#include "portrait.h"
 #include "../platform/options.h"
 #include "stubs.h"
 #include "../ctr/autolib.h"
@@ -26,7 +27,7 @@ static u32 g_count[5]; static double g_time[2], g_longest;      // seconds spent
 // Like the console's graphics unit this runs beside the program: a thread that draws while the game goes on, and reports what is finished. The game leaves the memory it gave alone until then.
 extern char g_picture[300];
 static const HANDLE g_work = CreateEventA(nullptr, FALSE, FALSE, nullptr); static volatile LONG g_refresh, g_save; static char g_save_as[300];      // (a picture asked for: written by the screen's thread, done by the drawing thread)
-static volatile LONG g_portrait; static char g_portrait_as[600];
+static volatile LONG g_portrait; bool portrait_waits() { return g_portrait != 0; } static char g_portrait_as[600];
 void portrait_shot(const char* path) { snprintf(g_portrait_as, sizeof g_portrait_as, "%s", path); InterlockedExchange(&g_portrait, 1); }
 static void carry_out(const u32* e) {
     switch (e[0] & 0xff) {
@@ -51,7 +52,7 @@ static void refresh() {                                         // shows both sc
     static u32 frame = 0; ++frame; render::tick();
     static const char* pic = getenv("DENPA_PICTURE"); static const u32 every = getenv("DENPA_EVERY") ? (u32)atoi(getenv("DENPA_EVERY")) : 60;      // for tests: pictures of the window
     if (pic && frame % every == 0) { char n[300]; snprintf(n, sizeof n, "%s_%05u.bmp", pic, frame); render::save_picture(n); }
-    if (g_portrait && !render::top_is_empty()) { render::save_top(g_portrait_as); InterlockedExchange(&g_portrait, 0); }      // (every second picture of the title screen is a stored copy of the one before, which portrait mode leaves out)
+    if (g_portrait && !render::top_is_empty()) { if (g_portrait_as[0]) render::save_top(g_portrait_as); else portrait::take_frame(); InterlockedExchange(&g_portrait, 0); }      // (every second picture of the title screen is a stored copy of the one before, which portrait mode leaves out)
     if (InterlockedExchange(&g_save, 0)) render::save_picture(g_save_as);
     render::next_picture();
 }

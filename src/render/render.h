@@ -1,6 +1,7 @@
 // The PC renderer (OpenGL 3.3). The game's drawing functions (src/game1/gfx_*.cpp) describe each step with one of the small commands below; the commands are kept in the
 // buffers the game already has for that purpose, because the game records some lists once and shows them again every frame. render::run() carries out a finished list.
 #pragma once
+#include <vector>
 #include "../ctr/types.h"
 namespace render {
 enum Program : u32 { LAYOUT, WORDS, POSITION, COLOUR, TEXTURED, LIT, WINDOW, MODEL, PARTICLE, PROGRAMS };
@@ -26,7 +27,7 @@ extern u32 only_background;     // not 0: the picture shows models only, on this
 extern bool sharp_textures;     // sharpen.inc: larger copies of the game's textures
 extern bool between_on, half_rate; void next_picture();     // between.inc: pictures between the game's steps; half_rate: the game makes 30 steps a second
 void set_scale(u32 times);      // how many points the pictures have for one of the original's, in both directions
-void tick(); bool top_is_empty(); bool save_top(const char* path);     // the upper screen as a .bmp
+void tick(); bool top_is_empty(); bool save_top(const char* path); bool read_top(std::vector<u32>& to, int& w, int& h);     // the upper screen as a .bmp
 extern bool trace;     // for tests: writes every step down
 extern u32 drawn;      // draws since the start
 // textures.cpp

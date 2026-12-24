@@ -27,7 +27,7 @@ namespace Gdiplus { using std::min; using std::max; }
 using namespace Gdiplus;
 namespace {
 struct Paper { std::vector<u32> dots; int x = 0, y = 0, w = 0, h = 0; u32 number = 0; struct Hit { int x, y, w, h, code; }; std::vector<Hit> hits; }; std::vector<Paper::Hit> g_hits;
-SRWLOCK g_lock = SRWLOCK_INIT, g_shown = SRWLOCK_INIT; HANDLE g_wake; side::State g_state; bool g_told; int g_size[6]; Paper g_paper[5]; std::atomic<int> g_lower{1}; int g_paper_size[6];
+SRWLOCK g_lock = SRWLOCK_INIT, g_shown = SRWLOCK_INIT; HANDLE g_wake; side::State g_state; bool g_told; int g_size[6]; Paper g_paper[7]; std::atomic<int> g_lower{1}; int g_paper_size[6];
 const Color INK(255, 255, 255, 255), DARK(255, 38, 24, 18), GOLD(255, 255, 214, 92), SOFT(255, 206, 226, 190), WOOD(255, 132, 80, 40), WOOD2(255, 98, 56, 28);
 struct Face { std::unique_ptr<Bitmap> picture; std::vector<u32> on_black; int tries = 0; }; std::map<std::string, Face> g_faces; bool g_arrived;      // the figure without background, three times the original's size
 PROCESS_INFORMATION g_helper; std::wstring g_dir; std::string g_asked; double g_since; int g_failures;
@@ -79,6 +79,30 @@ void little_one(Graphics& g, float x, float foot, float high, const side::Look& 
     auto f = g_faces.find(key(m)); if (f == g_faces.end() || !f->second.picture) return; SolidBrush shade(Color(50, 0, 30, 0)); g.FillEllipse(&shade, x - high * 0.22f, foot - high * 0.045f, high * 0.44f, high * 0.09f);
     Bitmap* b = f->second.picture.get(); const float all = (float)b->GetHeight(), z = high / (all * 0.76f), w = all * 0.7f; g.DrawImage(b, RectF(x - w * z / 2, foot - all * 0.87f * z, w * z, all * z), (b->GetWidth() - w) / 2, 0, w, all, UnitPixel);
 }
+// ---- the audience: every figure plays loops of the game's own animations, recorded by the helper, and reacts to what happens
+struct Clip { int w = 0, h = 0, count = 0, mid = 0, ground = 0, tries = 0; std::vector<std::unique_ptr<Bitmap>> frames; }; std::map<std::string, Clip> g_clips; bool g_crowd;
+enum { CALM, CHEER, JOY, WORRY, MOODS }; const int CLIPS[MOODS] = {28, 31, 18, 33};
+struct Actor { std::string who; int mood = CALM; double since = 0; }; Actor g_actor[10]; double g_joy_until, g_worry_until;
+Clip* clip_of(const side::Look& m, int mood) { auto f = g_clips.find(key(m) + (char)('a' + mood)); return f != g_clips.end() && f->second.count ? &f->second : nullptr; }
+void feel(const side::State& s, const side::State& was) {
+    const double t = platform::time_seconds(); if (!s.battle) { if (was.battle && t > g_worry_until) g_joy_until = t + 3; return; }
+    if (was.battle) for (int i = 0; i < s.enemies && i < was.enemies; ++i) if (s.e[i].hp <= 0 && was.e[i].hp > 0) g_joy_until = t + 3;
+    for (int i = 0; i < s.members; ++i) if (s.m[i].hp <= 0 && (!was.battle || i >= was.members || was.m[i].hp > 0)) g_worry_until = t + 4;
+}
+int wish(const side::State& s, int i, double t) {              // what this one feels like now; not all do the same at the same time
+    int low = 0; for (int k = 0; k < s.members; ++k) low += s.m[k].hp * 4 <= s.m[k].max_hp; const int turn = (int)(t / 4) + i * 3; if (t < g_worry_until) return WORRY; if (t < g_joy_until) return i % 4 == 3 ? CHEER : JOY;
+    if (s.battle) return low * 2 > s.members ? (turn % 3 ? WORRY : CHEER) : turn % 4 == 0 ? CALM : turn % 4 == 2 ? JOY : CHEER; return turn % 9 == 0 ? CHEER : CALM;
+}
+void crowd(Graphics& g, const side::State& s, int side_, int h, float x0, float wide, bool cards) {
+    const float u = h / 100.0f; const int all = s.standing, there = cards ? all : all / 2, n = side_ ? there : all - there, first = side_ ? all - there : 0, front = (n + 1) / 2; if (!n) return; const float step = wide / front; const double t = platform::time_seconds();
+    for (int row = 1; row >= 0; --row) { const int k = row ? n - front : front; const float high = std::min(u * (row ? 18 : 22), step * 1.55f); for (int i = 0; i < k; ++i) {
+        const int at = first + i + (row ? front : 0); const side::Look& m = s.stand[at]; const float x = step * (row ? i + (k == front ? 0.70f : 1.0f) : i + (n > 1 && k == n - front ? 0.32f : 0.5f)), foot = h * (row ? 0.885f : 0.975f); Actor& a = g_actor[at];
+        if (a.who != key(m)) { a.who = key(m); a.mood = CALM; a.since = t - at * 0.37; } Clip* c = clip_of(m, a.mood); int frame = c ? (int)((t - a.since) * 15) : 0;
+        if (!c || frame >= c->count) { const int w = wish(s, at, t); if (Clip* other = clip_of(m, w)) { a.mood = w; c = other; } a.since = c ? t : a.since; frame = 0; if (c && frame >= c->count) frame = 0; }
+        if (!c) { little_one(g, x, foot, high, m); continue; }
+        SolidBrush shade(Color(50, 0, 30, 0)); g.FillEllipse(&shade, x - high * 0.22f, foot - high * 0.045f, high * 0.44f, high * 0.09f); const float z = high / 205; Bitmap* b = c->frames[(size_t)frame].get(); g.DrawImage(b, RectF(x - c->mid * z, foot - c->ground * z, c->w * z, c->h * z), 0, 0, (float)c->w, (float)c->h, UnitPixel); } }
+    (void)x0;
+}
 void background(Graphics& g, int w, int h, int bx, int bw, bool cards, const side::State& party) {
     LinearGradientBrush sky(PointF(0, -1), PointF(0, (float)h), Color(255, 74, 150, 224), Color(255, 214, 242, 252)); g.FillRectangle(&sky, 0, 0, w, h); const float u = h / 100.0f;
     static const Color rain[] = {Color(120, 240, 70, 60), Color(120, 255, 150, 30), Color(120, 250, 210, 40), Color(120, 110, 200, 60), Color(120, 40, 190, 220), Color(120, 90, 110, 230)};
@@ -89,7 +113,7 @@ void background(Graphics& g, int w, int h, int bx, int bw, bool cards, const sid
         LinearGradientBrush f(PointF(0, h * base - high * u - 1), PointF(0, h + 10.0f), a, b); g.FillPolygon(&f, p.data(), (int)p.size()); };
     hill(0.80f, 4, 22, 0.5f, Color(255, 142, 208, 120), Color(255, 96, 176, 92)); hill(0.88f, 3, 15, 2.2f, Color(255, 104, 188, 92), Color(255, 56, 138, 72));
     // on both sides, or all on the right where the panel leaves no room; the first ones in front
-    const int right = bx + bw, all = party.standing, there = cards ? all : all / 2; if (bx < u * 11) { for (int i = 0; i < all && i < 2; ++i) little_one(g, bx + bw * (i ? 0.95f : 0.05f), h * 0.985f, bw * 0.17f, party.stand[i]); return; }
+    if (g_crowd) return; const int right = bx + bw, all = party.standing, there = cards ? all : all / 2; if (bx < u * 11) { for (int i = 0; i < all && i < 2; ++i) little_one(g, bx + bw * (i ? 0.95f : 0.05f), h * 0.985f, bw * 0.17f, party.stand[i]); return; }
     for (int s = 0; s < 2; ++s) { const int n = s ? there : all - there, first = s ? all - there : 0, front = (n + 1) / 2; if (!n) continue; const float a = s ? (float)right : 0, wide = s ? (float)(w - right) : (float)bx, step = wide / front;
         for (int row = 1; row >= 0; --row) { const int k = row ? n - front : front; const float high = std::min(u * (row ? 18 : 22), step * 1.55f); for (int i = 0; i < k; ++i) little_one(g, a + step * (row ? i + (k == front ? 0.70f : 1.0f) : i + (n > 1 && k == n - front ? 0.32f : 0.5f)), h * (row ? 0.885f : 0.975f), high, party.stand[first + i + (row ? front : 0)]); } }
 }
@@ -199,17 +223,23 @@ void put(int n, Paper&& p) { static u32 number = 0; p.number = ++number; Acquire
 
 // ---- faces
 void helper_ends() { if (g_helper.hProcess) { TerminateProcess(g_helper.hProcess, 0); WaitForSingleObject(g_helper.hProcess, 2000); CloseHandle(g_helper.hProcess); CloseHandle(g_helper.hThread); g_helper = {}; } g_asked.clear();
-    if (!g_dir.empty()) { for (const wchar_t* n : {L"\\look.txt", L"\\look.tmp", L"\\look.bmp"}) DeleteFileW((g_dir + n).c_str()); } }
+    if (!g_dir.empty()) { for (const wchar_t* n : {L"\\look.txt", L"\\look.tmp", L"\\look.bmp", L"\\clip.raw"}) DeleteFileW((g_dir + n).c_str()); } }
 bool helper_starts() {
     if (g_dir.empty()) { wchar_t t[MAX_PATH]; GetTempPathW(MAX_PATH, t); g_dir = std::wstring(t) + L"DenpaMenPC_side_" + std::to_wstring(GetCurrentProcessId()); CreateDirectoryW(g_dir.c_str(), nullptr); }
     wchar_t exe[MAX_PATH]; GetModuleFileNameW(nullptr, exe, MAX_PATH); std::wstring c = L"\"" + std::wstring(exe) + L"\""; auto arg = [&](int n, const char* other) { const char* a = __argc > n ? __argv[n] : other; wchar_t w[MAX_PATH]; MultiByteToWideChar(CP_ACP, 0, a, -1, w, MAX_PATH); c += L" \"" + std::wstring(w) + L"\""; };
     arg(1, "data/1"); arg(2, "data/1/game.cxi"); c += L" --portraits \"" + g_dir + L"\" " + std::to_wstring(GetCurrentProcessId());
-    std::vector<wchar_t> env; wchar_t* all = GetEnvironmentStringsW(); for (const wchar_t* e = all; *e; e += wcslen(e) + 1) if (wcsncmp(e, L"DENPA_", 6)) env.insert(env.end(), e, e + wcslen(e) + 1); for (const std::wstring& v : {L"DENPA_PORTRAITS=" + g_dir, std::wstring(L"DENPA_PORTRAIT_SCALE=3")}) env.insert(env.end(), v.c_str(), v.c_str() + v.size() + 1); env.push_back(0); FreeEnvironmentStringsW(all);      // (without a test's settings)
+    std::vector<wchar_t> env; wchar_t* all = GetEnvironmentStringsW(); for (const wchar_t* e = all; *e; e += wcslen(e) + 1) if (wcsncmp(e, L"DENPA_", 6)) env.insert(env.end(), e, e + wcslen(e) + 1); for (const std::wstring& v : {L"DENPA_PORTRAITS=" + g_dir, std::wstring(L"DENPA_PORTRAIT_SCALE=3"), std::wstring(L"DENPA_SPEED=4")}) env.insert(env.end(), v.c_str(), v.c_str() + v.size() + 1); env.push_back(0); FreeEnvironmentStringsW(all);      // (without a test's settings)
     STARTUPINFOW si{sizeof si}; return CreateProcessW(exe, c.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW | CREATE_UNICODE_ENVIRONMENT | BELOW_NORMAL_PRIORITY_CLASS, env.data(), nullptr, &si, &g_helper) != 0;
 }
 bool faces(const side::State& s) {                              // true: a new one arrived
     std::string want; int level = 1; for (int i = 0; i < s.members && want.empty(); ++i) { const std::string k = key(s.m[i]); Face& f = g_faces[k]; if (!f.picture && f.tries < 2) { want = k; level = s.m[i].level; } }
     for (int i = 0; i < s.standing && want.empty(); ++i) { const std::string k = key(s.stand[i]); Face& f = g_faces[k]; if (!f.picture && f.tries < 2) { want = k; level = s.stand[i].level; } }
+    static std::string moving; static double asked_at; const std::wstring raw = g_dir + L"\\clip.raw";
+    if (!moving.empty()) { FILE* f = _wfopen(raw.c_str(), L"rb"); if (f) { int q[5]; Clip& c = g_clips[moving]; if (fread(q, sizeof q, 1, f) == 1 && q[0] > 1 && q[0] < 2000 && q[1] > 1 && q[1] < 2000 && q[2] > 0 && q[2] < 200) { c.w = q[0]; c.h = q[1]; c.mid = q[3]; c.ground = q[4]; c.frames.clear(); for (int i = 0; i < q[2]; ++i) { auto b = std::make_unique<Bitmap>(q[0], q[1], PixelFormat32bppPARGB); BitmapData d; Rect r(0, 0, q[0], q[1]); if (b->LockBits(&r, ImageLockModeWrite, PixelFormat32bppPARGB, &d) != Ok) break; bool ok = true; for (int y = 0; y < q[1]; ++y) ok &= fread((u8*)d.Scan0 + (ptrdiff_t)y * d.Stride, 4, (size_t)q[0], f) == (size_t)q[0]; b->UnlockBits(&d); if (!ok) break; c.frames.push_back(std::move(b)); } c.count = (int)c.frames.size(); } else ++c.tries; fclose(f); DeleteFileW(raw.c_str()); moving.clear(); g_since = platform::time_seconds(); }
+        else if (platform::time_seconds() - asked_at > 25 || WaitForSingleObject(g_helper.hProcess, 0) == WAIT_OBJECT_0) { ++g_clips[moving].tries; moving.clear(); ++g_failures; helper_ends(); } return false; }
+    if (want.empty() && g_crowd && g_failures <= 2) for (int i = 0; i < s.standing * MOODS; ++i) { const int mood = i / s.standing; const side::Look& m = s.stand[i % s.standing]; const std::string k = key(m), c = k + (char)('a' + mood); if (!seen(m)) continue; Clip& q = g_clips[c]; if (q.count || q.tries > 1) continue;
+        if (g_clips.size() > 160) { for (auto it = g_clips.begin(); it != g_clips.end();) { bool here = false; for (int j = 0; j < s.standing; ++j) here |= !it->first.compare(0, it->first.size() - 1, key(s.stand[j])); it = here ? std::next(it) : g_clips.erase(it); } }
+        if (!g_helper.hProcess && !helper_starts()) { g_failures = 99; return false; } FILE* f = _wfopen((g_dir + L"\\look.tmp").c_str(), L"w"); if (!f) return false; for (size_t j = 0; j < k.size() && j < 28; ++j) fprintf(f, "%02x", (u8)k[j]); fprintf(f, " 000000 0 %d %d 30 4\n", m.level, CLIPS[mood]); fclose(f); MoveFileExW((g_dir + L"\\look.tmp").c_str(), (g_dir + L"\\look.txt").c_str(), MOVEFILE_REPLACE_EXISTING); moving = c; asked_at = platform::time_seconds(); return false; }
     if (want.empty()) { if (g_helper.hProcess && platform::time_seconds() - g_since > 4) helper_ends(); return false; } if (g_failures > 2) return false;
     if (!g_helper.hProcess) { g_since = platform::time_seconds(); if (!helper_starts()) { g_failures = 99; return false; } }
     if (WaitForSingleObject(g_helper.hProcess, 0) == WAIT_OBJECT_0) { ++g_failures; helper_ends(); return false; }
@@ -230,17 +260,19 @@ bool faces(const side::State& s) {                              // true: a new o
 DWORD WINAPI painter(void*) {
     GdiplusStartupInput in; ULONG_PTR token; if (GdiplusStartup(&token, &in, nullptr) != Ok) return 0; SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL); side::State was{}; int size[6]{}, sides = -1; bool carded = false;
     for (;;) {
-        WaitForSingleObject(g_wake, g_helper.hProcess ? 40 : 1000);
+        WaitForSingleObject(g_wake, g_crowd ? 62 : g_helper.hProcess ? 40 : 1000);
         if (g_font_new) { AcquireSRWLockExclusive(&g_lock); g_font_new = false; g_fonts.clear(); for (auto& f : g_font_files) { g_fonts.emplace_back(); g_fonts.back().file = f; } ReleaseSRWLockExclusive(&g_lock); g_letters.clear(); size[0] = 0; }
         { static cheats::Menu drawn; static int at[2]; AcquireSRWLockShared(&g_lock); const cheats::Menu m = g_menu; const int z[2] = {g_menu_size[0], g_menu_size[1]}; ReleaseSRWLockShared(&g_lock); const bool any = m.open || m.news[0];
           if (!any) g_menu_there = false; else if (z[0] > 0 && (!g_menu_there || memcmp(&m, &drawn, sizeof m) || memcmp(z, at, sizeof z))) { drawn = m; memcpy(at, z, sizeof z); const float u = menu_unit(z[0], z[1], cheats::COUNT), high = m.open ? (HEAD + m.count * LINE + 25) * u : 30 * u; const int pw = (int)(300 * u) + 1, ph = (int)high + 1;
             Paper p = paint((z[0] - pw) / 2, m.open ? (z[1] - ph) / 2 : (int)(6 * u), pw, ph, [&](Graphics& g) { menu(g, m, u); }); static u32 number = 0; p.number = ++number; AcquireSRWLockExclusive(&g_shown); std::swap(g_menu_paper, p); ReleaseSRWLockExclusive(&g_shown); g_menu_there = true; } }
         AcquireSRWLockShared(&g_lock); const side::State s = g_state; int z[6]; memcpy(z, g_size, sizeof z); ReleaseSRWLockShared(&g_lock); const int now = options::sides(); if (!now || z[0] <= 0) { helper_ends(); continue; }
         const int w = z[0], h = z[1], bx = z[2], by = z[3], bw = z[4], bh = z[5]; const bool one = platform::boxes(w, h).one, cards = now > 1 && s.members > 4 && !one;
+        const bool moves = options::audience() && bx >= h * 0.11f; if (moves != g_crowd) { g_crowd = moves; size[0] = 0; } feel(s, was);
         static std::string stood; std::string stand; for (int i = 0; i < s.standing; ++i) if (seen(s.stand[i])) stand += key(s.stand[i]); if (stand != stood) { stood = stand; size[0] = 0; }      // someone else, or a new picture
         const bool sized = memcmp(z, size, sizeof z) != 0 || sides != now || carded != cards; const double start = platform::time_seconds();
         const float room = (float)std::min(bx, w - bx - bw), pw = std::min(room * 0.92f, h * 0.49f), u = pw / 300; const bool wide = now > 1 && pw >= 150;
         if (sized) { put(0, paint(0, 0, w, h, [&](Graphics& g) { background(g, w, h, bx, bw, wide && cards, s); })); platform::log("side pictures: window %d x %d, panels %d wide, background in %.0f ms", w, h, wide ? (int)pw : 0, (platform::time_seconds() - start) * 1000); }
+        if (g_crowd) { static double last; const double t = platform::time_seconds(); if (sized || t - last > 0.055) { last = t; const int top = (int)(h * 0.60f), right = bx + bw; put(5, paint(0, top, bx, h - top, [&](Graphics& g) { g.TranslateTransform(0, (float)-top); crowd(g, s, 0, h, 0, (float)bx, wide && cards); })); put(6, paint(right, top, w - right, h - top, [&](Graphics& g) { g.TranslateTransform(0, (float)-top); crowd(g, s, 1, h, (float)right, (float)(w - right), wide && cards); })); } } else if (sized) { put(5, Paper()); put(6, Paper()); }
         const bool face = faces(s), members = memcmp(s.m, was.m, sizeof s.m) != 0 || s.members != was.members, foes = memcmp(s.e, was.e, sizeof s.e) != 0 || s.enemies != was.enemies || s.battle != was.battle || s.map != was.map;
         const bool turned = s.battle != was.battle || s.menu != was.menu || s.who != was.who || s.dress != was.dress || memcmp(s.value, was.value, sizeof s.value), pointed = s.over != was.over || wcscmp(s.said, was.said) != 0, goods = memcmp(s.item, was.item, sizeof s.item) != 0 || s.items != was.items || s.page != was.page || s.pages != was.pages || s.gold != was.gold;
         if (one) {
@@ -271,11 +303,11 @@ bool side::take_menu(int w, int h, Layer& o) {
     AcquireSRWLockShared(&g_lock); const bool any = g_menu.open || g_menu.news[0], sized = g_menu_size[0] == w && g_menu_size[1] == h; ReleaseSRWLockShared(&g_lock); if (!any) return false; starts(); if (!sized) { AcquireSRWLockExclusive(&g_lock); g_menu_size[0] = w; g_menu_size[1] = h; ReleaseSRWLockExclusive(&g_lock); SetEvent(g_wake); }
     if (!g_menu_there) { SetEvent(g_wake); return false; } AcquireSRWLockShared(&g_shown); const Paper& p = g_menu_paper; if (p.w <= 0) { ReleaseSRWLockShared(&g_shown); return false; } o = {p.dots.data(), p.x, p.y, p.w, p.h, p.number}; return true;
 }
-bool side::take(int w, int h, int bx, int by, int bw, int bh, Layer out[5]) {
+bool side::take(int w, int h, int bx, int by, int bw, int bh, Layer out[7]) {
     if (!options::sides()) { if (g_wake && g_size[0]) { AcquireSRWLockExclusive(&g_lock); g_size[0] = 0; ReleaseSRWLockExclusive(&g_lock); SetEvent(g_wake); } return false; }
     const int z[6] = {w, h, bx, by, bw, bh}; starts();
     if (memcmp(z, g_size, sizeof z)) { AcquireSRWLockExclusive(&g_lock); memcpy(g_size, z, sizeof z); ReleaseSRWLockExclusive(&g_lock); SetEvent(g_wake); }
-    AcquireSRWLockShared(&g_shown); if (memcmp(g_paper_size, z, sizeof z)) { ReleaseSRWLockShared(&g_shown); return false; } for (int i = 0; i < 5; ++i) { const Paper& p = g_paper[i]; out[i] = {p.dots.data(), p.x, p.y, p.w, p.h, p.number}; } return true;
+    AcquireSRWLockShared(&g_shown); if (memcmp(g_paper_size, z, sizeof z)) { ReleaseSRWLockShared(&g_shown); return false; } for (int i = 0; i < 7; ++i) { const Paper& p = g_paper[i]; out[i] = {p.dots.data(), p.x, p.y, p.w, p.h, p.number}; } return true;
 }
 bool side::map_hole(float o[4]) { if (!g_map) return false; o[0] = 15.0f / 300; o[1] = (HEAD + 2) / MAP_ALL; o[2] = MAP_W / 300; o[3] = MAP_H / MAP_ALL; return true; }
 int side::hit(int x, int y) { AcquireSRWLockShared(&g_shown); int code = 0; for (const Paper& p : g_paper) for (const auto& h : p.hits) if (x >= p.x + h.x && y >= p.y + h.y && x < p.x + h.x + h.w && y < p.y + h.y + h.h) code = h.code; ReleaseSRWLockShared(&g_shown); return code; }

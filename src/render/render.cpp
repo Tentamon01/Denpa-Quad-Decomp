@@ -372,10 +372,10 @@ static void over(int w, int h);
 static int g_sides = -1;      // -1: yes, but in tests only in pictures of a wide window
 static float g_hole[4];      // where the small map goes (window points, from the top); width 0: nowhere
 static void sides(int w, int h, int bx, int by, int bw, int bh) {
-    static GLuint prog = 0, tex[5]; static u32 has[5]; static int size[5][2]; side::Layer l[5]; if (g_sides < 0 ? platform::test_run() : !g_sides) return; if (w <= 0 || h <= 0 || !side::take(w, h, bx, by, bw, bh, l)) return;
-    if (!prog) { prog = build("#version 330 core\nout vec2 uv; uniform vec4 box; void main() { vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1); gl_Position = vec4(box.xy + p * box.zw, 0, 1); uv = p; }", "", "#version 330 core\nin vec2 uv; out vec4 c; uniform sampler2D t; void main() { c = texture(t, uv); }", "sides"); glGenTextures(5, tex); }
+    static GLuint prog = 0, tex[7]; static u32 has[7]; static int size[7][2]; side::Layer l[7]; if (g_sides < 0 ? platform::test_run() : !g_sides) return; if (w <= 0 || h <= 0 || !side::take(w, h, bx, by, bw, bh, l)) return;
+    if (!prog) { prog = build("#version 330 core\nout vec2 uv; uniform vec4 box; void main() { vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1); gl_Position = vec4(box.xy + p * box.zw, 0, 1); uv = p; }", "", "#version 330 core\nin vec2 uv; out vec4 c; uniform sampler2D t; void main() { c = texture(t, uv); }", "sides"); glGenTextures(7, tex); }
     glUseProgram(prog); glUniform1i(glGetUniformLocation(prog, "t"), 0); glActiveTexture(GL_TEXTURE0_); glViewport(0, 0, w, h); glEnable(GL_BLEND); glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA); glBlendEquationSeparate(0x8006, 0x8006);
-    for (int i = 0; i < 5; ++i) if (l[i].w > 0) {
+    for (int i : {0, 5, 6, 1, 2, 3, 4}) if (l[i].w > 0) {
         glBindTexture(GL_TEXTURE_2D, tex[i]);
         if (has[i] != l[i].number) { has[i] = l[i].number; glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
             if (size[i][0] == l[i].w && size[i][1] == l[i].h) glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, l[i].w, l[i].h, 0x80E1, GL_UNSIGNED_BYTE, l[i].bgra);
@@ -427,6 +427,12 @@ bool save_top(const char* path) {
     for (u32 x = 0; x < W; ++x) for (u32 y = 0; y < H; ++y) memcpy(&px[((size_t)y * W + W - 1 - x) * 4], &t[((size_t)x * H + y) * 4], 4);      // (the screens lie on their side)
     const std::string part = std::string(path) + ".part"; FILE* f = fopen(part.c_str(), "wb"); if (!f) return false; BITMAPFILEHEADER a{}; BITMAPINFOHEADER b{}; a.bfType = 0x4D42; a.bfOffBits = sizeof a + sizeof b; a.bfSize = a.bfOffBits + (DWORD)px.size();
     b.biSize = sizeof b; b.biWidth = (LONG)W; b.biHeight = (LONG)H; b.biPlanes = 1; b.biBitCount = 32; fwrite(&a, sizeof a, 1, f); fwrite(&b, sizeof b, 1, f); fwrite(px.data(), 1, px.size(), f); fclose(f); return MoveFileExA(part.c_str(), path, MOVEFILE_REPLACE_EXISTING) != 0;
+}
+bool read_top(std::vector<u32>& to, int& w, int& h) {      // the middle 56 % of the upper screen at half its size, first line at the top
+    const Surface& s = g_screen[0]; if (!s.fbo) return false; const int W = 400 * g_scale, H = 240 * g_scale, from = W * 22 / 100; std::vector<u8> t((size_t)W * H * 4); glBindTexture(GL_TEXTURE_2D, s.tex); glPixelStorei(GL_PACK_ALIGNMENT, 1); glGetTexImage(GL_TEXTURE_2D, 0, 0x80E1, GL_UNSIGNED_BYTE, t.data());
+    w = (W - 2 * from) / 2; h = H / 2; to.resize((size_t)w * h); auto at = [&](int x, int y, int c) { return (int)t[((size_t)(W - 1 - x) * H + (H - 1 - y)) * 4 + c]; };
+    for (int y = 0; y < h; ++y) for (int x = 0; x < w; ++x) { u32 o = 0; const int X = from + x * 2, Y = y * 2; for (int c = 0; c < 4; ++c) o |= (u32)((at(X, Y, c) + at(X + 1, Y, c) + at(X, Y + 1, c) + at(X + 1, Y + 1, c) + 2) / 4) << (c * 8); to[(size_t)y * w + x] = o; }
+    return true;
 }
 bool save_picture(const char* path) {      // for tests: the window's picture as a .bmp, 400x480 or DENPA_SHOT times that
     static const int z = getenv("DENPA_SHOT") ? atoi(getenv("DENPA_SHOT")) : 1; static int w = 400 * z, h = 480 * z; static GLuint tex = 0, fbo = 0; static const char* const wide = getenv("DENPA_SHOT_SIZE");      // DENPA_SHOT_SIZE=2560x1417: a window of that size with what is beside the screens
