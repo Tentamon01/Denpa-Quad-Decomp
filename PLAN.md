@@ -33,7 +33,9 @@ Worklists (addresses only): `worklists/first_use_order.txt` (order of first exec
 - [ ] Title scene (vtable 0x2deab8; methods 0x175c18 update, 0x1760f4 tick, 0x176174 enter done; 0x175d74 menu logic, ctor 0x1761b8, dtor 0x1765cc to do).
 - [x] Title screen visible in the standalone window (23 Dec 2026), without sound.
 - [x] Opening, island map, saving and loading, catching Denpa Men, party screen (23 Dec 2026, evening).
-- [ ] Dungeons, battles, shop, the rest of the story. Sound last.
+- [x] Dungeons, battles, shop, both endings, post-game bosses, sound (24 Dec 2026).
+- [x] Launcher with volume options and real pictures of Denpa Men (portrait mode, `sys_portrait.cpp`).
+- [ ] 60 frames per second everywhere at normal speed.
 
 ## Verified so far (shadow harness, game 1)
 | function | address | what was compared | result |
@@ -211,3 +213,9 @@ Played by hand-made orders with a prepared test save (8 Denpa Men at level 99) a
 - The chest with the Oath Emblem, "CLEAR!!", the wedding at the fountain and the credits.
 Not seen yet: the ending after dungeon 8 (story step 147), the steps after the wedding (191-204), most other bosses and scenes.
 Story steps are in the table `scenario.bin` (205 rows). Save fields used: 0x15 clothes (item id), 0x16 equipment (row in `equipData`), 0x19 special character (0 = none).
+
+Also seen on 24 December: accepting the Grand King's deal (every member is betrayed one after another, then "Your party was wiped out..." and back to the island without clothes and equipment); a newly caught Denpa Man has the right date.
+
+## Portrait mode
+`denpa_decomp1.exe <data> <game file> --portraits <folder> [process]` runs hidden and silent behind the title screen. `<folder>/look.txt` ("<40 hex digits of looks> <background rrggbb> <degrees>") is answered with `<folder>/look.bmp`, 400x240.
+The figure is built with the game's functions 1ed98c (looks from the 20 bytes) and 1f3520 (model), placed in front of the title screen's camera and drawn alone through a camera of its own.
