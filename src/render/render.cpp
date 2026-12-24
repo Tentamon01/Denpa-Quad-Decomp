@@ -6,6 +6,7 @@
 #include "../platform/platform.h"
 #include <cmath>
 #include <vector>
+#include <memory>
 #include <string>
 #include <unordered_map>
 #include <windows.h>
@@ -55,7 +56,7 @@ void mesh(const Mesh& m) { if (only_background && g_recording != MODEL) return; 
 // ---------------------------------------------------------------- playing
 static struct State {
     Target target{}; s32 view[4]{0, 0, 240, 400}; Rect scissor{}; u32 program = 0, bools = 0, loops = 0; Texture tex[3]{}; Stage stage[6]{}; u32 buffer_update = 0, buffer = 0; Blend blend{}; Alpha alpha{};
-    Depth depth{0, 1, 1, 15}; u32 cull = 0; bool light = false; float c[96][4]{}; u32 stencil = 0, stencil_actions = 0, lights[160]{}; float fog[128][2]{}, fog_colour[4]{};
+    Depth depth{0, 1, 1, 15}; u32 cull = 0; bool light = false; u32 tables = 0; float c[96][4]{}; u32 stencil = 0, stencil_actions = 0, lights[160]{}; float fog[128][2]{}, fog_colour[4]{};
 } S;
 struct Surface { u32 colour = 0, depth = 0, w = 0, h = 0; GLuint fbo = 0, tex = 0, zbuf = 0; };
 static std::vector<Surface> g_surface; static Surface g_screen[2];
@@ -141,7 +142,9 @@ static void make(Surface& s, u32 w, u32 h) {
     glGenRenderbuffers(1, &s.zbuf); glBindRenderbuffer(GL_RENDERBUFFER_, s.zbuf); glRenderbufferStorage(GL_RENDERBUFFER_, GL_DEPTH24_STENCIL8_, w, h); glGenFramebuffers(1, &s.fbo); glBindFramebuffer(GL_FRAMEBUFFER_, s.fbo);
     glFramebufferTexture2D(GL_FRAMEBUFFER_, GL_COLOR_ATTACHMENT0_, GL_TEXTURE_2D, s.tex, 0); glFramebufferRenderbuffer(GL_FRAMEBUFFER_, GL_DEPTH_STENCIL_ATTACHMENT_, GL_RENDERBUFFER_, s.zbuf); glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 }
+static Surface* middle_surface(); static void put_aside(u32 colour);
 static Surface* surface(const Target& t) {
+    if (Surface* m = middle_surface()) return m;
     if (!t.width || !t.height) return nullptr; for (Surface& s : g_surface) if (s.colour == t.colour && s.w == t.width && s.h == t.height) { if (t.depth) s.depth = t.depth; return &s; }
     Surface s; s.colour = t.colour; s.depth = t.depth; make(s, t.width, t.height); platform::log("picture %ux%u at %08x, depth %08x", t.width, t.height, t.colour, t.depth); g_surface.push_back(s); return &g_surface.back();
 }
@@ -157,7 +160,7 @@ static void blit(GLuint from, GLuint to, u32 w, u32 h, u32 from_y, u32 to_y) {
 }
 void save(u32 from, u32 to, u32 bytes, u32 line, u32 gap) {      // line, gap: bytes per eight rows that are written and left out
     if (!g_ready || !line) return; const u32 w = line / 32, h = bytes / line * 8; const Surface* s = nullptr;
-    for (const Surface& x : g_surface) if (x.colour == from && x.w == w && x.h >= h && (!s || x.h < s->h)) s = &x; if (!s) return;
+    for (const Surface& x : g_surface) if (x.colour == from && x.w == w && x.h >= h && (!s || x.h < s->h)) s = &x; if (!s) return; if (h >= 384) put_aside(from);
     Saved* t = nullptr; for (Saved& x : g_saved) if (x.address == to) t = &x; if (!t) { g_saved.push_back({to, 0, 0, 0, 0, 0}); t = &g_saved.back(); }
     if (t->w != w || t->h != h) { t->w = w; t->h = h; sheet(t->tex, t->fbo, w, h); } t->line = line + gap; blit(s->fbo, t->fbo, w, h, s->h - h, 0);
 }
@@ -197,12 +200,28 @@ static GLenum compare(u32 f) { static const GLenum t[8] = {GL_NEVER, GL_ALWAYS, 
 static void colour4(float* o, u32 c) { for (int i = 0; i < 4; ++i) o[i] = (c >> i * 8 & 255) / 255.0f; }
 // a number of the lights' settings: sign, exponent, fraction
 static float number(u32 v, int exponent, int fraction) { const u32 e = v >> fraction & ((1u << exponent) - 1), f = v & ((1u << fraction) - 1); if (!e && !f) return 0; const float x = ldexpf(1.0f + (float)f / (float)(1u << fraction), (int)e - (1 << (exponent - 1)) + 1); return v >> (exponent + fraction) & 1 ? -x : x; }
-static float g_table[24][256][2]; static bool g_table_new = true; static GLuint g_table_tex;
+// The lights' tables. A step can use several sets one after the other (the island: one for the houses, one for the sky), and the picture between two steps draws its orders again when all of them
+// have come, so every different set is kept and each order knows its own (State::tables).
+struct Tables { float v[24][256][2]; GLuint tex = 0; u32 used = 0; };
+static float g_table[24][256][2]; static bool g_table_new = true; static std::vector<std::unique_ptr<Tables>> g_tables; static u32 g_tables_now;
+static void settle_tables() {
+    static u32 clock = 0; ++clock;
+    if (g_table_new || g_tables.empty()) {
+        g_table_new = false; size_t k = 0; while (k < g_tables.size() && memcmp(g_tables[k]->v, g_table, sizeof g_table)) ++k;
+        if (k == g_tables.size()) {
+            if (k < 64) g_tables.push_back(std::make_unique<Tables>()); else { k = 0; for (size_t i = 1; i < g_tables.size(); ++i) if (g_tables[i]->used < g_tables[k]->used) k = i; }
+            Tables& t = *g_tables[k]; memcpy(t.v, g_table, sizeof g_table); if (!t.tex) glGenTextures(1, &t.tex);
+            glActiveTexture(GL_TEXTURE0_ + 3); glBindTexture(GL_TEXTURE_2D, t.tex); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+            glTexImage2D(GL_TEXTURE_2D, 0, 0x8230 /* RG32F */, 256, 24, 0, 0x8227 /* RG */, GL_FLOAT, t.v);
+        }
+        g_tables_now = (u32)k;
+    }
+    g_tables[g_tables_now]->used = clock; S.tables = g_tables_now;
+}
 static void set_lights(GLuint p, u32 slot) {
     static GLint at[PROGRAMS][5]; static bool known[PROGRAMS]; GLint* const U = at[slot];
     if (!known[slot]) { static const char* N[5] = {"tables", "ls", "lpos", "lspot", "lfall"}; for (int i = 0; i < 5; ++i) U[i] = glGetUniformLocation(p, N[i]); known[slot] = true; }
-    glActiveTexture(GL_TEXTURE0_ + 3); if (!g_table_tex) { glGenTextures(1, &g_table_tex); glBindTexture(GL_TEXTURE_2D, g_table_tex); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST); } else glBindTexture(GL_TEXTURE_2D, g_table_tex);
-    if (g_table_new) { glTexImage2D(GL_TEXTURE_2D, 0, 0x8230 /* RG32F */, 256, 24, 0, 0x8227 /* RG */, GL_FLOAT, g_table); g_table_new = false; }
+    glActiveTexture(GL_TEXTURE0_ + 3); glBindTexture(GL_TEXTURE_2D, g_tables[S.tables]->tex);
     float pos[8][4], spot[8][4], fall[8][2]; for (int i = 0; i < 8; ++i) {
         const u32* v = &S.lights[i * 16]; auto s13 = [](u32 x) { return (float)((s32)(x << 19) >> 19) / 2047.0f; };
         pos[i][0] = number(v[4] & 0xffff, 5, 10); pos[i][1] = number(v[4] >> 16, 5, 10); pos[i][2] = number(v[5] & 0xffff, 5, 10); pos[i][3] = (float)(v[9] & 1);
@@ -237,14 +256,20 @@ static bool prepare() {
     const GLint a[4] = {(GLint)S.alpha.on, (GLint)S.alpha.function, (GLint)S.alpha.reference, 0}; glUniform4iv(U[ATEST], 1, a); glUniform1i(U[LIT], S.light); if (S.light) set_lights(p, S.program);
     for (int i = 0; i < 16; ++i) b[i] = S.bools >> i & 1; glUniform4fv(U[C_], 96, &S.c[0][0]); glUniform1iv(U[B_], 16, b); const GLint l[4] = {(GLint)(S.loops & 255), (GLint)(S.loops >> 8 & 1), 0, 0}; glUniform4iv(U[LOOPS], 1, l); if ((S.buffer_update & 7) == 5) { glUniform2fv(U[FOGT], 128, &S.fog[0][0]); glUniform4fv(U[FOGC], 1, S.fog_colour); } ++drawn; return true;
 }
-static void draw_quads(int n) {
+static void clear(Surface& s, GLbitfield what) { glBindFramebuffer(GL_FRAMEBUFFER_, s.fbo); glDisable(GL_SCISSOR_TEST); glColorMask(1, 1, 1, 1); glDepthMask(GL_TRUE); glStencilMask(255); glClear(what); }
+#include "between.inc"
+static Surface* middle_surface() { return g_between ? g_into : nullptr; }
+static void put_aside(u32 colour) { Step& now = step_of(colour); if (now.kept < 0) now.kept = now.count; }
+static void draw_quads(int n) { settle_tables(); if (S.target.width) if (Order* o = remember(S.target.colour)) { o->s = S; o->quads = n; o->indices = o->place = o->strip = 0; } submit_quads(n); }
+static void submit_quads(int n) {
     if (!prepare()) return; static std::vector<float> v; v.clear(); static const int order[6] = {0, 1, 2, 2, 1, 3};
     for (int q = 0; q < n; ++q) for (int k : order) { const float p[4] = {(float)q, 0, (float)(k & 1), -(float)(k >> 1)}      /* (rectangles hang down from their upper edge) */; v.insert(v.end(), p, p + 4); }
     for (int i = 1; i < 9; ++i) glDisableVertexAttribArray(i); glBindBuffer(GL_ARRAY_BUFFER_, g_vbo); glBufferData(GL_ARRAY_BUFFER_, v.size() * 4, v.data(), GL_STREAM_DRAW_); glEnableVertexAttribArray(0); glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 0, nullptr);
     glDrawArrays(GL_TRIANGLES, 0, (GLsizei)v.size() / 4);
 }
 static void draw_mesh(const Mesh& m) {
-    if (!m.count || !prepare()) return; static std::vector<u32> idx; idx.resize(m.count); u32 hi = 0, lo = ~0u;
+    settle_tables();
+    if (!m.count) return; static std::vector<u32> idx; idx.resize(m.count); u32 hi = 0, lo = ~0u;
     for (u32 i = 0; i < m.count; ++i) { const u32 k = !m.indices ? i : m.wide ? G<u16>(m.indices)[i] : G<u8>(m.indices)[i]; idx[i] = k; hi = std::max(hi, k); lo = std::min(lo, k); } const u32 n = hi - lo + 1; for (u32& k : idx) k -= lo;
     static std::vector<float> v; v.resize((size_t)n * 9 * 4);
     for (int a = 0; a < 9; ++a) {
@@ -258,8 +283,13 @@ static void draw_mesh(const Mesh& m) {
         for (u32 i = 0; i < idx.size(); ++i) { for (u32 k = 0; k < 4; ++k) memcpy(&w[(size_t)(i * 4 + k) * 36], &v[(size_t)idx[i] * 36], 144); for (u32 k : {0, 1, 2, 1, 3, 2}) q.push_back(i * 4 + k); }
         v.swap(w); idx.swap(q);
     }
+    if (S.target.width) if (Order* o = remember(S.target.colour)) { o->s = S; o->indices = m.indices; o->place = m.a[0].address; o->strip = m.strip; o->v = v; o->idx = idx; }
+    submit_mesh(v, idx, m.strip);
+}
+static void submit_mesh(const std::vector<float>& v, const std::vector<u32>& idx, u32 strip) {
+    if (!prepare()) return;
     glBindBuffer(GL_ARRAY_BUFFER_, g_vbo); glBufferData(GL_ARRAY_BUFFER_, v.size() * 4, v.data(), GL_STREAM_DRAW_); for (int a = 0; a < 9; ++a) { glEnableVertexAttribArray(a); glVertexAttribPointer(a, 4, GL_FLOAT, GL_FALSE, 9 * 16, (void*)(size_t)(a * 16)); }
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER_, g_ebo); glBufferData(GL_ELEMENT_ARRAY_BUFFER_, idx.size() * 4, idx.data(), GL_STREAM_DRAW_); glDrawElements(m.strip == 1 ? GL_TRIANGLE_STRIP : m.strip == 2 ? GL_TRIANGLE_FAN : GL_TRIANGLES, (GLsizei)idx.size(), GL_UNSIGNED_INT, nullptr);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER_, g_ebo); glBufferData(GL_ELEMENT_ARRAY_BUFFER_, idx.size() * 4, idx.data(), GL_STREAM_DRAW_); glDrawElements(strip == 1 ? GL_TRIANGLE_STRIP : strip == 2 ? GL_TRIANGLE_FAN : GL_TRIANGLES, (GLsizei)idx.size(), GL_UNSIGNED_INT, nullptr);
 }
 void run(const u8* p, u32 bytes) {
     if (!g_ready) return; const u8* end = p + bytes; if (trace) platform::log("list %08x, %x bytes", (u32)(uintptr_t)p, bytes); u32 skipped = 0;
@@ -300,20 +330,23 @@ void run(const u8* p, u32 bytes) {
     if (trace && skipped) platform::log("  (%x bytes of the original's own commands)", skipped);
     static int errors = 0; if (const GLenum e = glGetError()) if (errors++ < 8) platform::log("OpenGL error %04x", e);
 }
-static void clear(Surface& s, GLbitfield what) { glBindFramebuffer(GL_FRAMEBUFFER_, s.fbo); glDisable(GL_SCISSOR_TEST); glColorMask(1, 1, 1, 1); glDepthMask(GL_TRUE); glStencilMask(255); glClear(what); }
-void clear_colour(u32 at, u32 c) { if (!g_ready) return; if (only_background) c = only_background; glClearColor((c >> 24) / 255.0f, (c >> 16 & 255) / 255.0f, (c >> 8 & 255) / 255.0f, (c & 255) / 255.0f); for (Surface& s : g_surface) if (s.colour == at) clear(s, GL_COLOR_BUFFER_BIT); }
-void clear_depth(u32 at, float v, u32 mask) { if (!g_ready) return; glClearDepth(v); glClearStencil((GLint)mask); for (Surface& s : g_surface) if (s.depth == at) clear(s, GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT); }
+void clear_colour(u32 at, u32 c) { if (!g_ready) return; if (only_background) c = only_background; if (Order* o = remember(at)) { o->clear = 1; for (int i = 0; i < 4; ++i) o->value[i] = (c >> (24 - i * 8) & 255) / 255.0f; } glClearColor((c >> 24) / 255.0f, (c >> 16 & 255) / 255.0f, (c >> 8 & 255) / 255.0f, (c & 255) / 255.0f); for (Surface& s : g_surface) if (s.colour == at) clear(s, GL_COLOR_BUFFER_BIT); }
+void clear_depth(u32 at, float v, u32 mask) { if (!g_ready) return; for (const Surface& s : g_surface) if (s.depth == at) { if (Order* o = remember(s.colour)) { o->clear = 2; o->value[4] = v; o->quads = mask; } break; } glClearDepth(v); glClearStencil((GLint)mask); for (Surface& s : g_surface) if (s.depth == at) clear(s, GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT); }
 static u32 lit_pixels(u32 w, u32 h) {      // for the trace: how much of the picture bound for reading is not black
     static u32 px[400 * 400]; glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, px); u32 n = 0; for (u32 i = 0; i < w * h; ++i) n += (px[i] & 0xffffff) != 0;
     static u32 last[400 * 400]; u32 c = 0; for (u32 i = 0; i < w * h; ++i) c += px[i] != last[i]; memcpy(last, px, w * h * 4); platform::log("   changed %u", c); return n;
 }
+static std::string g_rhythm; void tick() { static const bool on = getenv("DENPA_SHOWS"); if (!on) return; g_rhythm += " |"; if (g_rhythm.size() > 500) { platform::log("shows%s", g_rhythm.c_str()); g_rhythm.clear(); } }      // for tests: DENPA_SHOWS lists the pictures (screen:draws) between two refreshes
 void show(u32 at, int n) {
+    { static u32 last = 0; char b[40]; snprintf(b, sizeof b, " %d:%u", n, drawn - last); last = drawn; if (g_rhythm.size() < 600) g_rhythm += b; }
     if (!g_ready) return; const u32 h = n ? 320 : 400; if (!g_screen[n].fbo) make(g_screen[n], 240, h);
     const Surface* s = nullptr; for (const Surface& x : g_surface) if (x.colour == at && x.w >= 240 && x.h >= h && (!s || x.h < s->h)) s = &x; if (!s) return;
-    glDisable(GL_SCISSOR_TEST); glColorMask(1, 1, 1, 1); glBindFramebuffer(GL_READ_FRAMEBUFFER_, s->fbo); if (trace) platform::log("  shown on screen %d: %u of %u points lit, surface %ux%u", n, lit_pixels(240, h), 240 * h, s->w, s->h); glBindFramebuffer(GL_DRAW_FRAMEBUFFER_, g_screen[n].fbo); glBlitFramebuffer(0, 0, 240, h, 0, 0, 240, h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+    if (trace) { glBindFramebuffer(GL_READ_FRAMEBUFFER_, s->fbo); platform::log("  shown on screen %d: %u of %u points lit, surface %ux%u", n, lit_pixels(240, h), 240 * h, s->w, s->h); }
+    show_step(at, n, *s, h);
 }
+static GLuint g_window;      // where present() draws: 0 the window
 void present(int w, int h) {
-    if (!g_ready) return; glBindFramebuffer(GL_FRAMEBUFFER_, 0); glViewport(0, 0, w, h); glDisable(GL_SCISSOR_TEST); glDisable(GL_STENCIL_TEST); glDisable(GL_BLEND); glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glColorMask(1, 1, 1, 1); glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT);
+    if (!g_ready) return; glBindFramebuffer(GL_FRAMEBUFFER_, g_window); glViewport(0, 0, w, h); glDisable(GL_SCISSOR_TEST); glDisable(GL_STENCIL_TEST); glDisable(GL_BLEND); glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glColorMask(1, 1, 1, 1); glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT);
     glUseProgram(g_present); glUniform1i(glGetUniformLocation(g_present, "t"), 0); glActiveTexture(GL_TEXTURE0_); const GLint box = glGetUniformLocation(g_present, "box");
     for (int n = 0; n < 2; ++n) if (g_screen[n].fbo) { glBindTexture(GL_TEXTURE_2D, g_screen[n].tex); if (n) glUniform4f(box, -0.8f, -1, 1.6f, 1); else glUniform4f(box, -1, 0, 2, 1); glDrawArrays(GL_TRIANGLE_STRIP, 0, 4); }
 }
@@ -328,7 +361,7 @@ bool save_top(const char* path) {
     b.biSize = sizeof b; b.biWidth = 400; b.biHeight = 240; b.biPlanes = 1; b.biBitCount = 32; fwrite(&a, sizeof a, 1, f); fwrite(&b, sizeof b, 1, f); fwrite(px.data(), 1, px.size(), f); fclose(f); return MoveFileExA(part.c_str(), path, MOVEFILE_REPLACE_EXISTING) != 0;
 }
 bool save_picture(const char* path) {      // for tests: the window's 400x480 picture as a .bmp
-    std::vector<u8> px(400 * 480 * 4); present(400, 480); glReadBuffer(GL_BACK); glPixelStorei(GL_PACK_ALIGNMENT, 1); glReadPixels(0, 0, 400, 480, 0x80E1, GL_UNSIGNED_BYTE, px.data()); FILE* f = fopen(path, "wb"); if (!f) return false;
+    static Surface own; if (!own.fbo) make(own, 400, 480); std::vector<u8> px(400 * 480 * 4); g_window = own.fbo; present(400, 480); g_window = 0; glBindFramebuffer(GL_FRAMEBUFFER_, own.fbo); glPixelStorei(GL_PACK_ALIGNMENT, 1); glReadPixels(0, 0, 400, 480, 0x80E1, GL_UNSIGNED_BYTE, px.data()); FILE* f = fopen(path, "wb"); if (!f) return false;
     BITMAPFILEHEADER a{}; BITMAPINFOHEADER b{}; a.bfType = 0x4D42; a.bfOffBits = sizeof a + sizeof b; a.bfSize = a.bfOffBits + (DWORD)px.size(); b.biSize = sizeof b; b.biWidth = 400; b.biHeight = 480; b.biPlanes = 1; b.biBitCount = 32;
     fwrite(&a, sizeof a, 1, f); fwrite(&b, sizeof b, 1, f); fwrite(px.data(), 1, px.size(), f); fclose(f); return true;
 }

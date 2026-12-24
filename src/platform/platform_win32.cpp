@@ -26,7 +26,7 @@ bool platform::init(const char* title, int width, int height) {
     RECT r{0, 0, width, height}; AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, FALSE);
     wchar_t wt[128]; MultiByteToWideChar(CP_UTF8, 0, title, -1, wt, 128);
     g_hwnd = CreateWindowW(wc.lpszClassName, wt, WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, nullptr, nullptr, wc.hInstance, nullptr);
-    if (!g_hwnd) return false; if (!getenv("DENPA_PORTRAITS")) ShowWindow(g_hwnd, platform::test_run() ? SW_SHOWNOACTIVATE : SW_SHOWNORMAL);
+    if (!g_hwnd) return false; if (!getenv("DENPA_PORTRAITS")) ShowWindow(g_hwnd, platform::test_run() ? SW_SHOWMINNOACTIVE : SW_SHOWNORMAL);
     g_dc = GetDC(g_hwnd);
     PIXELFORMATDESCRIPTOR pfd{}; pfd.nSize = sizeof pfd; pfd.nVersion = 1; pfd.dwFlags = PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER;
     pfd.iPixelType = PFD_TYPE_RGBA; pfd.cColorBits = 32; pfd.cDepthBits = 24;
