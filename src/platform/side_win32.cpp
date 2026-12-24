@@ -26,8 +26,8 @@ namespace Gdiplus { using std::min; using std::max; }
 #pragma comment(lib, "gdiplus.lib")
 using namespace Gdiplus;
 namespace {
-struct Paper { std::vector<u32> dots; int x = 0, y = 0, w = 0, h = 0; u32 number = 0; };
-SRWLOCK g_lock = SRWLOCK_INIT, g_shown = SRWLOCK_INIT; HANDLE g_wake; side::State g_state; bool g_told; int g_size[6]; Paper g_paper[3]; int g_paper_size[6];
+struct Paper { std::vector<u32> dots; int x = 0, y = 0, w = 0, h = 0; u32 number = 0; struct Hit { int x, y, w, h, code; }; std::vector<Hit> hits; }; std::vector<Paper::Hit> g_hits;
+SRWLOCK g_lock = SRWLOCK_INIT, g_shown = SRWLOCK_INIT; HANDLE g_wake; side::State g_state; bool g_told; int g_size[6]; Paper g_paper[5]; std::atomic<int> g_lower{1}; int g_paper_size[6];
 const Color INK(255, 255, 255, 255), DARK(255, 38, 24, 18), GOLD(255, 255, 214, 92), SOFT(255, 206, 226, 190), WOOD(255, 132, 80, 40), WOOD2(255, 98, 56, 28);
 struct Face { std::unique_ptr<Bitmap> picture; std::vector<u32> on_black; int tries = 0; }; std::map<std::string, Face> g_faces; bool g_arrived;      // the figure without background, three times the original's size
 PROCESS_INFORMATION g_helper; std::wstring g_dir; std::string g_asked; double g_since; int g_failures;
@@ -95,12 +95,12 @@ void background(Graphics& g, int w, int h, int bx, int bw, bool cards, const sid
 }
 // ---- the two panels in the style of the game's signs and battle menu: a wooden board, a title plate, green cards; one unit is a 1/300th of a panel's width
 const float HEAD = 38, ROW = 72, FOE = 52, EDGE = 9;
-void board(Graphics& g, float h, float u, const wchar_t* title) {
-    const float w = 300 * u, top = 17 * u; std::vector<PointF> p; const int teeth = std::max(3, (int)((h - top) / (24 * u))); const float step = (h - top - 2 * u) / teeth;      // zigzag sides like the frame of the game's map
+void board(Graphics& g, float h, float u, const wchar_t* title, float W = 300) {
+    const float w = W * u, top = title ? 17 * u : 2 * u; std::vector<PointF> p; const int teeth = std::max(3, (int)((h - top) / (24 * u))); const float step = (h - top - 2 * u) / teeth;      // zigzag sides like the frame of the game's map
     for (int i = 0; i <= teeth; ++i) { p.push_back(PointF(w - 6 * u, top + i * step)); if (i < teeth) p.push_back(PointF(w - 1 * u, top + (i + 0.5f) * step)); } for (int i = teeth; i >= 0; --i) { p.push_back(PointF(6 * u, top + i * step)); if (i) p.push_back(PointF(1 * u, top + (i - 0.5f) * step)); }
-    LinearGradientBrush wood(PointF(0, top - 1), PointF(0, h + 1), WOOD, WOOD2); g.FillPolygon(&wood, p.data(), (int)p.size()); Pen grain(Color(46, 60, 28, 10), 1.2f * u); for (float y = top + 9 * u; y < h - 6 * u; y += 13 * u) g.DrawBezier(&grain, 7 * u, y, 100 * u, y + 4 * u, 190 * u, y - 4 * u, 293 * u, y + 2 * u);
+    LinearGradientBrush wood(PointF(0, top - 1), PointF(0, h + 1), WOOD, WOOD2); g.FillPolygon(&wood, p.data(), (int)p.size()); Pen grain(Color(46, 60, 28, 10), 1.2f * u); for (float y = top + 9 * u; y < h - 6 * u; y += 13 * u) g.DrawBezier(&grain, 7 * u, y, w / 3, y + 4 * u, w * 0.63f, y - 4 * u, w - 7 * u, y + 2 * u);
     Pen rim(DARK, 2 * u); rim.SetLineJoin(LineJoinRound); g.DrawPolygon(&rim, p.data(), (int)p.size());
-    GraphicsPath plate; rounded(plate, 50 * u, 2 * u, 200 * u, 31 * u, 15 * u); LinearGradientBrush f(PointF(0, 1 * u), PointF(0, 34 * u), Color(255, 214, 122, 48), Color(255, 166, 82, 28)); g.FillPath(&f, &plate); Pen o(DARK, 4.5f * u), in(Color(255, 255, 226, 180), 2.2f * u); g.DrawPath(&o, &plate); g.DrawPath(&in, &plate); text(g, title, 21 * u, INK, 60 * u, 7 * u, 180 * u, StringAlignmentCenter);
+    if (!title) return; const float left = (W / 2 - 100) * u; GraphicsPath plate; rounded(plate, left, 2 * u, 200 * u, 31 * u, 15 * u); LinearGradientBrush f(PointF(0, 1 * u), PointF(0, 34 * u), Color(255, 214, 122, 48), Color(255, 166, 82, 28)); g.FillPath(&f, &plate); Pen o(DARK, 4.5f * u), in(Color(255, 255, 226, 180), 2.2f * u); g.DrawPath(&o, &plate); g.DrawPath(&in, &plate); text(g, title, 21 * u, INK, left + 10 * u, 7 * u, 180 * u, StringAlignmentCenter);
 }
 void card(Graphics& g, float y, float h, float u, bool down) {
     GraphicsPath p; rounded(p, EDGE * u + 3 * u, y, 276 * u, h, 8 * u); LinearGradientBrush f(PointF(0, y - 1), PointF(0, y + h + 1), down ? Color(255, 92, 92, 84) : Color(255, 66, 160, 66), down ? Color(255, 62, 62, 58) : Color(255, 30, 104, 48)); g.FillPath(&f, &p);
@@ -112,10 +112,9 @@ bool ailing(int n, const wchar_t*& name, Color& c) {
         case 5: name = L"Paralyzed"; c = Color(255, 196, 150, 20); return true; case 6: name = L"Frozen"; c = Color(255, 40, 150, 210); return true; case 9: name = L"Blind"; c = Color(255, 70, 66, 74); return true; case 10: name = L"Excited"; c = Color(255, 222, 70, 130); return true; } return false;
 }
 void pill(Graphics& g, const wchar_t* t, Color c, float x, float y, float u) { float w = 0; for (const wchar_t* p = t; *p; ++p) w += g_fonts.empty() ? 7 * u : letter(*p, std::max(6, (int)(12 * u + 0.5f)), INK, true).step; box(g, DARK, x, y, w + 12 * u, 15 * u, 7.5f * u); box(g, c, x + 1.2f * u, y + 1.2f * u, w + 9.6f * u, 12.6f * u, 6.3f * u); text(g, t, 12 * u, INK, x + 6 * u, y + 1.5f * u, w + 4 * u); }
-void party(Graphics& g, const side::State& s, float u) {
-    board(g, (HEAD + s.members * ROW + EDGE) * u, u, L"Party");
-    for (int i = 0; i < s.members; ++i) {
-        const side::Member& m = s.m[i]; const float y = (HEAD + i * ROW) * u; const bool down = m.hp <= 0; card(g, y, 67 * u, u, down); box(g, DARK, 17 * u, y + 5 * u, 54 * u, 57 * u, 8 * u); box(g, down ? Color(255, 150, 146, 136) : Color(255, 250, 234, 194), 18.5f * u, y + 6.5f * u, 51 * u, 54 * u, 7 * u);
+void about(Graphics& g, const side::Member& m, float y, float u) {
+    {
+        const bool down = m.hp <= 0; card(g, y, 67 * u, u, down); box(g, DARK, 17 * u, y + 5 * u, 54 * u, 57 * u, 8 * u); box(g, down ? Color(255, 150, 146, 136) : Color(255, 250, 234, 194), 18.5f * u, y + 6.5f * u, 51 * u, 54 * u, 7 * u);
         auto f = g_faces.find(key(m)); if (f != g_faces.end() && f->second.picture) { Bitmap* b = f->second.picture.get(); const RectF to(18.5f * u, y + 6.5f * u, 51 * u, 53.5f * u); ImageAttributes a; if (down) { ColorMatrix grey = {{{.25f, .25f, .25f, 0, 0}, {.4f, .4f, .4f, 0, 0}, {.1f, .1f, .1f, 0, 0}, {0, 0, 0, 1, 0}, {0, 0, 0, 0, 1}}}; a.SetColorMatrix(&grey); }
             const float all = (float)b->GetHeight(), ph = all * 0.66f, pw = ph * 51 / 53.5f; g.DrawImage(b, to, (b->GetWidth() - pw) / 2, all * 0.04f, pw, ph, UnitPixel, down ? &a : nullptr); }
         wchar_t t[64]; const float n = text(g, m.name, 17 * u, down ? SOFT : INK, 77 * u, y + 3.5f * u, 92 * u); swprintf(t, 64, L"Lv.%d", m.level); text(g, t, 14 * u, GOLD, 240 * u, y + 5.5f * u, 43 * u, StringAlignmentFar);
@@ -124,6 +123,38 @@ void party(Graphics& g, const side::State& s, float u) {
         swprintf(t, 64, L"%d/%d", m.hp < 0 ? 0 : m.hp, m.max_hp); row(22, L"HP", t, m.max_hp > 0 ? (double)m.hp / m.max_hp : 0, hp_colour(m.hp, m.max_hp)); swprintf(t, 64, L"%d/%d", m.ap, m.max_ap); row(36, L"AP", t, m.max_ap > 0 ? (double)m.ap / m.max_ap : 0, Color(255, 90, 160, 250));
         if (m.high > m.low) { const u32 e = m.exp < m.low ? m.low : m.exp > m.high ? m.high : m.exp; swprintf(t, 64, L"Next %u", m.high - e); row(50, L"EXP", t, (double)(e - m.low) / (m.high - m.low), Color(255, 240, 150, 60)); } else row(50, L"EXP", L"MAX", 1, Color(255, 240, 150, 60));
     }
+}
+void party(Graphics& g, const side::State& s, float u) { board(g, (HEAD + s.members * ROW + EDGE) * u, u, L"Party"); for (int i = 0; i < s.members; ++i) about(g, s.m[i], (HEAD + i * ROW) * u, u); }
+// ---- the one-screen layout: the party in rows of four on top, items on the left, skills or orders at the bottom
+void glow(Graphics& g, float x, float y, float w, float h, float u) { GraphicsPath p; rounded(p, x, y, w, h, 8 * u); Pen o(GOLD, 2.8f * u); g.DrawPath(&o, &p); }
+void spot(float x, float y, float w, float h, int code) { g_hits.push_back({(int)x, (int)y, (int)w, (int)h, code}); }
+const float ACROSS = 283, LINE_ITEM = 27, DECK = HEAD + 2 * 38 + 30;      // a card's place in a row; a line of the items; the lower board's height
+void top_row(Graphics& g, const side::State& s, float u) {
+    const int across = std::min(4, s.members), down = (s.members + 3) / 4; board(g, (down * ROW + 2 * EDGE - 3) * u, u, nullptr, across * ACROSS + 17);
+    for (int i = 0; i < s.members; ++i) { Matrix was; g.GetTransform(&was); g.TranslateTransform(floorf(i % 4 * ACROSS * u), 0); about(g, s.m[i], (EDGE - 1 + i / 4 * ROW) * u, u); g.SetTransform(&was); }
+}
+void items(Graphics& g, const side::State& s, float u) {
+    const int rows = std::max(1, s.items) + (s.pages > 1); board(g, (HEAD + rows * LINE_ITEM + 24 + EDGE) * u, u, L"Items"); wchar_t t[64]; if (!s.items) text(g, L"No items", 15 * u, SOFT, 20 * u, (HEAD + 5) * u, 260 * u, StringAlignmentCenter);
+    for (int i = 0; i < s.items; ++i) {
+        const side::Item& m = s.item[i]; const float y = (HEAD + i * LINE_ITEM) * u; card(g, y, 24 * u, u, !m.use); text(g, m.name, 15 * u, m.use ? INK : SOFT, 21 * u, y + 4.5f * u, 205 * u); swprintf(t, 64, L"x%d", m.count); text(g, t, 14 * u, GOLD, 236 * u, y + 5 * u, 44 * u, StringAlignmentFar);
+        if (m.use) { spot(12 * u, y, 276 * u, 24 * u, side::ITEM + i); if (s.over == side::ITEM + i) glow(g, 12 * u, y, 276 * u, 24 * u, u); }
+    }
+    if (s.pages > 1) { const float y = (HEAD + s.items * LINE_ITEM) * u; swprintf(t, 64, L"More: page %d of %d", s.page + 1, s.pages); box(g, Color(255, 214, 122, 48), 60 * u, y + 1 * u, 180 * u, 22 * u, 11 * u); text(g, t, 13.5f * u, INK, 66 * u, y + 5 * u, 168 * u, StringAlignmentCenter); spot(60 * u, y, 180 * u, 24 * u, side::PAGE); if (s.over == side::PAGE) glow(g, 60 * u, y + 1 * u, 180 * u, 22 * u, u); }
+    swprintf(t, 64, L"%d G", s.gold); text(g, t, 16 * u, GOLD, 20 * u, (HEAD + rows * LINE_ITEM + 4) * u, 260 * u, StringAlignmentFar);
+}
+void deck(Graphics& g, const side::State& s, float u, float W) {
+    board(g, DECK * u, u, s.battle ? L"Orders" : L"Skills", W); const float step = (W - 22) / 4;
+    auto button = [&](float x, float y, float w, float h, bool on, int code) { box(g, DARK, x, y, w, h, 8 * u); box(g, on ? Color(255, 48, 134, 58) : Color(255, 84, 84, 78), x + 1.6f * u, y + 1.6f * u, w - 3.2f * u, h - 3.2f * u, 7 * u); if (on) { spot(x, y, w, h, code); if (s.over == code) glow(g, x, y, w, h, u); } };
+    if (s.battle) { const wchar_t* what[] = {L"Auto", L"No skills", L"Run"}; const float w = (W - 22) / 3; for (int i = 0; i < 3; ++i) { const float x = (11 + i * w) * u; button(x + 3 * u, (HEAD + 8) * u, (w - 6) * u, 56 * u, true, side::AUTO + i); text(g, what[i], 24 * u, INK, x, (HEAD + 24) * u, w * u, StringAlignmentCenter); } }
+    else {
+        int n = 0;
+        for (int i = 0; i < s.members; ++i) {
+            const side::Member& m = s.m[i]; if (!m.skill[0]) continue; const float x = (11 + n % 4 * step) * u, y = (HEAD + n / 4 * 38) * u; ++n; button(x + 2 * u, y, (step - 4) * u, 35 * u, m.use, side::SKILL + i); wchar_t t[32];
+            text(g, m.skill, 14 * u, m.use ? INK : SOFT, x + 9 * u, y + 4 * u, (step - 18) * u); text(g, m.name, 11.5f * u, SOFT, x + 9 * u, y + 20 * u, (step - 62) * u, StringAlignmentNear, false); swprintf(t, 32, L"AP %d", m.cost); text(g, t, 11.5f * u, GOLD, x + (step - 60) * u, y + 20 * u, 50 * u, StringAlignmentFar, false);
+        }
+        if (!n) text(g, L"Nobody has learned a skill yet", 17 * u, SOFT, 20 * u, (HEAD + 26) * u, (W - 40) * u, StringAlignmentCenter);
+    }
+    if (s.said[0]) text(g, s.said, 14 * u, INK, 20 * u, (HEAD + 2 * 38 + 3) * u, (W - 40) * u, StringAlignmentCenter);
 }
 const float MAP_W = 270, MAP_H = MAP_W * side::MAP[3] / side::MAP[2], MAP_ALL = HEAD + MAP_H + EDGE + 5; volatile bool g_map;      // the map of a dungeon: the frame; render.cpp puts the game's own map into it
 void map_frame(Graphics& g, float u) { board(g, MAP_ALL * u, u, L"Map"); box(g, DARK, 12.5f * u, (HEAD - 0.5f) * u, (MAP_W + 5) * u, (MAP_H + 5) * u, 5 * u); }
@@ -151,8 +182,8 @@ void menu(Graphics& g, const cheats::Menu& m, float u) {
     }
     text(g, L"Z, A or click: on / off     Left, right: more, less     X or B: back", 11 * u, INK, 20 * u, (HEAD + m.count * LINE + 4) * u, 260 * u, StringAlignmentCenter);
 }
-template <class F> Paper paint(int x, int y, int w, int h, F f) { Paper p; p.x = x; p.y = y; p.w = w; p.h = h; if (w <= 0 || h <= 0) { p.w = p.h = 0; return p; } p.dots.assign((size_t)w * h, 0);
-    Bitmap b(w, h, w * 4, PixelFormat32bppPARGB, (BYTE*)p.dots.data()); Graphics g(&b); g.SetSmoothingMode(SmoothingModeAntiAlias); g.SetTextRenderingHint(TextRenderingHintAntiAlias); g.SetInterpolationMode(InterpolationModeHighQualityBicubic); g.SetPixelOffsetMode(PixelOffsetModeHalf); f(g); g.Flush(FlushIntentionSync); return p; }
+template <class F> Paper paint(int x, int y, int w, int h, F f) { Paper p; p.x = x; p.y = y; p.w = w; p.h = h; if (w <= 0 || h <= 0) { p.w = p.h = 0; return p; } p.dots.assign((size_t)w * h, 0); g_hits.clear();
+    Bitmap b(w, h, w * 4, PixelFormat32bppPARGB, (BYTE*)p.dots.data()); Graphics g(&b); g.SetSmoothingMode(SmoothingModeAntiAlias); g.SetTextRenderingHint(TextRenderingHintAntiAlias); g.SetInterpolationMode(InterpolationModeHighQualityBicubic); g.SetPixelOffsetMode(PixelOffsetModeHalf); f(g); g.Flush(FlushIntentionSync); p.hits = g_hits; return p; }
 void put(int n, Paper&& p) { static u32 number = 0; p.number = ++number; AcquireSRWLockExclusive(&g_shown); std::swap(g_paper[n], p); ReleaseSRWLockExclusive(&g_shown); }
 
 // ---- faces
@@ -194,14 +225,20 @@ DWORD WINAPI painter(void*) {
           if (!any) g_menu_there = false; else if (z[0] > 0 && (!g_menu_there || memcmp(&m, &drawn, sizeof m) || memcmp(z, at, sizeof z))) { drawn = m; memcpy(at, z, sizeof z); const float u = menu_unit(z[0], z[1], cheats::COUNT), high = m.open ? (HEAD + m.count * LINE + 25) * u : 30 * u; const int pw = (int)(300 * u) + 1, ph = (int)high + 1;
             Paper p = paint((z[0] - pw) / 2, m.open ? (z[1] - ph) / 2 : (int)(6 * u), pw, ph, [&](Graphics& g) { menu(g, m, u); }); static u32 number = 0; p.number = ++number; AcquireSRWLockExclusive(&g_shown); std::swap(g_menu_paper, p); ReleaseSRWLockExclusive(&g_shown); g_menu_there = true; } }
         AcquireSRWLockShared(&g_lock); const side::State s = g_state; int z[6]; memcpy(z, g_size, sizeof z); ReleaseSRWLockShared(&g_lock); const int now = options::sides(); if (!now || z[0] <= 0) { helper_ends(); continue; }
-        const int w = z[0], h = z[1], bx = z[2], by = z[3], bw = z[4]; const bool cards = now > 1 && s.members > 4;
+        const int w = z[0], h = z[1], bx = z[2], by = z[3], bw = z[4], bh = z[5]; const bool one = platform::boxes(w, h).one, cards = now > 1 && s.members > 4 && !one;
         static std::string stood; std::string stand; for (int i = 0; i < s.standing; ++i) if (seen(s.stand[i])) stand += key(s.stand[i]); if (stand != stood) { stood = stand; size[0] = 0; }      // someone else, or a new picture
         const bool sized = memcmp(z, size, sizeof z) != 0 || sides != now || carded != cards; const double start = platform::time_seconds();
         const float room = (float)std::min(bx, w - bx - bw), pw = std::min(room * 0.92f, h * 0.49f), u = pw / 300; const bool wide = now > 1 && pw >= 150;
         if (sized) { put(0, paint(0, 0, w, h, [&](Graphics& g) { background(g, w, h, bx, bw, wide && cards, s); })); platform::log("side pictures: window %d x %d, panels %d wide, background in %.0f ms", w, h, wide ? (int)pw : 0, (platform::time_seconds() - start) * 1000); }
         const bool face = faces(s), members = memcmp(s.m, was.m, sizeof s.m) != 0 || s.members != was.members, foes = memcmp(s.e, was.e, sizeof s.e) != 0 || s.enemies != was.enemies || s.battle != was.battle || s.map != was.map;
-        if (sized || face || members) { const int ph = wide ? s.members ? (int)((HEAD + s.members * ROW + EDGE) * u) + 1 : 0 : 0; put(1, paint((int)((bx - pw) / 2), std::max(0, (h - ph) / 2), wide ? (int)pw + 1 : 0, ph, [&](Graphics& g) { party(g, s, u); })); }
-        if (sized || foes) { const bool map = s.map && !s.battle; const int ph = wide && map ? (int)(MAP_ALL * u) + 1 : wide && s.battle && s.enemies ? (int)((HEAD + s.enemies * FOE + EDGE) * u) + 1 : 0; g_map = false; put(2, paint(bx + bw + (int)((w - bx - bw - pw) / 2), (int)(by + 20 * u), wide ? (int)pw + 1 : 0, ph, [&](Graphics& g) { if (map) map_frame(g, u); else enemies(g, s, u); })); g_map = map && ph > 0; }
+        const bool turned = s.battle != was.battle, pointed = s.over != was.over || wcscmp(s.said, was.said) != 0, goods = memcmp(s.item, was.item, sizeof s.item) != 0 || s.items != was.items || s.page != was.page || s.pages != was.pages || s.gold != was.gold;
+        if (one) {
+            if (sized || face || members) { const int across = std::min(4, s.members), down = (s.members + 3) / 4; const float W = across * ACROSS + 17, H = down * ROW + 2 * EDGE - 3, v = std::min({by * 0.97f / H, w * 0.98f / W, h / 720.0f}); const int pw2 = s.members ? (int)(W * v) + 1 : 0, ph = (int)(H * v) + 1; put(1, paint((w - pw2) / 2, (by - ph) / 2, pw2, ph, [&](Graphics& g) { top_row(g, s, v); })); }
+            if (sized || goods || pointed || turned) { const int rows = std::max(1, s.items) + (s.pages > 1); const float v = std::min(u, (h - by) * 0.98f / (HEAD + 15 * LINE_ITEM + 24 + EDGE)); put(3, paint((int)((bx - 300 * v) / 2), by, wide && s.members ? (int)(300 * v) + 1 : 0, (int)((HEAD + rows * LINE_ITEM + 24 + EDGE) * v) + 1, [&](Graphics& g) { items(g, s, v); })); }
+            if (sized || members || pointed || turned) { const float v = (h - by - bh) * 0.96f / DECK; put(4, paint(bx, by + bh + (int)((h - by - bh) * 0.02f), wide && s.members ? bw : 0, (int)(DECK * v) + 1, [&](Graphics& g) { deck(g, s, v, bw / v); })); }
+        } else if (sized) { put(3, Paper()); put(4, Paper()); }
+        if (!one && (sized || face || members)) { const int ph = wide ? s.members ? (int)((HEAD + s.members * ROW + EDGE) * u) + 1 : 0 : 0; put(1, paint((int)((bx - pw) / 2), std::max(0, (h - ph) / 2), wide ? (int)pw + 1 : 0, ph, [&](Graphics& g) { party(g, s, u); })); }
+        if (sized || foes) { const float u = one && s.battle && s.enemies ? std::min(pw, (h - by - bx * 0.75f) * 300 / (HEAD + s.enemies * FOE + EDGE)) / 300 : pw / 300; const bool map = s.map && !s.battle; const int ph = wide && map ? (int)(MAP_ALL * u) + 1 : wide && s.battle && s.enemies ? (int)((HEAD + s.enemies * FOE + EDGE) * u) + 1 : 0; g_map = false; put(2, paint(bx + bw + (int)((w - bx - bw - pw) / 2), one ? by : (int)(by + 20 * u), wide ? (int)pw + 1 : 0, ph, [&](Graphics& g) { if (map) map_frame(g, u); else enemies(g, s, u); })); g_map = map && ph > 0; }
         if (sized) { AcquireSRWLockExclusive(&g_shown); memcpy(g_paper_size, z, sizeof z); ReleaseSRWLockExclusive(&g_shown); } was = s; memcpy(size, z, sizeof z); sides = now; carded = cards;
     }
 }
@@ -223,11 +260,14 @@ bool side::take_menu(int w, int h, Layer& o) {
     AcquireSRWLockShared(&g_lock); const bool any = g_menu.open || g_menu.news[0], sized = g_menu_size[0] == w && g_menu_size[1] == h; ReleaseSRWLockShared(&g_lock); if (!any) return false; starts(); if (!sized) { AcquireSRWLockExclusive(&g_lock); g_menu_size[0] = w; g_menu_size[1] = h; ReleaseSRWLockExclusive(&g_lock); SetEvent(g_wake); }
     if (!g_menu_there) { SetEvent(g_wake); return false; } AcquireSRWLockShared(&g_shown); const Paper& p = g_menu_paper; if (p.w <= 0) { ReleaseSRWLockShared(&g_shown); return false; } o = {p.dots.data(), p.x, p.y, p.w, p.h, p.number}; return true;
 }
-bool side::take(int w, int h, int bx, int by, int bw, int bh, Layer out[3]) {
+bool side::take(int w, int h, int bx, int by, int bw, int bh, Layer out[5]) {
     if (!options::sides()) { if (g_wake && g_size[0]) { AcquireSRWLockExclusive(&g_lock); g_size[0] = 0; ReleaseSRWLockExclusive(&g_lock); SetEvent(g_wake); } return false; }
     const int z[6] = {w, h, bx, by, bw, bh}; starts();
     if (memcmp(z, g_size, sizeof z)) { AcquireSRWLockExclusive(&g_lock); memcpy(g_size, z, sizeof z); ReleaseSRWLockExclusive(&g_lock); SetEvent(g_wake); }
-    AcquireSRWLockShared(&g_shown); if (memcmp(g_paper_size, z, sizeof z)) { ReleaseSRWLockShared(&g_shown); return false; } for (int i = 0; i < 3; ++i) { const Paper& p = g_paper[i]; out[i] = {p.dots.data(), p.x, p.y, p.w, p.h, p.number}; } return true;
+    AcquireSRWLockShared(&g_shown); if (memcmp(g_paper_size, z, sizeof z)) { ReleaseSRWLockShared(&g_shown); return false; } for (int i = 0; i < 5; ++i) { const Paper& p = g_paper[i]; out[i] = {p.dots.data(), p.x, p.y, p.w, p.h, p.number}; } return true;
 }
 bool side::map_hole(float o[4]) { if (!g_map) return false; o[0] = 15.0f / 300; o[1] = (HEAD + 2) / MAP_ALL; o[2] = MAP_W / 300; o[3] = MAP_H / MAP_ALL; return true; }
+int side::hit(int x, int y) { AcquireSRWLockShared(&g_shown); int code = 0; for (const Paper& p : g_paper) for (const auto& h : p.hits) if (x >= p.x + h.x && y >= p.y + h.y && x < p.x + h.x + h.w && y < p.y + h.y + h.h) code = h.code; ReleaseSRWLockShared(&g_shown); return code; }
+int side::lower_needed() { return g_lower; }
+void side::lower_needed(int n) { g_lower = n; }
 void side::give_back() { ReleaseSRWLockShared(&g_shown); }

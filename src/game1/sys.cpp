@@ -1,6 +1,7 @@
 // The places where the original program asks the console for something, written for the PC. Each function here replaces one thin wrapper of the console's SDK (threads, events, memory,
 // files, the application manager) and does the same thing with Windows; none of the original code is behind them.
 #ifndef DENPA_ORACLE
+#include "side_watch.h"
 #include "sys.h"
 #include "sys_cheats.h"
 #include "../ctr/autolib.h"
@@ -138,6 +139,7 @@ void pc_pad() {
     }
     if (last && frame > end + 1) { last = 0; char n[300]; snprintf(n, sizeof n, "%s.done", remote); if (FILE* q = fopen(n, "wb")) fclose(q); }
     if (cheats_keys(in, keys)) { keys = 0; in.stick_x = in.stick_y = 0; in.touch = false; }
+    else side_input(in, keys);
     if (in.stick_x > 40) keys |= 1u << 28; if (in.stick_x < -40) keys |= 1u << 29; if (in.stick_y > 40) keys |= 1u << 30; if (in.stick_y < -40) keys |= 1u << 31;
     if (in.touch) keys |= 1u << 20;
     const u32 k = n++ & 7, e = p + 0x28 + k * 16, t = p + 0xA8 + 0x20 + k * 8; LARGE_INTEGER now; QueryPerformanceCounter(&now);

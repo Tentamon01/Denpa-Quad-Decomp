@@ -10,6 +10,7 @@
 #include "../platform/platform.h"
 #include <windows.h>
 #include <cstring>
+#include <cwchar>
 static u32& W(u32 a) { return *G<u32>(a); }
 static u32 ptr(const void* p) { return (u32)(uintptr_t)p; }
 static bool heap(u32 a) { return a >= 0x8000000 && a < 0x20000000 && !(a & 3); }
@@ -34,18 +35,50 @@ static void fonts() {
         if (m.State != MEM_COMMIT || m.Protect & (PAGE_NOACCESS | PAGE_GUARD)) continue; for (u32 p = (from + 0x7f) & ~0x7fu; p + 0x100 < end; p += 0x80) if (W(p) == 0x544e4643 && W(p + 0x14) == 0x464e4946 && p + W(p + 12) <= end) { side::font(G<u8>(p), W(p + 12)); ++found; } }
     if (found) left = 0;
 }
+// ---- the one-screen layout
+unsigned g_side_steps, g_side_walked, g_side_menu; static volatile long g_clicked; static volatile int g_over; static int g_page; static wchar_t g_said[64]; static u32 g_said_until;
+static bool one_screen() { return options::layout() == 1; }
+static u32 row(u32 list, u32 i) { const u32 c = W(0x2ec8d0); return heap(c) && i < W(W(c + list + 4)) ? Cursor_ElementAddr(c + list, (s32)i) : 0; }      // e0: skillData, 134: itemData
+static u8 g_record[8][256]; static int g_place[8];      // the party's values, and each one's place in it
+static int helps(u32 save, int members, u32 skill) {      // who would gain most by it: a place in the party, -1 nobody; the game's own rules
+    int best = -1; double least = 1e9; for (int i = 0; i < members; ++i) if (g_record[i][0] && g_place[i] >= 0 && fn_call(0x1f761c, save + 0x48, skill, ptr(g_record[i]))) { const double part = (double)*(s16*)(g_record[i] + 0x52) / (*(s16*)(g_record[i] + 0x50) + 1); if (part < least) { least = part; best = i; } } return best;
+}
+static void say(const wchar_t* who, const wchar_t* what) { swprintf(g_said, 64, who ? L"%s used %s!" : L"Used %s%s!", who ? who : L"", what); g_said[63] = 0; g_said_until = GetTickCount() + 4000; }
+static void one_screen_step(side::State& s, u32 save) {
+    alignas(8) static u32 v[2]; if (g_said[0] && (int)(GetTickCount() - g_said_until) > 0) g_said[0] = 0; wcscpy(s.said, g_said); s.over = g_over; s.gold = (int)Object_Lookup(save, 9);
+    const long click = InterlockedExchange(&g_clicked, 0); const bool free_ = !s.battle && g_side_steps - g_side_walked < 10; if (click == side::PAGE) ++g_page;
+    if (!s.battle) for (int i = 0; i < s.members; ++i) { side::Member& m = s.m[i]; const u32 k = m.stage > 1 && m.stage < 152 ? row(0xe0, (u32)m.stage) : 0; if (!k) continue; m.cost = *G<u16>(k + 0x12); m.use = free_ && m.hp > 0 && m.ap >= m.cost && g_place[i] >= 0 && helps(save, s.members, (u32)m.stage) >= 0; }
+    static int have[300]; int all = 0; for (u32 i = 1; i < 298; ++i) { const u32 r = row(0x134, i); if (!r || *G<u8>(r + 0x1a) != 1) continue; v[0] = 0; Table_ReadBytes(save, 0xa, i, ptr(v)); if (v[0] & 0xff) have[all++] = (int)i; }
+    const int room = 14; s.pages = (all + room - 1) / room; if (s.pages) g_page %= s.pages; else g_page = 0; s.page = g_page;
+    for (int i = g_page * room; i < all && s.items < room; ++i) { side::Item& t = s.item[s.items++]; const u32 r = row(0x134, (u32)have[i]); t.id = have[i]; v[0] = 0; Table_ReadBytes(save, 0xa, (u32)t.id, ptr(v)); t.count = (int)(v[0] & 0xff); words(W(r), t.name, 26); const u32 k = *G<u8>(r + 0x19); t.use = free_ && k && helps(save, s.members, k) >= 0; }
+    // a click: the game's own routine does it, with its rules, and takes the AP; it reads the user's place at +30
+    alignas(8) static u8 order[0x100]; memset(order, 0, sizeof order);
+    if (click >= side::SKILL && click < side::SKILL + s.members && s.m[click - side::SKILL].use) { const int i = (int)click - side::SKILL, to = helps(save, s.members, (u32)s.m[i].stage); *(u32*)(order + 0x30) = (u32)g_place[i]; if (fn_call(0x17a560, ptr(order), (u32)s.m[i].stage, (u32)g_place[to])) say(s.m[i].name, s.m[i].skill); platform::log("panel: skill %d by %d for %d", s.m[i].stage, i, to); }
+    if (click >= side::ITEM && click < side::ITEM + s.items && s.item[click - side::ITEM].use) { const side::Item& t = s.item[click - side::ITEM]; const u32 k = *G<u8>(row(0x134, (u32)t.id) + 0x19); const int to = helps(save, s.members, k); if (fn_call(0x17a560, ptr(order), k, (u32)g_place[to])) { fn_call(0x1e0a60, save, (u32)t.id, 1, 0); say(nullptr, t.name); } platform::log("panel: item %d (skill %u) for %d", t.id, k, to); }
+}
+// what the lower screen is needed for: nothing while the world moves; a fight's orders; else (a shop, a name) after a moment
+static void lower() {
+    static u32 quiet = 0; if (!one_screen()) return; const u32 f = W(0x2ec77c), save = W(0x2ef478); if (heap(f) && W(f) == 0x2e06b4) { quiet = 0; side::lower_needed(1); return; }
+    if (g_side_steps - g_side_walked < 10) { quiet = 0; side::lower_needed(0); return; } if (++quiet > 45 || !heap(save) || !Object_Lookup(save, 0x22)) side::lower_needed(2);
+}
+void side_input(platform::Input& in, unsigned& keys) {
+    if (!one_screen()) return; static bool down = false; static int press = 0, left = 0; const u32 f = W(0x2ec77c); const bool battle = heap(f) && W(f) == 0x2e06b4; g_over = side::hit(in.mouse_x, in.mouse_y); if (in.click && !down && g_over) { if (g_over >= side::AUTO && g_over <= side::RUN) { press = g_over; left = 8; } else InterlockedExchange(&g_clicked, g_over); } down = in.click;
+    if (!battle && g_side_steps - g_side_walked < 10) keys &= ~0x800u;      // (the panels are the Command menu)
+    if (left > 0 && battle) { --left; if (press == side::AUTO) keys |= 0x800; if (press == side::NO_SKILLS) keys |= 0x400; if (press == side::RUN) { in.touch = true; in.touch_x = 288; in.touch_y = 14; } }
+}
 void side_watch() {
+    ++g_side_steps; lower();
     static int wait = 0; if (++wait < 8) return; wait = 0; static side::State s; memset(&s, 0, sizeof s); fonts(); if (options::sides() < 2 && !options::cheats()) return;
     const u32 save = W(0x2ef478), fight = W(0x2ec77c); if (!heap(save)) return; alignas(8) static u8 record[256]; alignas(8) static u32 v[2];
     v[0] = 0; Table_ReadBytes(save, 0x22, 0, ptr(v)); s.members = (int)(v[0] & 0xff); if (s.members > 8) s.members = 8; s.battle = heap(fight) && W(fight) == 0x2e06b4;
-    s.map = Object_Lookup(save, 0x2f) != 0 && !s.battle; if (s.battle && *G<u8>(fight + 0x1f00 + 0x330) == 0) s.battle = 0;      // being set up
+    s.map = Object_Lookup(save, 0x2f) != 0 && !s.battle && g_side_steps - g_side_menu > 10; if (s.battle && *G<u8>(fight + 0x1f00 + 0x330) == 0) s.battle = 0;      // being set up
     static int before[8][2]; int n = 0;
     for (int i = 0; i < s.members; ++i) {
         if (s.battle) { const u32 r = fight + 0x1f00 + (u32)i * 0x420 + 0x330; if (*G<u8>(r)) member(s.m[n++], r); continue; }
         memset(record, 0, sizeof record); if (!fn_call(0x1f2834, 0, (u32)i, ptr(record), 0) || !record[0]) continue;      // (an empty place has level 0)
-        fn_call(0x1bb3b0, save, (u32)i, ptr(record), 0, 0.0f, 0.0f, 1); member(s.m[n++], ptr(record));
+        fn_call(0x1bb3b0, save, (u32)i, ptr(record), 0, 0.0f, 0.0f, 1); memcpy(g_record[n], record, 256); g_place[n] = -1; for (u32 k = 0; k < 8; ++k) if (fn_call(0x1f3f60, save, k) == (u32)i) g_place[n] = (int)k; member(s.m[n++], ptr(record));
     }
-    s.members = n;
+    s.members = n; if (one_screen()) one_screen_step(s, save);
     // the scenery: the party and, in the free places, others from the house: another choice at every start
     static side::Look guests[10]; static int guest_count = 0, again = 0; static const u32 start = GetTickCount();
     if (--again < 0) { again = 40; guest_count = 0; for (u32 i = 0; i < 150 && guest_count < 10; ++i) { const u32 who = 8 + (start / 16 + i * 37) % 150; v[0] = 0; Table_ReadBytes(save, 0x14, who, ptr(v)); if (!(v[0] & 0xff)) continue;

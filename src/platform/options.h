@@ -3,6 +3,7 @@
 namespace options {
 bool smooth();                                 // 60 pictures a second everywhere (the game's own rate is 30 in most places)
 int detail();                                  // 0: as many points as the window needs, else so many times the original's 400x240
+int layout();                                  // 0: the original's two screens, 1: a large upper screen with panels around it
 int sides();                                   // beside the screens: 0 black, 1 a drawn background, 2 also the party and the enemies
 bool smooth_edges(); bool sharp_textures();
 bool replacements();                           // files in the folder `replacements` are read in place of the game's

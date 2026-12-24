@@ -5,16 +5,21 @@
 namespace side {
 // skill: empty when there is no antenna or it has not learned anything yet; ailment: the game's number of a condition (1 poison, 2 fatal poison, 3 burn, ..), 0 none
 struct Look { int stage, level; u8 look[28]; };                                // how a Denpa Man looks; stage: what the antenna has learned
-struct Member : Look { wchar_t name[14], skill[28]; int ailment, hp, max_hp, ap, max_ap; u32 exp, low, high; };      // low, high: all the EXP needed for this level and for the next one (0: there is none)
+struct Member : Look { wchar_t name[14], skill[28]; int ailment, hp, max_hp, ap, max_ap; u32 exp, low, high; int cost; bool use; };      // low, high: all the EXP needed for this level and for the next one (0: there is none)
 struct Enemy { wchar_t name[26]; int ailment, id, level, hp, max_hp; bool known; };                                    // known: one like it was beaten before
+struct Item { wchar_t name[26]; int id, count; bool use; };                      // use: it would do something now
 struct State { int members, battle, enemies, standing, map; Look stand[10];      // stand: the ones in the scenery: the party, then others from the house
-    Member m[8]; Enemy e[8]; };
+    Member m[8]; Enemy e[8];
+    int items, page, pages, gold, over; Item item[14]; wchar_t said[64]; };      // the one-screen layout: a page of the items, what the mouse is on, the last thing that was done
 void font(const u8* file, u32 size);                            // one of the game's own fonts, as it lies in its memory
 void tell(const State&);                                        // from the game's thread
 bool beaten(int id); void beat(int id);                         // which monsters were beaten so far; kept in save\monsters_beaten.txt, not in the game's own save
 struct Layer { const void* bgra; int x, y, w, h; u32 number; }; // premultiplied, first line at the top; number changes with the contents
-bool take(int w, int h, int bx, int by, int bw, int bh, Layer out[3]);      // from the graphics thread: the newest finished pictures for a window of this size (background, left, right); must be followed by give_back
+bool take(int w, int h, int bx, int by, int bw, int bh, Layer out[5]);      // from the graphics thread: the newest finished pictures for a window of this size (background, party, right, items, skills); must be followed by give_back
 void give_back();
+enum { SKILL = 100, ITEM = 200, PAGE = 300, AUTO = 400, NO_SKILLS, RUN, CARD = 500 };      // what can be clicked: + the member's or the row's number
+int hit(int x, int y);                                          // what is at this point of the window; 0 nothing
+int lower_needed(); void lower_needed(int);                     // the one-screen layout: something can only be done on the lower screen: see platform::boxes
 void menu(const cheats::Menu&);                                  // the cheat menu as it should look now
 float menu_slide(int x);                                         // where a slider of the menu is pulled to, 0 to 1
 int menu_row(int x, int y);                                      // what is at this point of the window: a row of the menu, -1 the menu between them, -2 beside it

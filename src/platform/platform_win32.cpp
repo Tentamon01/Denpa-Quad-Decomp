@@ -1,4 +1,5 @@
 #define _CRT_SECURE_NO_WARNINGS
+#include "side.h"
 #include "platform.h"
 #include "options.h"
 #include <windows.h>
@@ -44,8 +45,13 @@ bool platform::init(const char* title, int width, int height) {
 }
 void platform::gl_take() { wglMakeCurrent(g_dc, g_rc); }
 void platform::gl_release() { glFlush(); wglMakeCurrent(nullptr, nullptr); }
-void platform::picture_box(int w, int h, int* x, int* y, int* bw, int* bh) {
-    if (w * 6 > h * 5) { *bh = h; *bw = h * 5 / 6; } else { *bw = w; *bh = w * 6 / 5; } *x = (w - *bw) / 2; *y = (h - *bh) / 2;
+platform::Boxes platform::boxes(int w, int h) {
+    Boxes b{}; b.one = options::layout() == 1 && w * 10 >= h * 14;
+    if (!b.one) { int bw, bh; if (w * 6 > h * 5) { bh = h; bw = h * 5 / 6; } else { bw = w; bh = w * 6 / 5; } const int x = (w - bw) / 2, y = (h - bh) / 2; b.ux = x; b.uy = y; b.uw = bw; b.uh = bh / 2; b.lx = x + bw / 10; b.ly = y + bh / 2; b.lw = bw * 4 / 5; b.lh = bh / 2; return b; }
+    // the upper screen in the middle, a border for panels on every side; the lower one only while something needs it: 1 in the right border's lower corner, 2 in the upper one's place
+    b.uw = w * 55 / 100; b.uh = b.uw * 3 / 5; if (b.uh > h * 60 / 100) { b.uh = h * 60 / 100; b.uw = b.uh * 5 / 3; } b.ux = (w - b.uw) / 2; b.uy = h * 19 / 100; const int need = side::lower_needed();
+    if (need == 1) { b.lw = b.ux * 96 / 100; b.lh = b.lw * 3 / 4; b.lx = w - b.lw - b.ux * 2 / 100; b.ly = h - b.lh - h / 100; } if (need == 2) { b.lh = b.uh; b.lw = b.lh * 4 / 3; b.lx = (w - b.lw) / 2; b.ly = b.uy; }
+    return b;
 }
 static void whole_screen() {      // F11: the window without its frame, as large as the screen, and back
     static WINDOWPLACEMENT was{sizeof(WINDOWPLACEMENT)}; const LONG style = GetWindowLongW(g_hwnd, GWL_STYLE);
@@ -74,10 +80,10 @@ bool platform::pump() {
     key(VK_F1, 0x1000000); key('E', 0x100); key('Q', 0x200); key('A', 0x400); key('S', 0x800);
     if (GetForegroundWindow() != g_hwnd) b = 0;                                                       // keys pressed in other programs are not for the game
     platform::Input in; pad(in, b); in.buttons = b;
-    if (GetForegroundWindow() == g_hwnd && (GetAsyncKeyState(VK_LBUTTON) & 0x8000)) {               // the mouse is the pen: the lower screen is the middle 80% of the window's lower half
+    if (GetForegroundWindow() == g_hwnd && (GetAsyncKeyState(VK_LBUTTON) & 0x8000)) {               // the mouse is the pen: it draws on the lower screen
         POINT p; RECT r; GetCursorPos(&p); ScreenToClient(g_hwnd, &p); GetClientRect(g_hwnd, &r);
-        int bx, by, bw, bh; picture_box(r.right, r.bottom, &bx, &by, &bw, &bh); p.x -= bx; p.y -= by;
-        if (bw > 0 && bh > 0) { const int x = p.x * 400 / bw - 40, y = p.y * 480 / bh - 240; if (p.x >= 0 && p.y >= 0 && x >= 0 && x < 320 && y >= 0 && y < 240) { in.touch = true; in.touch_x = x; in.touch_y = y; } }
+        const Boxes b = boxes(r.right, r.bottom); p.x -= b.lx; p.y -= b.ly;
+        if (b.lw > 0 && b.lh > 0 && p.x >= 0 && p.y >= 0 && p.x < b.lw && p.y < b.lh) { in.touch = true; in.touch_x = p.x * 320 / b.lw; in.touch_y = p.y * 240 / b.lh; }
     }
     if (GetForegroundWindow() == g_hwnd) { POINT p; GetCursorPos(&p); ScreenToClient(g_hwnd, &p); in.mouse_x = p.x; in.mouse_y = p.y; in.click = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0; }
     static bool held = false; static POINT last;                                                     // the right button held and the mouse moved: the player turns

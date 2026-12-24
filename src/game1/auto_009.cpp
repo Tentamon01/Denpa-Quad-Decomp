@@ -1,5 +1,6 @@
 // Machine-generated first drafts (tools/draft.py, tools/autogen.py). Every function was verified against the original code with the shadow harness; names, types and
 // structure get cleaned up later and move to hand-written files.
+#include "side_watch.h"
 #include "stubs.h"
 #include "small.h"
 #include "engine.h"
@@ -4732,6 +4733,7 @@ L_18c218:
 // 0x18c238: machine-generated draft
 // not decompiled yet: sub_166D9C
 GFUNC(0x18c238, u32, sub_18C238, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
+    g_side_walked = g_side_steps;      // by hand: see side_watch.h
     u32 r4{}, r5{}, r6{}, r7{}, r14{};
     float f16{};
     u32 t1{};

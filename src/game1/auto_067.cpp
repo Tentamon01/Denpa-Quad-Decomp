@@ -1,5 +1,6 @@
 // Machine-generated first drafts (tools/draft.py, tools/autogen.py). Every function was verified against the original code with the shadow harness; names, types and
 // structure get cleaned up later and move to hand-written files.
+#include "side_watch.h"
 #include "stubs.h"
 #include "small.h"
 #include "engine.h"
@@ -905,6 +906,7 @@ L_177a04:
 // 0x1791f8: machine-generated draft
 // not decompiled yet: sub_192C74, sub_1D9D28, sub_1D9DF4, sub_1E4014, sub_1EA254, sub_1F3F60
 GFUNC(0x1791f8, u32, sub_1791F8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3, u32 a6, u32 a7, float f4, float f5)) {
+    g_side_menu = g_side_steps;      // by hand: see side_watch.h
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r10{}, r11{}, r14{};
     u32 t1{}, t100{}, t102{}, t103{}, t105{}, t108{}, t109{}, t110{}, t112{}, t113{}, t116{}, t117{}, t12{}, t120{}, t121{}, t122{}, t123{}, t124{}, t126{}, t127{}, t128{}, t129{}, t13{}, t131{}, t132{}, t134{}, t135{}, t137{}, t138{}, t141{}, t142{}, t143{}, t145{}, t147{}, t148{}, t15{}, t150{}, t151{}, t153{}, t154{}, t156{}, t157{}, t159{}, t16{}, t160{}, t162{}, t163{}, t17{}, t2{}, t20{}, t21{}, t23{}, t26{}, t27{}, t28{}, t29{}, t3{}, t30{}, t32{}, t33{}, t34{}, t35{}, t36{}, t38{}, t39{}, t4{}, t40{}, t43{}, t44{}, t47{}, t48{}, t49{}, t5{}, t50{}, t51{}, t53{}, t54{}, t55{}, t56{}, t59{}, t60{}, t62{}, t65{}, t66{}, t68{}, t70{}, t71{}, t72{}, t74{}, t75{}, t76{}, t77{}, t78{}, t79{}, t8{}, t80{}, t81{}, t82{}, t85{}, t86{}, t89{}, t9{}, t90{}, t91{}, t92{}, t93{}, t95{}, t96{}, t97{}, t98{}, t99{};
     float t11{}, t166{}, t167{}, t168{}, t169{}, t170{}, t171{}, t172{}, t173{}, t174{}, t175{}, t176{}, t177{}, t178{}, t179{}, t180{}, t181{}, t182{}, t183{}, t184{}, t185{}, t186{}, t187{}, t188{}, t189{}, t190{}, t191{};
