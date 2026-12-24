@@ -12,9 +12,10 @@ static class Program
         { File.WriteAllText(args[2], new Denpa { Name = "Rosie", Color = 2, Antenna = 3 }.Serialize()); return; }
         if (args.Length == 4 && args[1] == "--setup") { MainForm.SetUp(int.Parse(args[2]), args[3]); return; }      // what "File..." does
         ApplicationConfiguration.Initialize();
-        if (args.Length == 4 && args[1] == "--shot")          // renders a tab to a PNG (for checking the layout)
+        if (args.Length is 4 or 5 && args[1] == "--shot")          // renders a tab to a PNG (for checking the layout)
         {
             var f = new MainForm(); f.Show(); f.SelectTab(int.Parse(args[3])); Application.DoEvents();
+            if (args.Length == 5) { Button Find(Control c) { foreach (Control k in c.Controls) { if (k is Button b && b.Text.StartsWith(args[4])) return b; if (Find(k) is { } x) return x; } return null; } Find(f)?.PerformClick(); Application.DoEvents(); }      // presses a button first
             for (int i = 0; i < 200 && args[3] == "1" && !f.HasPortrait; ++i) { Thread.Sleep(50); Application.DoEvents(); }
             using var bmp = new Bitmap(f.Width, f.Height); f.DrawToBitmap(bmp, new Rectangle(0, 0, f.Width, f.Height)); bmp.Save(args[2]); f.Close(); return;
         }
