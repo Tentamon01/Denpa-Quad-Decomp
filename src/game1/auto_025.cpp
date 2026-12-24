@@ -5195,7 +5195,7 @@ L_1d13e0:
         *G<u32>(fr + 4) = 0x19c490;
         *G<u32>(fr + 8) = fr + 0x48;
         *G<u32>(fr + 0xc) = r9;
-        t61 = (u32)sub_1D7114(*G<u32>(r4 + 0x5c), r7, fr + 0x28, 8, 120.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
+        t61 = (u32)sub_1D7114(*G<u32>(r4 + 0x5c), r7, fr + 0x28, 8, 120.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28), *G<u32>(fr + 32));
         t63 = (u32)sub_19131C(*G<u32>(r4 + 0x5c), 0x20);
         t65 = (u32)sub_1912F4(*G<u32>(r4 + 0x5c), 0x10);
         *G<u32>(*G<u32>(r4 + 0x5c) + 0x70) = 0x2b;
@@ -6918,7 +6918,7 @@ L_1d8058:
     r12 = t39;
     if (t39 == 0) goto L_1d810c;
     t40 = *G<u32>(fr + 0x14);
-    t42 = fcallx(r12, r6 & 0x30000, 0x101, t40, *G<u32>(fr + 0), 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12));
+    t42 = fcallx(r12, r6 & 0x30000, 0x101, t40, *G<u32>(fr + 0), 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20));
     r9 = r6 & 0x30000;
     r2 = 0;
     r3 = 0;
@@ -9728,10 +9728,9 @@ L_1e0a08:
 }
 
 // 0x1e1250: machine-generated draft
-EXTRA_RESULTS(0x1e1250, 2)
 GFUNC(0x1e1250, u32, sub_1E1250, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4)) {
     u32 r4{}, r5{}, r6{}, r7{}, r8{}, r10{}, r14{};
-    u32 t1{}, t2{}, t3{};
+    u32 t1{}, t2{};
     bool cnd_1e1290{};
     const Frame fr(36, 4);   // 32 bytes of locals, 1 stack arguments
     *G<u32>(fr + 32) = a4;
@@ -9746,12 +9745,11 @@ GFUNC(0x1e1250, u32, sub_1E1250, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
         goto L_1e1290;
     L_1e1278:
         t2 = fcall(r8, r5, r6, r2, r3);
-        t3 = xr.r1;
-        r1 = t3;
+        r1 = 0;
         r0 = t2;
-        r14 = 0;
         r2 = 0;
         r3 = 0;
+        r14 = 0;
         r5 = r5 + r7;
         r6 = r6 + r7;
     L_1e1290:
@@ -9759,7 +9757,7 @@ GFUNC(0x1e1250, u32, sub_1E1250, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
         r4 = r4 - 1;
         if (cnd_1e1290) goto L_1e1278;
     }
-    return (xr.r1 = r1, r10);
+    return r10;
 }
 
 // 0x1e29a8: machine-generated draft

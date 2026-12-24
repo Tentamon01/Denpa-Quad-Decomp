@@ -5,6 +5,7 @@
 #include <dbghelp.h>
 #include <tlhelp32.h>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <vector>
 #pragma comment(lib, "dbghelp.lib")
@@ -59,7 +60,30 @@ static LONG WINAPI on_crash(EXCEPTION_POINTERS* e) {
     char b[160]; const EXCEPTION_RECORD& r = *e->ExceptionRecord; snprintf(b, sizeof b, "crash %08lx at %p, %s %08x", r.ExceptionCode, r.ExceptionAddress, r.ExceptionInformation[0] ? "writing" : "reading", (u32)r.ExceptionInformation[1]);
     image::report(b, e->ContextRecord); TerminateProcess(GetCurrentProcess(), 4); return EXCEPTION_EXECUTE_HANDLER;
 }
-void image::install_crash_report() { SetUnhandledExceptionFilter(on_crash); }
+// for tests: DENPA_WATCH=<address>: reports every place in the program that writes there (once per place)
+static u32 g_watch;
+static LONG WINAPI on_write(EXCEPTION_POINTERS* e) {
+    if (e->ExceptionRecord->ExceptionCode != EXCEPTION_SINGLE_STEP) return EXCEPTION_CONTINUE_SEARCH;
+    static SRWLOCK lock = SRWLOCK_INIT; AcquireSRWLockExclusive(&lock); static u32 seen[64], n = 0; const u32* bp = (const u32*)e->ContextRecord->Ebp; u32 key = e->ContextRecord->Eip;
+    for (int i = 0; i < 4 && !IsBadReadPtr(bp, 8); ++i) { key = key * 31 + bp[1]; bp = (const u32*)bp[0]; }
+    bool known = n == 64; for (u32 i = 0; i < n; ++i) known |= seen[i] == key;
+    if (!known) { seen[n++] = key; fprintf(stderr, "%08x written, now %08x\n", g_watch, *(const u32*)(uintptr_t)g_watch); walk(e->ContextRecord); }
+    e->ContextRecord->Dr6 = 0; ReleaseSRWLockExclusive(&lock); return EXCEPTION_CONTINUE_EXECUTION;
+}
+static DWORD WINAPI watch_threads(void*) {
+    for (;; Sleep(20)) {
+        const HANDLE n = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0); THREADENTRY32 t{sizeof t};
+        for (BOOL k = Thread32First(n, &t); k; k = Thread32Next(n, &t)) {
+            if (t.th32OwnerProcessID != GetCurrentProcessId() || t.th32ThreadID == GetCurrentThreadId()) continue; const HANDLE h = OpenThread(THREAD_ALL_ACCESS, FALSE, t.th32ThreadID); if (!h) continue;
+            CONTEXT c{}; c.ContextFlags = CONTEXT_DEBUG_REGISTERS; SuspendThread(h); if (GetThreadContext(h, &c) && c.Dr0 != g_watch) { c.Dr0 = g_watch; c.Dr7 = 1 | 1 << 16 | 3 << 18; SetThreadContext(h, &c); } ResumeThread(h); CloseHandle(h);
+        }
+        CloseHandle(n);
+    }
+}
+void image::install_crash_report() {
+    SetUnhandledExceptionFilter(on_crash);
+    if (const char* w = getenv("DENPA_WATCH")) { g_watch = strtoul(w, nullptr, 16); AddVectoredExceptionHandler(1, on_write); CloseHandle(CreateThread(nullptr, 0, watch_threads, nullptr, 0, nullptr)); }
+}
 void guest_unimplemented(u32 addr) { char b[96]; snprintf(b, sizeof b, "not decompiled yet: function %06x", addr); image::report(b, nullptr); TerminateProcess(GetCurrentProcess(), 3); }
 GuestFn fn_lookup(u32 a) {
     if (a >= LO && a < CODE_END && !(a & 3) && g_fn[(a - LO) / 4]) return g_fn[(a - LO) / 4];

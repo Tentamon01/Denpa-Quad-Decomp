@@ -4705,7 +4705,7 @@ GFUNC(0x1bd124, u32, sub_1BD124, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
         r14 = 0;
     L_1bd214:
         if (r6 == 0) goto L_1bd240;
-        t18 = vcallx(r5, 2, r10, r6, *G<u32>(*G<u32>(r5) + 8), 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8));
+        t18 = vcallx(r5, 2, r10, r6, *G<u32>(*G<u32>(r5) + 8), 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16));
         r0 = r6;
         r2 = 0;
         r1 = 0;
@@ -10940,7 +10940,7 @@ GFUNC(0x1c728c, u32, sub_1C728C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     *G<u32>(fr + 0) = 0x2df4ec;
     *G<float>(fr + 4) = f0;
     t1 = *G<u32>(r0 + 4);
-    t4 = vcallx(t1, 8, fr + 0, *G<u32>(*G<u32>(t1) + 0x20), r3, f0, 0.0f, *G<u32>(fr + 0));
+    t4 = vcallx(t1, 8, fr + 0, *G<u32>(*G<u32>(t1) + 0x20), r3, f0, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4));
     return t4;
 }
 
@@ -12343,7 +12343,7 @@ L_1cdd88:
         *G<u32>(fr + 0x1c) = t25;
         *G<u32>(fr + 8) = fr + 0x48;
         *G<u32>(fr + 0xc) = r10;
-        t29 = (u32)sub_1D7114(*G<u32>(r4 + 0x5c), r7, fr + 0x28, 8, 120.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
+        t29 = (u32)sub_1D7114(*G<u32>(r4 + 0x5c), r7, fr + 0x28, 8, 120.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28), *G<u32>(fr + 32));
         t31 = (u32)sub_19131C(*G<u32>(r4 + 0x5c), 0x20);
         t33 = (u32)sub_1912F4(*G<u32>(r4 + 0x5c), 0x10);
         *G<u32>(*G<u32>(r4 + 0x5c) + 0x70) = 0x2b;
@@ -13604,7 +13604,7 @@ GFUNC(0x1d3c90, u32, sub_1D3C90, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     *G<u32>(fr + 0) = 0x2df4ec;
     *G<float>(fr + 4) = f0;
     t1 = *G<u32>(r0 + 4);
-    t4 = vcallx(t1, 8, fr + 0, *G<u32>(*G<u32>(t1) + 0x20), r3, f0, 0.0f, *G<u32>(fr + 0));
+    t4 = vcallx(t1, 8, fr + 0, *G<u32>(*G<u32>(t1) + 0x20), r3, f0, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4));
     return t4;
 }
 
@@ -17895,7 +17895,7 @@ EXTRA_RESULTS(0x1e4d30, 2)
 GFUNC(0x1e4d30, u32, sub_1E4D30, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     u32 r4{}, r5{}, r6{}, r7{}, r14{};
     float f1{}, f2{}, f3{}, f16{};
-    u32 t1{}, t10{}, t15{}, t16{}, t17{}, t18{}, t2{}, t20{}, t25{}, t26{}, t27{}, t28{}, t30{}, t34{}, t35{}, t4{}, t5{}, t7{}, t8{};
+    u32 t1{}, t10{}, t12{}, t13{}, t15{}, t16{}, t17{}, t18{}, t2{}, t20{}, t22{}, t23{}, t25{}, t26{}, t27{}, t28{}, t30{}, t34{}, t35{}, t4{}, t5{}, t7{}, t8{};
     const Frame fr(40);   // 40 bytes of locals
     t1 = *G<u32>(r0 + 4);
     r4 = r0;
@@ -17948,7 +17948,9 @@ L_1e4df8:
     *G<u8>(r4 + 0x216) = r0;
     *G<u8>(r4 + 0x1ce) = 6;
     t10 = (u32)sub_1D530C(*G<u32>(r4 + 4), r6, 0, r3, f0, f16);
-    t15 = vcall(r4, 7, *G<u8>(r4 + 0x1cf), 0);
+    t12 = *G<u32>(r4);
+    t13 = *G<u8>(r4 + 0x1cf);
+    t15 = vcallx(r4, 7, t13, 0, *G<u32>(t12 + 0x1c), 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8));
     t16 = xr.r1;
     return (xr.r1 = t16, t15);
 L_1e4e40:
@@ -17959,7 +17961,9 @@ L_1e4e40:
         r1 = t18;
         if (t18 == 0) goto L_1e4dec;
         t20 = (u32)sub_1D530C(*G<u32>(r4 + 4), r1, 0, r3, f0, f16);
-        t25 = vcall(r4, 7, *G<u8>(r4 + 0x1cf), 1);
+        t22 = *G<u32>(r4);
+        t23 = *G<u8>(r4 + 0x1cf);
+        t25 = vcallx(r4, 7, t23, 1, *G<u32>(t22 + 0x1c), 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8));
         t26 = xr.r1;
         return (xr.r1 = t26, t25);
     }
@@ -17970,7 +17974,7 @@ L_1e4e40:
     r1 = t28;
     if (t28 == 0) goto L_1e4dec;
     t30 = (u32)sub_1D530C(*G<u32>(r4 + 4), r1, 0, r3, f0, f16);
-    t34 = vcall(r4, 7, 5, 0);
+    t34 = vcallx(r4, 7, 5, 0, *G<u32>(*G<u32>(r4) + 0x1c), 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8));
     t35 = xr.r1;
     return (xr.r1 = t35, t34);
 }
@@ -18123,7 +18127,7 @@ GFUNC(0x1e5fdc, u32, sub_1E5FDC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     *G<float>(fr + 0) = f0;
     *G<float>(fr + 4) = f0;
     *G<float>(fr + 8) = f0;
-    t3 = vcallx(r0, 2, fr + 0, *G<u32>(*G<u32>(r0) + 8), r3, f0);
+    t3 = vcallx(r0, 2, fr + 0, *G<u32>(*G<u32>(r0) + 8), r3, f0, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8));
     return t3;
 }
 

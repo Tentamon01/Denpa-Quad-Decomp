@@ -31,7 +31,9 @@ Worklists (addresses only): `worklists/first_use_order.txt` (order of first exec
 - [ ] Engine core: application object, scene manager, frame loop (0x100584 loop, 0x10318c frame update), input.
 - [ ] Renderer: 2D sprite/UI draw interface + GLSL for the title's shaders; texture decode (the game's texture formats) straight to GL.
 - [ ] Title scene (vtable 0x2deab8; methods 0x175c18 update, 0x1760f4 tick, 0x176174 enter done; 0x175d74 menu logic, ctor 0x1761b8, dtor 0x1765cc to do).
-- [x] Title screen visible in the standalone window (23 Dec 2026), without sound. NEW GAME leads to the first question.
+- [x] Title screen visible in the standalone window (23 Dec 2026), without sound.
+- [x] Opening, island map, saving and loading, catching Denpa Men, party screen (23 Dec 2026, evening).
+- [ ] Dungeons, battles, shop, the rest of the story. Sound last.
 
 ## Verified so far (shadow harness, game 1)
 | function | address | what was compared | result |
@@ -184,3 +186,12 @@ Mistakes this and the title screen brought to light, all in code that had been g
 - Results of functions with conditional writes were missed (the title's camera and logo animation).
 - An `if/else` chain could lose a jump, so that both sides ran.
 The test itself had faults too: system calls ended a trial without a verdict, and a shared ending of a function was taken for a call.
+
+## After the title screen (23 December 2026, evening)
+Seen working in pictures of test runs: the opening up to the island map, the save, LOAD GAME, choosing places with stick and pen, catching Denpa Men in the Antenna Tower (name, values, date, gift), the party screen.
+Known faults: the portal through which the first Denpa Man leaves is never drawn (the game does not ask for it, so a function before the drawing is wrong); about 3% of the frames on the island are dropped.
+All functions were generated again and tested (test 4, 150 trials each): 7,547 functions, 50 differ, 118 without a usable trial, 47,385 of 62,218 code blocks reached. Known to be the test's fault: 2b48b0 (its copy of the original stores 64-bit values wrongly).
+The others count as unproven: 138690, 199cdc, 1abbec, 26ccc0, 110bb4, 110bfc, 11e428, 14ed14, 15b114, 167448, 1a6934, 1d3fbc, 204c8c, 20d308, 260018, 1d7370, 20cf08, 2cad14, 191170, 1912f0, 1f13f8, 206b2c, 20c720, 20ca34, 289e54, 1641dc, 20044c, 28415c, 259980, 132098, 135430, 16421c, 1f8c30, 20e830, 27e4d0, 191748, 23ac9c, 1a2da0, 1cc66c, 2221fc, 2464f8, 24d4e8, 24f90c, 25473c, 26f09c, 2bfc00, 1452a8, 1f63bc, 1f6498.
+Mistakes found on the way, in the generator: a function that ends by jumping to one without result returned 0 instead of r0; stack arguments stored as floats were dropped; `ldrexd`/`strexd` stored only half; a ninth stack argument was not possible.
+Test settings of the program: `DENPA_KEYS=<frame>:<buttons hex>[/<frames>],<frame>:T<x>.<y>,<frame>:S<x>.<y>` buttons, pen, stick; `DENPA_TURN=<from>:<to>:<degrees per frame>`; `DENPA_SPEED=<factor>`; `DENPA_PICTURE=<path>` with `DENPA_EVERY=<frames>`;
+`DENPA_TRACE=<frame>[:<last>:<step>]` lists what is drawn; `DENPA_WATCH=<hex address>` logs who writes there.

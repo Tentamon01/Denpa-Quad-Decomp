@@ -1826,7 +1826,7 @@ GFUNC(0x21fee4, u32, sub_21FEE4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 
 // 0x21ff10: machine-generated draft
 GFUNC(0x21ff10, u32, sub_21FF10, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return (HAND(Handle_Release(G<Handle>(r0))), 0u);
+    return (HAND(Handle_Release(G<Handle>(r0))), r0);
 }
 
 // 0x22023c: machine-generated draft

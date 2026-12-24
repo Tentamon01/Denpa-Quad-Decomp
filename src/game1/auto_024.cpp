@@ -3894,7 +3894,7 @@ GFUNC(0x18635c, u32, sub_18635C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     HAND(Handle_Release(G<Handle>(r0 + 0x1c)));
     t4 = (u32)sub_1E71B0(r0, *G<u32>(r0 + 0x18), 0, 0);
     *G<u32>(r0 + 0x18) = 0;
-    return (HAND(Handle_Release(G<Handle>(r0))), 0u);
+    return (HAND(Handle_Release(G<Handle>(r0))), r0);
 }
 
 // 0x186ddc: machine-generated draft
@@ -11712,8 +11712,8 @@ L_1b4c68:
     HAND(Table_WriteBytes(*G<u32>(r6), 0x23, 5, fr + 0x3c));
     HAND(Table_WriteBytes(*G<u32>(r6), 0x23, 7, fr + 0x3c));
     t29 = (u32)sub_1B5BA0(*G<u32>(r6), 0x25, 0);
-    *G<u32>(r5 + 0x1138) = f2u(0.0f);
-    *G<u32>(r5 + 0x113c) = f2u(0.0f);
+    *G<u32>(r5 + 0x1138) = 0;
+    *G<u32>(r5 + 0x113c) = 0;
     *G<u32>(fr + 0) = 0;
     *G<u32>(fr + 4) = 0;
     HAND(Table_WriteWords(*G<u32>(r6), 7, 0, fr + 0));

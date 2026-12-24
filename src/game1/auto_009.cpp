@@ -1404,7 +1404,7 @@ GFUNC(0x174ac8, u32, sub_174AC8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
         if ((s32)t26 > (s32)0x3727c5ac) {
         L_174c10:
             HAND(Table_ReadBytes(*G<u32>(r9), 0x36, r4, fr + 8));
-            t30 = vcall(r5, 7);
+            t30 = vcallx(r5, 7, *G<u32>(*G<u32>(r5) + 0x1c), 0, 0, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8));
             t31 = *G<u8>(fr + 8);
             r0 = t30;
             r3 = 0;
@@ -5130,7 +5130,7 @@ GFUNC(0x18f678, u32, sub_18F678, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         r0 = t15;
     }
     t16 = *G<u32>(r4 + 0x134);
-    t19 = vcall(t16, 10, 0, *G<u32>(*G<u32>(t16) + 0x28), r3);
+    t19 = vcallx(t16, 10, 0, *G<u32>(*G<u32>(t16) + 0x28), r3, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
     t20 = *G<u32>(t19 + 0x34);
     t21 = *G<float>(fr + 0);
     t22 = *G<float>(fr + 4);
@@ -5315,7 +5315,7 @@ GFUNC(0x18fc0c, u32, sub_18FC0C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
             t20 = (u32)(s32)*G<s8>(*G<u32>(r4 + 0x40) + 0x42);
             *G<float>(fr + 0) = u2f(ftos(((float)(s32)(t15 - t20) * t16)));
             t21 = *G<float>(r4 + 0x2c);
-            t25 = vcallx(t14 + 0x368, 4, 0, ftos((t21 + (float)(s32)(u32)((s32)((t18 - t17) + ((t18 - t17) >> 0x1f)) >> 1))), *G<u16>(t14 + 0x36c), u2f(ftos((t21 + (float)(s32)(u32)((s32)((t18 - t17) + ((t18 - t17) >> 0x1f)) >> 1)))), t21);
+            t25 = vcallx(t14 + 0x368, 4, 0, ftos((t21 + (float)(s32)(u32)((s32)((t18 - t17) + ((t18 - t17) >> 0x1f)) >> 1))), *G<u16>(t14 + 0x36c), u2f(ftos((t21 + (float)(s32)(u32)((s32)((t18 - t17) + ((t18 - t17) >> 0x1f)) >> 1)))), t21, *G<u32>(fr + 0));
             r1 = 0;
             r0 = t25;
             r2 = 0;

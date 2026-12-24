@@ -4626,7 +4626,7 @@ GFUNC(0x10cf28, u32, sub_10CF28, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 // 0x18f5f0: machine-generated draft
 // not decompiled yet: sub_1D3FBC
 GFUNC(0x18f5f0, u32, sub_18F5F0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    u32 t1{}, t14{}, t18{}, t19{}, t4{}, t5{};
+    u32 t1{}, t14{}, t15{}, t18{}, t19{}, t4{}, t5{};
     float t10{}, t11{}, t12{}, t13{}, t20{}, t21{}, t22{}, t23{}, t24{}, t25{}, t26{}, t27{}, t6{}, t7{}, t8{}, t9{};
     const Frame fr(40);   // 40 bytes of locals
     *G<u8>(r0 + 0x13f) = 1;
@@ -4651,7 +4651,8 @@ GFUNC(0x18f5f0, u32, sub_18F5F0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     *G<float>(fr + 0x1c) = t13;
     *G<u32>(fr + 0x10) = ((f2u(t10) & 0xffffff8f) | 0x10) | 0x80;
     t14 = (u32)sub_1D3FBC(fr + 0);
-    t18 = vcall(*G<u32>(r0 + 0x134), 10, 0);
+    t15 = *G<u32>(r0 + 0x134);
+    t18 = vcallx(t15, 10, 0, *G<u32>(*G<u32>(t15) + 0x28), 0, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
     t19 = *G<u32>(t18 + 0x34);
     t20 = *G<float>(fr + 0);
     t21 = *G<float>(fr + 4);

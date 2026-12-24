@@ -52,10 +52,18 @@ bool decode(const u8* d, u32 w, u32 h, u32 f, u8* out) {
     }
     return true;
 }
+static u32 g_age = 1; void textures_changed() { ++g_age; }
 u32 texture_id(const Texture& t) {
     if (!t.address || !t.width || !t.height || t.width > 1024 || t.height > 1024 || t.format > 13) return 0;
     const size_t n = (size_t)t.width * t.height * BITS[t.format] / 8; const u8* d = G<u8>(t.address);
-    u64 h = 1469598103934665603ull ^ ((u64)t.format << 40 | (u64)t.width << 20 | t.height); for (size_t i = 0; i + 8 <= n; i += 8) { u64 v; memcpy(&v, d + i, 8); h = (h ^ v) * 0x9E3779B97F4A7C15ull; h ^= h >> 29; }
+    // the same place is read again only after the game may have changed it (textures_changed)
+    struct Seen { u32 address, shape; u64 h; }; static Seen seen[256]; static u32 age; if (age != g_age) { age = g_age; memset(seen, 0, sizeof seen); }
+    const u32 shape = t.format << 24 | t.width << 12 | t.height; Seen& e = seen[(t.address >> 7 ^ t.address >> 15) & 255]; u64 h;
+    if (e.address == t.address && e.shape == shape) h = e.h;
+    else {
+        u32 x = 0x811c9dc5 ^ shape, y = 0x9e3779b9; for (size_t i = 0; i + 8 <= n; i += 8) { u32 v[2]; memcpy(v, d + i, 8); x = (x ^ v[0]) * 0x85ebca6b; y = (y ^ v[1]) * 0xc2b2ae35; x ^= x >> 15; y ^= y >> 13; }
+        h = (u64)(x + y * 5) << 32 | (y ^ x >> 7); e = {t.address, shape, h};
+    }
     static std::unordered_map<u64, GLuint> known; auto f = known.find(h); if (f != known.end()) return f->second;
     if (known.size() > 3000) { for (auto& k : known) glDeleteTextures(1, &k.second); known.clear(); }
     static std::vector<u8> px; px.resize((size_t)t.width * t.height * 4); if (!decode(d, t.width, t.height, t.format, px.data())) return 0;

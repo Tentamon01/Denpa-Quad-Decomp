@@ -2,8 +2,9 @@
 
 A PC program written in C++ that is being made out of the first Denpa Men game (3DS). It is not finished.
 
-**State (23 December 2026):** the program starts, loads the game's files and shows the title screen in its own window, animated, with the menu. The A button works; the other keys, game pads and the mouse are written but not tested yet. There is no sound yet and
-the game cannot be played: NEW GAME leads to a first question, and after that it stops at a part that has not been written yet, with its address.
+**State (23 December 2026, evening):** the first part of the game can be played. NEW GAME runs through the opening (finding the first Denpa Man with the camera, the island, the story); LOAD GAME continues a saved game. On the island map
+places can be chosen with the stick or the pen. In the Antenna Tower Denpa Men can be found, caught and sent to the house, and the party screen opens. The dungeons and battles have not been tried yet. There is no sound yet.
+Where the program needs a function that has not been written, it stops and shows its address.
 
 ## What you need
 Your own, decrypted copy of the game. Nothing of the game is in this repository: no files, pictures, sounds, text or data tables. Windows, a graphics card with OpenGL 3.3, and Visual Studio's C++ tools to build it.
@@ -13,6 +14,8 @@ Your own, decrypted copy of the game. Nothing of the game is in this repository:
 
 Saves go to `save` inside the build folder.
 Keys: arrows, Z = A, X = B, A = X, S = Y, Q = L, E = R, Enter = Start, Shift = Select. The left mouse button is the pen on the lower screen. Game pads: buttons by position.
+The console's camera is replaced by a drawn room around the player. To turn: hold the right mouse button and move the mouse, or use the right stick. The networks the game looks for are made up from the date.
+Tried so far, with simulated input: A, the stick, the pen and turning. The other keys and a real pad or mouse have not been tried.
 
 ## What it is, and what it is not
 There is no emulator inside: no ARM interpreter, no ARM code translated while it runs, no 3DS kernel or system services, no reader for the graphics chip's command lists.
@@ -22,7 +25,7 @@ These points should be known, though:
 - **The original addresses are kept.** The program is 32-bit and puts the game's data where the original had it (from 0x100000 and 0x08000000 on), because its data is full of pointers. It is the program's own memory, used directly.
 - **Data tables come from your copy.** `code.bin` is loaded when the program starts, for the tables in it. It also contains the original instructions, which come along in the same file; they are never run.
 - **Stored material settings are converted.** The game's model files hold ready-made settings for the console's graphics chip. `src/render/settings.cpp` turns those records into the renderer's own settings.
-- **The shaders were written by hand** for the kinds of drawing the title uses. Other scenes may need more.
+- **The shaders were written by hand** for the kinds of drawing seen so far. Known gap: the portal the first Denpa Man leaves through is not drawn.
 
 ## Layout
 - `src/platform/`  window, input, threads, files, memory: Windows in place of the console's system.

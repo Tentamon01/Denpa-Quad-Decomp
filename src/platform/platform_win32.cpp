@@ -45,6 +45,7 @@ static void pad(platform::Input& in, u32& b) {
         {XINPUT_GAMEPAD_DPAD_UP, 0x40}, {XINPUT_GAMEPAD_DPAD_DOWN, 0x80}, {XINPUT_GAMEPAD_RIGHT_SHOULDER, 0x100}, {XINPUT_GAMEPAD_LEFT_SHOULDER, 0x200}, {XINPUT_GAMEPAD_Y, 0x400}, {XINPUT_GAMEPAD_X, 0x800}};
     for (auto& m : map) if (s.Gamepad.wButtons & m.x) b |= m.b;                                       // by position, as on the console: right A, bottom B, top X, left Y
     auto axis = [](SHORT v) { return abs((int)v) < XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE ? 0 : (int)v * 156 / 32768; }; in.stick_x = axis(s.Gamepad.sThumbLX); in.stick_y = axis(s.Gamepad.sThumbLY);
+    in.look_x = axis(s.Gamepad.sThumbRX) * 0.02f; in.look_y = axis(s.Gamepad.sThumbRY) * 0.02f;
 }
 bool platform::pump() {
     MSG m; while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) { TranslateMessage(&m); DispatchMessageW(&m); }
@@ -57,6 +58,8 @@ bool platform::pump() {
         POINT p; RECT r; GetCursorPos(&p); ScreenToClient(g_hwnd, &p); GetClientRect(g_hwnd, &r);
         if (r.right > 0 && r.bottom > 0) { const int x = p.x * 400 / r.right - 40, y = p.y * 480 / r.bottom - 240; if (p.x >= 0 && p.y >= 0 && x >= 0 && x < 320 && y >= 0 && y < 240) { in.touch = true; in.touch_x = x; in.touch_y = y; } }
     }
+    static bool held = false; static POINT last;                                                     // the right button held and the mouse moved: the player turns
+    if (GetForegroundWindow() == g_hwnd && (GetAsyncKeyState(VK_RBUTTON) & 0x8000)) { POINT p; GetCursorPos(&p); if (held) { in.look_x += (p.x - last.x) * 0.25f; in.look_y += (last.y - p.y) * 0.25f; } last = p; held = true; } else held = false;
     g_in = in; return g_open;
 }
 void platform::present() { SwapBuffers(g_dc); }

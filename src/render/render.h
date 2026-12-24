@@ -15,6 +15,7 @@ struct Depth { u32 test, function, write, colour_mask; };
 struct Attribute { u32 address, stride, type, count; float fixed[4]; };                              // type: 0 s8, 1 u8, 2 s16, 3 float; address 0: the fixed value
 struct Mesh { u32 indices, wide, count, strip, vertices; u32 pad; Attribute a[9]; u32 pad2; };        // indices 0: vertices in order; strip: 0 triangles, 1 strip, 2 fan
 // recording
+void textures_changed();      // the game may have written new textures: look at them again
 void target(const Target&); void viewport(int x, int y, int w, int h); void scissor(const Rect&); void program(u32 id, u32 bools, u32 loops); void texture(const Texture&);
 void stages(int first, int count, const Stage*); void combiner_buffer(u32 update, u32 colour); void blend(const Blend&); void alpha(const Alpha&); void depth(const Depth&); void cull(u32 mode);
 void constants(int first, int count, const void* wzyx); void constants_xyzw(int first, int count, const float* xyzw); void light(bool on); void quads(int count, u32 loops); void mesh(const Mesh&);

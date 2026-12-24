@@ -21,4 +21,14 @@ SYS(205DF0) { UNUSED;
     else { const int cut = top - 23; bits = (u32)(v >> cut); const u64 rest = v & (((u64)1 << cut) - 1), half = (u64)1 << (cut - 1); if (rest > half || (rest == half && (bits & 1))) ++bits; }
     return bits + ((u32)(top - 1) << 23) + r2;                                  // (rounding up to the next power of two carries into the exponent, as it must)
 }
+// 0x200418: signed division, the remainder in r1. Dividing by zero gives 0 and leaves the number itself as the remainder.
+SYS(200418) { UNUSED; const s64 a = (s32)r0, b = (s32)r1; xr.r1 = b ? (u32)(a % b) : r0; return b ? (u32)(a / b) : 0; }
+// 0x2a36c4: hour of the day of a point in time, given in milliseconds since 2000
+SYS(2A36C4) { UNUSED; const s64 t = (s64)(*G<u64>(r0) + 0x395F7CFC8400u); return (u32)((s32)(t % 86400000) / 3600000 % 24); }
+// 64-bit whole number to double, and double to 64-bit whole number (cut off, never beyond the largest)
+SYS(2CF130) { UNUSED; const double d = (double)(s64)((u64)r1 << 32 | r0); u64 v; memcpy(&v, &d, 8); return two(v); }
+SYS(2CF2AC) {
+    UNUSED; const u64 v = (u64)r1 << 32 | r0; double d; memcpy(&d, &v, 8); if (d != d) return two(0);
+    return two(d >= 9223372036854775808.0 ? 0x7fffffffffffffffull : d < -9223372036854775808.0 ? 0x8000000000000000ull : (u64)(s64)d);
+}
 #endif

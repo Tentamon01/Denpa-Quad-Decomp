@@ -116,8 +116,15 @@ SYS(111110) {
 void pc_pad() {
     const u32 p = shared_addr(g_pad_memory); if (!p) return;
     platform::Input in = platform::input(); static u32 n = 0, before = 0; u32 keys = in.buttons;
-    static const char* test = getenv("DENPA_KEYS"); static u32 frame = 0; ++frame;                 // for tests: DENPA_KEYS=<frame>:<buttons in hex>,... each held for 8 frames
-    if (test) for (const char* s = test; s;) { unsigned f = 0, b = 0; if (sscanf(s, "%u:%x", &f, &b) == 2 && frame >= f && frame < f + 8) keys |= b; s = strchr(s, ','); if (s) ++s; }
+    // for tests: DENPA_KEYS=<frame>:<buttons in hex>[/<frames held>],...  or <frame>:T<x>.<y>[/<frames>] to touch the lower screen, <frame>:S<x>.<y>[/<frames>] to push the stick (-156..156)
+    static const char* test = getenv("DENPA_KEYS"); static u32 frame = 0; ++frame;
+    if (test) for (const char* s = test; s;) {
+        unsigned f = 0, b = 0, hold = 8; int x = 0, y = 0; const char* e = strchr(s, ','); const char* h = strchr(s, '/'); if (h && (!e || h < e)) hold = (unsigned)atoi(h + 1);
+        if (sscanf(s, "%u:T%d.%d", &f, &x, &y) == 3) { if (frame >= f && frame < f + hold) in.touch = true, in.touch_x = x, in.touch_y = y; }
+        else if (sscanf(s, "%u:S%d.%d", &f, &x, &y) == 3) { if (frame >= f && frame < f + hold) in.stick_x = x, in.stick_y = y; }
+        else if (sscanf(s, "%u:%x", &f, &b) == 2 && frame >= f && frame < f + hold) keys |= b;
+        s = e ? e + 1 : nullptr;
+    }
     if (in.stick_x > 40) keys |= 1u << 28; if (in.stick_x < -40) keys |= 1u << 29; if (in.stick_y > 40) keys |= 1u << 30; if (in.stick_y < -40) keys |= 1u << 31;
     if (in.touch) keys |= 1u << 20;
     const u32 k = n++ & 7, e = p + 0x28 + k * 16, t = p + 0xA8 + 0x20 + k * 8; LARGE_INTEGER now; QueryPerformanceCounter(&now);
@@ -165,24 +172,15 @@ SYS(12E8E8) {
 SYS(11F54C) { UNUSED; return 0; }
 SYS(11F590) { UNUSED; return 0; }
 SYS(241894) { UNUSED; return 0; }
-SYS(241B5C) { UNUSED; return 0; }
-SYS(241BB0) { UNUSED; return 0; }
-SYS(241BF8) { UNUSED; return 0; }
-SYS(241C70) { UNUSED; return 0; }
-SYS(241CB8) { UNUSED; return 0; }
-SYS(241CE8) { UNUSED; return 0; }
-SYS(241D24) { UNUSED; return 0; }
 SYS(240A80) { UNUSED; return 0; }
 SYS(240AB0) { UNUSED; return 0; }
-SYS(240AE0) { UNUSED; W(r0) = os::make(os::Event); return 0; }          // the wireless state event: never signalled, there is no wireless yet
-// the camera's events: nothing signals them, there is no camera yet
-SYS(241D7C) { UNUSED; W(r1) = os::make(os::Event); return 0; }
-SYS(241DC8) { UNUSED; W(r1) = os::make(os::Event); return 0; }
-// the date: milliseconds since the start of the year 2000, by the PC's own clock; second result: the upper half
+// the date by the PC's own clock: milliseconds since the moment the game counts from (2efda8: 1900, itself given as milliseconds since 2000); second result: the upper half
 SYS(23BE10) {
     UNUSED; SYSTEMTIME a, b{2000, 1, 6, 1}; GetLocalTime(&a); FILETIME x, y; SystemTimeToFileTime(&a, &x); SystemTimeToFileTime(&b, &y);
-    const u64 ms = ((((u64)x.dwHighDateTime << 32) | x.dwLowDateTime) - (((u64)y.dwHighDateTime << 32) | y.dwLowDateTime)) / 10000; xr.r1 = (u32)(ms >> 32); return (u32)ms;
+    const u64 ms = ((((u64)x.dwHighDateTime << 32) | x.dwLowDateTime) - (((u64)y.dwHighDateTime << 32) | y.dwLowDateTime)) / 10000 - *G<u64>(0x2efda8); xr.r1 = (u32)(ms >> 32); return (u32)ms;
 }
-// the motion sensor's factory settings: there is no such sensor, its factors stay zero
-SYS(23B480) { UNUSED; return 0; }
+// 2087fc: gives a shared memory block back (+8 address, +c size, +14 handle, +18 mapped by the game itself)
+SYS(2087FC) { UNUSED; const u32 h = W(r0 + 0x14); if (!h) return 0; if (W(r0 + 8)) W(r0 + 8) = W(r0 + 0xc) = 0; const u32 r = os_close(h); W(r0 + 0x14) = 0; return r; }
+// Is another program of the console (r0: which) running? On the PC there is none.
+SYS(2006E8) { UNUSED; *G<u8>(r1) = 0; return 0; }
 #endif

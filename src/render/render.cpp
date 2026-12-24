@@ -134,7 +134,9 @@ static GLenum equation(u32 e) { static const GLenum t[8] = {0x8006, 0x800A, 0x80
 static GLenum compare(u32 f) { static const GLenum t[8] = {GL_NEVER, GL_ALWAYS, GL_EQUAL, GL_NOTEQUAL, GL_LESS, GL_LEQUAL, GL_GREATER, GL_GEQUAL}; return t[f & 7]; }
 static void colour4(float* o, u32 c) { for (int i = 0; i < 4; ++i) o[i] = (c >> i * 8 & 255) / 255.0f; }
 static bool prepare() {
-    Surface* t = surface(S.target); if (!t || S.program >= PROGRAMS) return false; const GLuint p = g_program[S.program]; auto U = [p](const char* n) { return glGetUniformLocation(p, n); };
+    Surface* t = surface(S.target); if (!t || S.program >= PROGRAMS) return false; const GLuint p = g_program[S.program]; 
+    enum { TEX0, TEX1, TEX2, ON, ST, FIXED, BUFFER0, UPDATE, ATEST, LIT, C_, B_, LOOPS, NAMES }; static GLint at[PROGRAMS][NAMES]; static bool known[PROGRAMS]; GLint* const U = at[S.program];
+    if (!known[S.program]) { static const char* N[NAMES] = {"tex0", "tex1", "tex2", "on", "st", "fixedc", "buffer0", "update", "atest", "lit", "c", "b", "loops"}; for (int i = 0; i < NAMES; ++i) U[i] = glGetUniformLocation(p, N[i]); known[S.program] = true; }
     glBindFramebuffer(GL_FRAMEBUFFER_, t->fbo); glViewport(S.view[0], S.view[1], S.view[2], S.view[3]); if (S.scissor.on) { glEnable(GL_SCISSOR_TEST); glScissor(S.scissor.x, S.scissor.y, S.scissor.w, S.scissor.h); } else glDisable(GL_SCISSOR_TEST);
     if (S.cull) { glEnable(GL_CULL_FACE); glFrontFace(GL_CCW); glCullFace(S.cull == 1 ? GL_FRONT : GL_BACK); } else glDisable(GL_CULL_FACE);
     if (S.depth.test) glEnable(GL_DEPTH_TEST); else glDisable(GL_DEPTH_TEST); glDepthFunc(compare(S.depth.function)); glDepthMask(S.depth.write ? GL_TRUE : GL_FALSE);
@@ -148,11 +150,11 @@ static bool prepare() {
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, wrap(x.wrap_s)); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, wrap(x.wrap_t)); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, x.linear & 1 ? GL_LINEAR : GL_NEAREST);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, x.linear & 2 ? GL_LINEAR : GL_NEAREST); glTexParameterfv(GL_TEXTURE_2D, 0x1004, e);
     }
-    glUniform1i(U("tex0"), 0); glUniform1i(U("tex1"), 1); glUniform1i(U("tex2"), 2); glUniform1iv(U("on"), 3, on);
+    glUniform1i(U[TEX0], 0); glUniform1i(U[TEX1], 1); glUniform1i(U[TEX2], 2); glUniform1iv(U[ON], 3, on);
     for (int i = 0; i < 6; ++i) { const Stage& x = S.stage[i]; const GLint v[4] = {(GLint)x.source, (GLint)x.operand, (GLint)x.function, (GLint)x.scale}; memcpy(st + i * 4, v, 16); colour4(fx + i * 4, x.colour); }
-    glUniform4iv(U("st"), 6, st); glUniform4fv(U("fixedc"), 6, fx); float e[4]; colour4(e, S.buffer); glUniform4fv(U("buffer0"), 1, e); glUniform1i(U("update"), S.buffer_update);
-    const GLint a[4] = {(GLint)S.alpha.on, (GLint)S.alpha.function, (GLint)S.alpha.reference, 0}; glUniform4iv(U("atest"), 1, a); glUniform1i(U("lit"), S.light);
-    for (int i = 0; i < 16; ++i) b[i] = S.bools >> i & 1; glUniform4fv(U("c"), 96, &S.c[0][0]); glUniform1iv(U("b"), 16, b); const GLint l[4] = {(GLint)(S.loops & 255), 0, 0, 0}; glUniform4iv(U("loops"), 1, l); ++drawn; return true;
+    glUniform4iv(U[ST], 6, st); glUniform4fv(U[FIXED], 6, fx); float e[4]; colour4(e, S.buffer); glUniform4fv(U[BUFFER0], 1, e); glUniform1i(U[UPDATE], S.buffer_update);
+    const GLint a[4] = {(GLint)S.alpha.on, (GLint)S.alpha.function, (GLint)S.alpha.reference, 0}; glUniform4iv(U[ATEST], 1, a); glUniform1i(U[LIT], S.light);
+    for (int i = 0; i < 16; ++i) b[i] = S.bools >> i & 1; glUniform4fv(U[C_], 96, &S.c[0][0]); glUniform1iv(U[B_], 16, b); const GLint l[4] = {(GLint)(S.loops & 255), 0, 0, 0}; glUniform4iv(U[LOOPS], 1, l); ++drawn; return true;
 }
 static void draw_quads(int n) {
     if (!prepare()) return; static std::vector<float> v; v.clear(); static const int order[6] = {0, 1, 2, 2, 1, 3};
@@ -163,12 +165,12 @@ static void draw_quads(int n) {
 static void draw_mesh(const Mesh& m) {
     if (!m.count || !prepare()) return; static std::vector<u32> idx; idx.resize(m.count); u32 hi = 0, lo = ~0u;
     for (u32 i = 0; i < m.count; ++i) { const u32 k = !m.indices ? i : m.wide ? G<u16>(m.indices)[i] : G<u8>(m.indices)[i]; idx[i] = k; hi = std::max(hi, k); lo = std::min(lo, k); } const u32 n = hi - lo + 1; for (u32& k : idx) k -= lo;
-    static std::vector<float> v; v.assign((size_t)n * 9 * 4, 0.0f); static const int SIZE[4] = {1, 1, 2, 4};
+    static std::vector<float> v; v.resize((size_t)n * 9 * 4);
     for (int a = 0; a < 9; ++a) {
-        const Attribute& A = m.a[a]; for (u32 i = 0; i < n; ++i) {
-            float* d = &v[((size_t)i * 9 + a) * 4]; if (!A.address) { memcpy(d, A.fixed, 16); continue; } d[3] = 1; const u8* s = G<u8>(A.address + (lo + i) * A.stride);
-            for (u32 k = 0; k < A.count && k < 4; ++k, s += SIZE[A.type & 3]) d[k] = A.type == 0 ? (float)*(const s8*)s : A.type == 1 ? (float)*s : A.type == 2 ? (float)*(const s16*)s : *(const float*)s;
-        }
+        const Attribute& A = m.a[a]; float* d = &v[a * 4]; const u32 count = std::min(A.count, 4u);
+        if (!A.address) { for (u32 i = 0; i < n; ++i, d += 36) memcpy(d, A.fixed, 16); continue; }
+        auto copy = [&](auto kind) { typedef decltype(kind) K; const u8* s = G<u8>(A.address + lo * A.stride); for (u32 i = 0; i < n; ++i, d += 36, s += A.stride) { d[0] = d[1] = d[2] = 0; d[3] = 1; for (u32 k = 0; k < count; ++k) d[k] = (float)((const K*)s)[k]; } };
+        switch (A.type & 3) { case 0: copy(s8()); break; case 1: copy(u8()); break; case 2: copy(s16()); break; default: copy(float()); }
     }
     glBindBuffer(GL_ARRAY_BUFFER_, g_vbo); glBufferData(GL_ARRAY_BUFFER_, v.size() * 4, v.data(), GL_STREAM_DRAW_); for (int a = 0; a < 9; ++a) { glEnableVertexAttribArray(a); glVertexAttribPointer(a, 4, GL_FLOAT, GL_FALSE, 9 * 16, (void*)(size_t)(a * 16)); }
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER_, g_ebo); glBufferData(GL_ELEMENT_ARRAY_BUFFER_, idx.size() * 4, idx.data(), GL_STREAM_DRAW_); glDrawElements(m.strip == 1 ? GL_TRIANGLE_STRIP : m.strip == 2 ? GL_TRIANGLE_FAN : GL_TRIANGLES, (GLsizei)idx.size(), GL_UNSIGNED_INT, nullptr);

@@ -45,8 +45,9 @@ int main(int argc, char** argv) {
         platform::log("the program ended"); os::leave(); ExitProcess(0);
     }, nullptr, STACK_SIZE_PARAM_IS_A_RESERVATION, nullptr);
     CreateThread(nullptr, 0, [](void*) -> DWORD {      // the screen: 59.83 pictures a second
-        timeBeginPeriod(1); double next = platform::time_seconds();
-        for (;;) { next += 1 / 59.831; const double d = next - platform::time_seconds(); if (d > 0) Sleep((DWORD)(d * 1000)); else if (d < -0.25) next = platform::time_seconds(); os::enter(); pc_vblank(); os::leave(); }
+        timeBeginPeriod(1); const char* fast = getenv("DENPA_SPEED"); const double step = 1 / 59.831 / (fast ? atof(fast) : 1);      // (for tests: DENPA_SPEED=2 runs twice as fast)
+        double next = platform::time_seconds();
+        for (;;) { next += step; const double d = next - platform::time_seconds(); if (d > 0) Sleep((DWORD)(d * 1000)); else if (d < -0.25) next = platform::time_seconds(); os::enter(); pc_vblank(); os::leave(); }
     }, nullptr, 0, nullptr);
     const char* limit = getenv("DENPA_SECONDS"); const double end = limit ? platform::time_seconds() + atof(limit) : 0;      // for tests: stop by itself
     while (platform::pump() && (!limit || platform::time_seconds() < end)) Sleep(5);

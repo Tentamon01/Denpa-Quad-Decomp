@@ -30,11 +30,11 @@ struct ExtraResults { u32 r0, r1; float s0, s1, s2, s3; };
 inline thread_local ExtraResults xr{};
 // Function pointers in the game's data are addresses of the original program; they stand for the PC functions registered under them (GFUNC, SYS).
 // Every function is reachable with the same list of parameters, whatever its own are: whole numbers and floats in the order of the generated functions.
-typedef u32 (*GuestFn)(u32, u32, u32, u32, float, float, u32, u32, float, float, u32, u32, float, float, u32, u32, float, float, u32, u32);
+typedef u32 (*GuestFn)(u32, u32, u32, u32, float, float, u32, u32, float, float, u32, u32, float, float, u32, u32, float, float, u32, u32, u32);
 struct FnReg { FnReg(u32 addr, GuestFn fn, const char* name); };
 GuestFn fn_lookup(u32 addr);                          // stops the program with a message if that function is not decompiled yet
 inline u32 fn_call(u32 fn, u32 r0 = 0, u32 r1 = 0, u32 r2 = 0, u32 r3 = 0, float f0 = 0, float f1 = 0, u32 a4 = 0, u32 a5 = 0, float f2 = 0, float f3 = 0, u32 a6 = 0, u32 a7 = 0, float f4 = 0, float f5 = 0,
-                   u32 a8 = 0, u32 a9 = 0, float f6 = 0, float f7 = 0, u32 a10 = 0, u32 a11 = 0) { return fn_lookup(fn)(r0, r1, r2, r3, f0, f1, a4, a5, f2, f3, a6, a7, f4, f5, a8, a9, f6, f7, a10, a11); }
+                   u32 a8 = 0, u32 a9 = 0, float f6 = 0, float f7 = 0, u32 a10 = 0, u32 a11 = 0, u32 a12 = 0) { return fn_lookup(fn)(r0, r1, r2, r3, f0, f1, a4, a5, f2, f3, a6, a7, f4, f5, a8, a9, f6, f7, a10, a11, a12); }
 #include <tuple>
 #include <type_traits>
 template <class T> inline T fn_arg(const u32* i, const float* f, int& ni, int& nf) {
@@ -44,8 +44,8 @@ template <class T> inline T fn_arg(const u32* i, const float* f, int& ni, int& n
 }
 template <auto F> struct FnThunk;
 template <class R, class... A, R (*F)(A...)> struct FnThunk<F> {
-    static u32 call(u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3, u32 a6, u32 a7, float f4, float f5, u32 a8, u32 a9, float f6, float f7, u32 a10, u32 a11) {
-        const u32 i[12] = {r0, r1, r2, r3, a4, a5, a6, a7, a8, a9, a10, a11}; const float f[8] = {f0, f1, f2, f3, f4, f5, f6, f7}; int ni = 0, nf = 0; (void)i; (void)f; (void)ni; (void)nf;
+    static u32 call(u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3, u32 a6, u32 a7, float f4, float f5, u32 a8, u32 a9, float f6, float f7, u32 a10, u32 a11, u32 a12) {
+        const u32 i[13] = {r0, r1, r2, r3, a4, a5, a6, a7, a8, a9, a10, a11, a12}; const float f[8] = {f0, f1, f2, f3, f4, f5, f6, f7}; int ni = 0, nf = 0; (void)i; (void)f; (void)ni; (void)nf;
         std::tuple<A...> args{fn_arg<A>(i, f, ni, nf)...};
         if constexpr (std::is_void_v<R>) { std::apply(F, args); return 0; }
         else if constexpr (std::is_floating_point_v<R>) { xr.s0 = (float)std::apply(F, args); return 0; }
@@ -144,7 +144,7 @@ inline u32& hidden_r5() { static u32 v = 0; return v; }   // value of r5 the cal
       else { const int k = ri++; return (T)(k < 4 ? c.r[k] : *G<u32>(c.r[13] + 4u * (u32)(k - 4))); }     // the fifth and later integers are on the stack
   }
   template <class R, class... A> inline void ov_invoke(CPU& c, R (*f)(A...)) {
-      int ri = 0, fi = 0; static_assert((0 + ... + (std::is_floating_point_v<A> ? 0 : 1)) <= 12 && (0 + ... + (std::is_floating_point_v<A> ? 1 : 0)) <= 16, "too many arguments for the override shim");
+      int ri = 0, fi = 0; static_assert((0 + ... + (std::is_floating_point_v<A> ? 0 : 1)) <= 13 && (0 + ... + (std::is_floating_point_v<A> ? 1 : 0)) <= 16, "too many arguments for the override shim");
       std::tuple<A...> args{ov_arg<A>(c, ri, fi)...};
       c.r[13] -= 0x100;                                  // scratch frame (scratch_addr); callees run below it
       if constexpr (std::is_void_v<R>) std::apply(f, args);
