@@ -36,7 +36,7 @@ static void fonts() {
     if (found) left = 0;
 }
 // ---- the one-screen layout
-unsigned g_side_steps, g_side_walked, g_side_menu; static volatile long g_clicked; static volatile int g_over; static int g_page; static wchar_t g_said[64]; static u32 g_said_until;
+unsigned g_side_steps, g_side_walked, g_side_menu; static volatile long g_clicked; static volatile int g_over; static int side_over; static int g_page; static wchar_t g_said[64]; static u32 g_said_until;
 static bool one_screen() { return options::layout() == 1; }
 static u32 row(u32 list, u32 i) { const u32 c = W(0x2ec8d0); return heap(c) && i < W(W(c + list + 4)) ? Cursor_ElementAddr(c + list, (s32)i) : 0; }      // e0: skillData, 134: itemData
 static u8 g_record[8][256]; static int g_place[8];      // the party's values, and each one's place in it
@@ -44,13 +44,19 @@ static int helps(u32 save, int members, u32 skill) {      // who would gain most
     int best = -1; double least = 1e9; for (int i = 0; i < members; ++i) if (g_record[i][0] && g_place[i] >= 0 && fn_call(0x1f761c, save + 0x48, skill, ptr(g_record[i]))) { const double part = (double)*(s16*)(g_record[i] + 0x52) / (*(s16*)(g_record[i] + 0x50) + 1); if (part < least) { least = part; best = i; } } return best;
 }
 static void say(const wchar_t* who, const wchar_t* what) { swprintf(g_said, 64, who ? L"%s used %s!" : L"Used %s%s!", who ? who : L"", what); g_said[63] = 0; g_said_until = GetTickCount() + 4000; }
+// a fight's menu: the original one still runs, unseen, and decides everything; the panels show what it waits for, and a click taps the right place of it
+static int g_who, g_item_row[14], g_foe_row[8]; static wchar_t g_order[8][28], g_doing[28], g_item_name[14][26], g_skill_name[8][28]; 
+static int waits() { const u32 f = W(0x2ec77c); if (!heap(f) || W(f) != 0x2e06b4 || W(f + 8) != 1) return 0; const u32 m = W(f + 0x616c); return m >= 1 && m <= 5 ? (int)m : 0; }
+static bool in_fight(u32 skill) { const u32 k = skill ? row(0xe0, skill) : 0; return k && W(k + 0xc) & 0x10000000; }
 static void one_screen_step(side::State& s, u32 save) {
     alignas(8) static u32 v[2]; if (g_said[0] && (int)(GetTickCount() - g_said_until) > 0) g_said[0] = 0; wcscpy(s.said, g_said); s.over = g_over; s.gold = (int)Object_Lookup(save, 9);
     const long click = InterlockedExchange(&g_clicked, 0); const bool free_ = !s.battle && g_side_steps - g_side_walked < 10; if (click == side::PAGE) ++g_page;
-    if (!s.battle) for (int i = 0; i < s.members; ++i) { side::Member& m = s.m[i]; const u32 k = m.stage > 1 && m.stage < 152 ? row(0xe0, (u32)m.stage) : 0; if (!k) continue; m.cost = *G<u16>(k + 0x12); m.use = free_ && m.hp > 0 && m.ap >= m.cost && g_place[i] >= 0 && helps(save, s.members, (u32)m.stage) >= 0; }
+    s.menu = s.battle ? waits() : 0; s.who = g_who; if (s.battle) for (int i = 0; i < s.members; ++i) wcscpy(s.m[i].order, g_order[i]);
+    for (int i = 0; i < s.members; ++i) { side::Member& m = s.m[i]; const u32 k = m.stage > 1 && m.stage < 152 ? row(0xe0, (u32)m.stage) : 0; if (!k) continue; m.cost = *G<u16>(k + 0x12); m.use = free_ && m.hp > 0 && m.ap >= m.cost && g_place[i] >= 0 && helps(save, s.members, (u32)m.stage) >= 0; }
     static int have[300]; int all = 0; for (u32 i = 1; i < 298; ++i) { const u32 r = row(0x134, i); if (!r || *G<u8>(r + 0x1a) != 1) continue; v[0] = 0; Table_ReadBytes(save, 0xa, i, ptr(v)); if (v[0] & 0xff) have[all++] = (int)i; }
     const int room = 14; s.pages = (all + room - 1) / room; if (s.pages) g_page %= s.pages; else g_page = 0; s.page = g_page;
-    for (int i = g_page * room; i < all && s.items < room; ++i) { side::Item& t = s.item[s.items++]; const u32 r = row(0x134, (u32)have[i]); t.id = have[i]; v[0] = 0; Table_ReadBytes(save, 0xa, (u32)t.id, ptr(v)); t.count = (int)(v[0] & 0xff); words(W(r), t.name, 26); const u32 k = *G<u8>(r + 0x19); t.use = free_ && k && helps(save, s.members, k) >= 0; }
+    for (int i = g_page * room; i < all && s.items < room; ++i) { side::Item& t = s.item[s.items++]; const u32 r = row(0x134, (u32)have[i]); t.id = have[i]; v[0] = 0; Table_ReadBytes(save, 0xa, (u32)t.id, ptr(v)); t.count = (int)(v[0] & 0xff); words(W(r), t.name, 26); const u32 k = *G<u8>(r + 0x19); t.use = s.battle ? s.menu == 5 && in_fight(k) : free_ && k && helps(save, s.members, k) >= 0; }
+    if (s.battle) { for (int i = 0; i < s.items; ++i) { int r = 0; for (int j = 0; j < all && have[j] != s.item[i].id; ++j) r += in_fight(*G<u8>(row(0x134, (u32)have[j]) + 0x19)); g_item_row[i] = r; } for (int i = 0; i < s.items; ++i) wcscpy(g_item_name[i], s.item[i].name); for (int i = 0; i < s.members; ++i) wcscpy(g_skill_name[i], s.m[i].skill); return; }
     // a click: the game's own routine does it, with its rules, and takes the AP; it reads the user's place at +30
     alignas(8) static u8 order[0x100]; memset(order, 0, sizeof order);
     if (click >= side::SKILL && click < side::SKILL + s.members && s.m[click - side::SKILL].use) { const int i = (int)click - side::SKILL, to = helps(save, s.members, (u32)s.m[i].stage); *(u32*)(order + 0x30) = (u32)g_place[i]; if (fn_call(0x17a560, ptr(order), (u32)s.m[i].stage, (u32)g_place[to])) say(s.m[i].name, s.m[i].skill); platform::log("panel: skill %d by %d for %d", s.m[i].stage, i, to); }
@@ -58,17 +64,38 @@ static void one_screen_step(side::State& s, u32 save) {
 }
 // what the lower screen is needed for: nothing while the world moves; a fight's orders; else (a shop, a name) after a moment
 static void lower() {
-    static u32 quiet = 0; if (!one_screen()) return; const u32 f = W(0x2ec77c), save = W(0x2ef478); if (heap(f) && W(f) == 0x2e06b4) { quiet = 0; side::lower_needed(1); return; }
+    static u32 quiet = 0; if (!one_screen()) return; const u32 f = W(0x2ec77c), save = W(0x2ef478); if (heap(f) && W(f) == 0x2e06b4) { quiet = 0; side::lower_needed(0); return; }
     if (g_side_steps - g_side_walked < 10) { quiet = 0; side::lower_needed(0); return; } if (++quiet > 45 || !heap(save) || !Object_Lookup(save, 0x22)) side::lower_needed(2);
 }
 void side_input(platform::Input& in, unsigned& keys) {
-    if (!one_screen()) return; static bool down = false; static int press = 0, left = 0; const u32 f = W(0x2ec77c); const bool battle = heap(f) && W(f) == 0x2e06b4; g_over = side::hit(in.mouse_x, in.mouse_y); if (in.click && !down && g_over) { if (g_over >= side::AUTO && g_over <= side::RUN) { press = g_over; left = 8; } else InterlockedExchange(&g_clicked, g_over); } down = in.click;
-    if (!battle && g_side_steps - g_side_walked < 10) keys &= ~0x800u;      // (the panels are the Command menu)
-    if (left > 0 && battle) { --left; if (press == side::AUTO) keys |= 0x800; if (press == side::NO_SKILLS) keys |= 0x400; if (press == side::RUN) { in.touch = true; in.touch_x = 288; in.touch_y = 14; } }
+    if (!one_screen()) return; static u32 before = 0; static bool down = false, by_key = false, panels = false; static int focus = 0, tap = 0, tx, ty, press = 0, was_menu = 0, mx = 0, my = 0, rest = 0; static u32 pressed = 0; static int downs = -1, beat = 0;      // downs: the original's cursor still has so many rows to go, then its button; -1 idle
+    const u32 f = W(0x2ec77c); const bool battle = heap(f) && W(f) == 0x2e06b4, walks = !battle && g_side_steps - g_side_walked < 10; const int menu = battle ? waits() : 0;
+    if (!battle || (was_menu && !menu)) for (auto& o : g_order) o[0] = 0; if (menu == 1 && was_menu > 1 && g_doing[0]) { wcscpy(g_order[g_who], g_doing); g_doing[0] = 0; } if (menu != was_menu) { focus = 0; rest = 14; downs = -1; } was_menu = menu; if (rest > 0) --rest;
+    if (!walks) panels = false; else if (keys & 0x800 && !(before & 0x800)) { panels = !panels; by_key = true; focus = 0; }
+    u32 now = keys; if (in.stick_y > 90) now |= 0x40; if (in.stick_y < -90) now |= 0x80; if (in.stick_x > 90) now |= 0x10; if (in.stick_x < -90) now |= 0x20; const u32 fresh = now & ~before; before = now; int click = 0;
+    if (abs(in.mouse_x - mx) + abs(in.mouse_y - my) > 2) by_key = false; mx = in.mouse_x; my = in.mouse_y;
+    if (menu || panels) {
+        if (fresh & 0xf0) by_key = true; const int dx = fresh & 0x10 ? 1 : fresh & 0x20 ? -1 : 0, dy = dx ? 0 : fresh & 0x80 ? 1 : fresh & 0x40 ? -1 : 0; if (!rest) focus = side::next(focus, dx, dy);
+        if (fresh & 1 && focus) click = focus; if (panels && fresh & 2) panels = false; if (menu && fresh & 2) click = side::BACK; keys &= ~0xf3u; in.stick_x = in.stick_y = 0;
+    }
+    const int mouse = side::hit(in.mouse_x, in.mouse_y); if (in.click && !down && mouse) click = mouse; down = in.click; g_over = (menu || panels) && by_key ? focus : mouse;
+    if (!battle && walks) keys &= ~0x800u;      // (the panels are the Command menu)
+    if (click && !battle) InterlockedExchange(&g_clicked, click); if (click == side::PAGE) InterlockedExchange(&g_clicked, click);
+    if (click && menu && !rest && !tap && !press && downs < 0) {      // the places on the original's lower screen
+        const bool skill = g_skill_name[g_who & 7][0] != 0; auto at = [&](int x, int y) { tx = x; ty = y; tap = 6; };
+        if (click == side::AUTO) press = 6, pressed = 0x800; if (click == side::NO_SKILLS) press = 6, pressed = 0x400; if (click == side::RUN) at(288, 14); if (click == side::BACK && menu > 1) press = 6, pressed = 2, g_doing[0] = 0;
+        if (click >= side::CARD && click < side::CARD + 8) { const int i = click - side::CARD; if (menu == 1) { g_who = i; at(i < 4 ? 80 : 240, 55 + 52 * (i % 4)); } if (menu == 3) at(222, 19 + 26 * i); }
+        if (menu == 2) { if (click == side::ATTACK) at(113, 31), wcscpy(g_doing, L"Attack"); if (click == side::OWN_SKILL) at(113, 53), wcscpy(g_doing, g_skill_name[g_who & 7]); if (click == side::USE_ITEM) at(113, skill ? 75 : 53), g_doing[0] = 0; }
+        if (menu == 5 && click >= side::ITEM && click < side::ITEM + 14) { const int k = g_item_row[click - side::ITEM]; if (k < 8) at(200, 31 + 22 * k); else downs = k, beat = 0; wcscpy(g_doing, g_item_name[click - side::ITEM]); }
+        if (menu == 4 && click >= side::FOE && click < side::FOE + 8) downs = g_foe_row[click - side::FOE], beat = 0;
+        platform::log("panel: menu %d, clicked %d", menu, click);
+    }
+    if (tap > 0) { --tap; in.touch = true; in.touch_x = tx; in.touch_y = ty; } if (press > 0) { --press; keys |= pressed; }
+    if (downs >= 0) { if (beat < 5) keys |= downs ? 0x80 : 1; if (++beat >= 12) { beat = 0; --downs; } }
 }
 void side_watch() {
     ++g_side_steps; lower();
-    static int wait = 0; if (++wait < 8) return; wait = 0; static side::State s; memset(&s, 0, sizeof s); fonts(); if (options::sides() < 2 && !options::cheats()) return;
+    static int wait = 0, had = 0; const int m = one_screen() ? waits() : 0; if (++wait < 8 && m == had && !(one_screen() && g_over != side_over)) return; wait = 0; had = m; side_over = g_over; static side::State s; memset(&s, 0, sizeof s); fonts(); if (options::sides() < 2 && !options::cheats()) return;
     const u32 save = W(0x2ef478), fight = W(0x2ec77c); if (!heap(save)) return; alignas(8) static u8 record[256]; alignas(8) static u32 v[2];
     v[0] = 0; Table_ReadBytes(save, 0x22, 0, ptr(v)); s.members = (int)(v[0] & 0xff); if (s.members > 8) s.members = 8; s.battle = heap(fight) && W(fight) == 0x2e06b4;
     s.map = Object_Lookup(save, 0x2f) != 0 && !s.battle && g_side_steps - g_side_menu > 10; if (s.battle && *G<u8>(fight + 0x1f00 + 0x330) == 0) s.battle = 0;      // being set up
@@ -89,6 +116,7 @@ void side_watch() {
         if (before[i][0] == id + 1 && before[i][1] > 0 && hp <= 0) side::beat(id); before[i][0] = id + 1; before[i][1] = hp;
         side::Enemy& e = s.e[s.enemies++]; e.id = id; e.level = *G<u8>(r + 0x330); e.hp = hp; e.max_hp = all; e.known = side::beaten(id); e.ailment = ailment(r + 0x330); words(502 + (u32)id, e.name, 26);
     }
+    for (int i = 0, r = -1, last = -1; i < s.enemies; ++i) { if (s.e[i].hp > 0 && s.e[i].id != last) { ++r; last = s.e[i].id; } g_foe_row[i] = r < 0 ? 0 : r; }      // (the original lists each group once)
     side::tell(s);
 }
 #endif
