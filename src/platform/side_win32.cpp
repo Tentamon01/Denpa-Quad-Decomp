@@ -183,7 +183,7 @@ DWORD WINAPI painter(void*) {
         if (sized) { AcquireSRWLockExclusive(&g_shown); memcpy(g_paper_size, z, sizeof z); ReleaseSRWLockExclusive(&g_shown); } was = s; memcpy(size, z, sizeof z); sides = now; carded = cards;
     }
 }
-std::set<int> g_beaten; bool g_read; std::string beaten_file() { char p[MAX_PATH]; GetModuleFileNameA(nullptr, p, MAX_PATH); std::string s = p; return s.substr(0, s.rfind('\\')) + (dev::corrupting ? "\\save_corrupted" : "\\save") + "\\monsters_beaten.txt"; }
+std::set<int> g_beaten; bool g_read; std::string beaten_file() { char p[MAX_PATH]; GetModuleFileNameA(nullptr, p, MAX_PATH); std::string s = p; return s.substr(0, s.rfind('\\')) + "\\" + dev::saves + "\\monsters_beaten.txt"; }
 void read_beaten() { if (g_read) return; g_read = true; if (FILE* f = fopen(beaten_file().c_str(), "r")) { int n; while (fscanf(f, "%d", &n) == 1) g_beaten.insert(n); fclose(f); } }
 }
 bool side::beaten(int id) { read_beaten(); return g_beaten.count(id) != 0; }

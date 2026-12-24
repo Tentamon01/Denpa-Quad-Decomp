@@ -102,7 +102,7 @@ void step() {
 static void heard(const s16* d, u32 n, u32 rate) {      // records what the game plays, while the launcher asks for it
     static WavOut w; static u32 was = 0; if (!g) return; const u32 now = g->record; if (now != was) { was = now; w.close(); if (now) { g->recorded = 0; g->record_to[259] = 0; w.open(g->record_to, rate); } } if (w.f) { w.add(d, n); g->recorded = w.frames; }
 }
-static const bool hooked = [] { const char* e = getenv("DENPA_CORRUPT"); if (!e || !atoi(e)) return false; dev::corrupting = true; dev::start = start; dev::step = step; dev::heard = heard; dev::drawn = drawn; return true; }();
+static const bool hooked = [] { const char* e = getenv("DENPA_CORRUPT"); if (!e || !atoi(e)) return false; dev::saves = "save_corrupted"; dev::start = start; dev::step = step; dev::heard = heard; dev::drawn = drawn; return true; }();
 }
 bool WavOut::open(const wchar_t* path, u32 rate) { close(); f = _wfopen(path, L"wb"); if (!f) return false; frames = 0; const u32 h[11] = {0x46464952, 0x7fffffff, 0x45564157, 0x20746d66, 16, 0x00020001, rate, rate * 4, 0x00100004, 0x61746164, 0x7fffffdb}; fwrite(h, 4, 11, f); return true; }
 void WavOut::add(const s16* d, u32 n) { if (f) { fwrite(d, 4, n, f); frames += n; } }

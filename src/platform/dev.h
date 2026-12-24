@@ -2,7 +2,7 @@
 #pragma once
 #include "../ctr/types.h"
 namespace dev {
-extern bool corrupting;                                  // the game was started for the corruptor: it plays on a copy of the saves
+extern const char* saves;                                // the folder of the saves: another one while the corruptor is on
 extern void (*start)();                                  // before the game
 extern void (*step)();                                   // from the game's own thread, once a step
 extern void (*heard)(const s16* stereo, u32 frames, u32 rate);      // every piece of sound the game makes
