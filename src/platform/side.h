@@ -6,7 +6,7 @@ namespace side {
 // skill: empty when there is no antenna or it has not learned anything yet; ailment: the game's number of a condition (1 poison, 2 fatal poison, 3 burn, ..), 0 none
 struct Look { int stage, level; u8 look[28]; };                                // how a Denpa Man looks; stage: what the antenna has learned
 struct Member : Look { wchar_t name[14], skill[28]; int ailment, hp, max_hp, ap, max_ap; u32 exp, low, high; int cost; bool use; wchar_t order[28]; };      // low, high: all the EXP needed for this level and for the next one (0: there is none)
-struct Enemy { wchar_t name[26]; int ailment, id, level, hp, max_hp; bool known; };                                    // known: one like it was beaten before
+struct Enemy { wchar_t name[30]; int ailment, id, level, hp, max_hp; bool known, first; };                                    // known: one like it was beaten before
 struct Item { wchar_t name[26]; int id, count; bool use; };                      // use: it would do something now
 struct State { int members, battle, enemies, standing, map; Look stand[10];      // stand: the ones in the scenery: the party, then others from the house
     Member m[8]; Enemy e[8];

@@ -114,9 +114,9 @@ void side_watch() {
     for (int i = 0; i < 8; ++i) {
         if (!s.battle) { before[i][0] = before[i][1] = 0; continue; } const u32 r = fight + 0x4000 + (u32)i * 0x420; const int id = *G<u16>(r + 0x330 + 0x8a), all = *G<s16>(r + 0x380), hp = *G<s16>(r + 0x382); if (all <= 0 || id > 110) continue;
         if (before[i][0] == id + 1 && before[i][1] > 0 && hp <= 0) side::beat(id); before[i][0] = id + 1; before[i][1] = hp;
-        side::Enemy& e = s.e[s.enemies++]; e.id = id; e.level = *G<u8>(r + 0x330); e.hp = hp; e.max_hp = all; e.known = side::beaten(id); e.ailment = ailment(r + 0x330); words(502 + (u32)id, e.name, 26);
+        side::Enemy& e = s.e[s.enemies++]; e.id = id; e.level = *G<u8>(r + 0x330); e.hp = hp; e.max_hp = all; e.known = side::beaten(id); e.ailment = ailment(r + 0x330); words(502 + (u32)id, e.name, 26); if (const int n = *G<u16>(r + 0x330 + 0x8e); n > 0 && n < 27) { const size_t l = wcslen(e.name); e.name[l] = L' '; e.name[l + 1] = (wchar_t)(L'A' + n - 1); e.name[l + 2] = 0; }      // the game's own letter, when there are several of a kind
     }
-    for (int i = 0, r = -1, last = -1; i < s.enemies; ++i) { if (s.e[i].hp > 0 && s.e[i].id != last) { ++r; last = s.e[i].id; } g_foe_row[i] = r < 0 ? 0 : r; }      // (the original lists each group once)
+    for (int i = 0, r = -1, last = -1; i < s.enemies; ++i) { if (s.e[i].hp > 0 && s.e[i].id != last) { ++r; last = s.e[i].id; s.e[i].first = true; } g_foe_row[i] = r < 0 ? 0 : r; }      // (the original lists each group once)
     side::tell(s);
 }
 #endif
