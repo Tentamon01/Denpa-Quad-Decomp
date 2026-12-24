@@ -257,6 +257,7 @@ static bool prepare() {
     for (int i = 0; i < 16; ++i) b[i] = S.bools >> i & 1; glUniform4fv(U[C_], 96, &S.c[0][0]); glUniform1iv(U[B_], 16, b); const GLint l[4] = {(GLint)(S.loops & 255), (GLint)(S.loops >> 8 & 1), 0, 0}; glUniform4iv(U[LOOPS], 1, l); if ((S.buffer_update & 7) == 5) { glUniform2fv(U[FOGT], 128, &S.fog[0][0]); glUniform4fv(U[FOGC], 1, S.fog_colour); } ++drawn; return true;
 }
 static void clear(Surface& s, GLbitfield what) { glBindFramebuffer(GL_FRAMEBUFFER_, s.fbo); glDisable(GL_SCISSOR_TEST); glColorMask(1, 1, 1, 1); glDepthMask(GL_TRUE); glStencilMask(255); glClear(what); }
+static std::string g_why;
 #include "between.inc"
 static Surface* middle_surface() { return g_between ? g_into : nullptr; }
 static void put_aside(u32 colour) { Step& now = step_of(colour); if (now.kept < 0) now.kept = now.count; }
@@ -336,7 +337,7 @@ static u32 lit_pixels(u32 w, u32 h) {      // for the trace: how much of the pic
     static u32 px[400 * 400]; glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, px); u32 n = 0; for (u32 i = 0; i < w * h; ++i) n += (px[i] & 0xffffff) != 0;
     static u32 last[400 * 400]; u32 c = 0; for (u32 i = 0; i < w * h; ++i) c += px[i] != last[i]; memcpy(last, px, w * h * 4); platform::log("   changed %u", c); return n;
 }
-static std::string g_rhythm; void tick() { static const bool on = getenv("DENPA_SHOWS"); if (!on) return; g_rhythm += " |"; if (g_rhythm.size() > 500) { platform::log("shows%s", g_rhythm.c_str()); g_rhythm.clear(); } }      // for tests: DENPA_SHOWS lists the pictures (screen:draws) between two refreshes
+static std::string g_rhythm; void tick() { static const bool on = getenv("DENPA_SHOWS"); g_rhythm += g_why; g_why.clear(); if (!on) { g_rhythm.clear(); return; } g_rhythm += " |"; if (g_rhythm.size() > 500) { platform::log("shows%s", g_rhythm.c_str()); g_rhythm.clear(); } }      // for tests: DENPA_SHOWS lists the pictures (screen:draws) between two refreshes
 void show(u32 at, int n) {
     { static u32 last = 0; char b[40]; snprintf(b, sizeof b, " %d:%u", n, drawn - last); last = drawn; if (g_rhythm.size() < 600) g_rhythm += b; }
     if (!g_ready) return; const u32 h = n ? 320 : 400; if (!g_screen[n].fbo) make(g_screen[n], 240, h);

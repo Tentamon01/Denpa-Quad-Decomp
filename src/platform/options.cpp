@@ -14,12 +14,15 @@ static std::atomic<int>& value(const char* key) {
     static std::atomic<int> m{clamp((int)GetPrivateProfileIntA("sound", "music", 100, path()))}, e{clamp((int)GetPrivateProfileIntA("sound", "effects", 100, path()))};
     return key[0] == 'm' ? m : e;
 }
+static std::atomic<bool> g_smooth{GetPrivateProfileIntA("picture", "smooth", 1, path()) != 0};
 static void change(const char* key, int by) { const int v = clamp(value(key) + by); value(key) = v; char t[8]; snprintf(t, sizeof t, "%d", v); WritePrivateProfileStringA("sound", key, t, path()); }
 void look() {                                                               // the launcher may have changed the file
     static u64 seen = 0; WIN32_FILE_ATTRIBUTE_DATA a; if (!GetFileAttributesExA(path(), GetFileExInfoStandard, &a)) return;
     const u64 t = (u64)a.ftLastWriteTime.dwHighDateTime << 32 | a.ftLastWriteTime.dwLowDateTime; if (t == seen) return; seen = t;
     for (const char* k : {"music", "effects"}) value(k) = clamp((int)GetPrivateProfileIntA("sound", k, 100, path()));
+    g_smooth = GetPrivateProfileIntA("picture", "smooth", 1, path()) != 0;
 }
+bool smooth() { return g_smooth; }
 int music() { return value("music"); }
 int effects() { return value("effects"); }
 void change_music(int by) { change("music", by); }

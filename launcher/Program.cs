@@ -213,9 +213,12 @@ class MainForm : Form
             bar.SetBounds(150, y, 360, 45); bar.ValueChanged += (_, _) => { number.Text = bar.Value + "%"; Options.Set("sound", key, bar.Value); };
             card.Controls.AddRange(new Control[] { new Label { Text = label, BackColor = Color.Transparent, AutoSize = true, Location = new Point(28, y + 6) }, bar, number }); y += 56;
         }
-        Volume("Music", "music"); Volume("Effects", "effects");
+        Volume("Music", "music"); Volume("Effects", "effects"); int p = y + 44;
+        card.Controls.Add(new Label { Text = "Picture", Font = new Font(Theme.Display, 14f), BackColor = Color.Transparent, AutoSize = true, Location = new Point(24, p) });
+        var smooth = new CheckBox { Text = "Smooth motion: 60 pictures a second everywhere (off: 30 in most places, as on the console). The game's speed stays the same.", BackColor = Color.Transparent, AutoSize = true, Location = new Point(28, p + 40), Checked = Options.Get("picture", "smooth", 1) != 0 };
+        smooth.CheckedChanged += (_, _) => Options.Set("picture", "smooth", smooth.Checked ? 1 : 0); card.Controls.Add(smooth);
         card.Controls.Add(new Label { Text = "Changes are heard at once, also while a game runs. In the game: F5 and F6 for the music, F7 and F8 for the effects.", BackColor = Color.Transparent, AutoSize = true, Location = new Point(28, y + 4) });
-        page.Controls.Add(card); page.Resize += (_, _) => card.SetBounds(0, 0, page.Width, 250); return page;
+        page.Controls.Add(card); page.Resize += (_, _) => card.SetBounds(0, 0, page.Width, 330); return page;
     }
 
     // ------------------------------------------------------------------ Denpa Men editor + library

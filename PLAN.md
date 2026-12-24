@@ -35,6 +35,7 @@ Worklists (addresses only): `worklists/first_use_order.txt` (order of first exec
 - [x] Opening, island map, saving and loading, catching Denpa Men, party screen (23 Dec 2026, evening).
 - [x] Dungeons, battles, shop, both endings, post-game bosses, sound (24 Dec 2026).
 - [x] Launcher with volume options and real pictures of Denpa Men (portrait mode, `sys_portrait.cpp`).
+- [x] 60 pictures a second everywhere at the right speed (`src/render/between.inc`, option `[picture] smooth`).
 - [ ] 60 frames per second everywhere at normal speed.
 
 ## Verified so far (shadow harness, game 1)
@@ -215,6 +216,12 @@ Not seen yet: the ending after dungeon 8 (story step 147), the steps after the w
 Story steps are in the table `scenario.bin` (205 rows). Save fields used: 0x15 clothes (item id), 0x16 equipment (row in `equipData`), 0x19 special character (0 = none).
 
 Also seen on 24 December: accepting the Grand King's deal (every member is betrayed one after another, then "Your party was wiped out..." and back to the island without clothes and equipment); a newly caught Denpa Man has the right date.
+
+## Smooth motion
+The game's rules count steps, 30 a second in dungeons and battles, so its logic is not run faster. The renderer remembers every drawing order of a step, pairs it with the order that drew the same thing
+one step earlier and draws a picture halfway between; that one is shown first and the step itself one refresh later. No in-between motion across camera cuts or for things that jump. An order must carry everything it
+needs (constants, lights, its set of light tables), because it is drawn again after the whole step has arrived. `DENPA_SHOWS=1` logs the pictures between two refreshes and how many orders found their partner.
+The island and the title draw their 2D at 60 already and only the 3D at 30; there only the 3D part is paired.
 
 ## Portrait mode
 `denpa_decomp1.exe <data> <game file> --portraits <folder> [process]` runs hidden and silent behind the title screen. `<folder>/look.txt` ("<40 hex digits of looks> <background rrggbb> <degrees>") is answered with `<folder>/look.bmp`, 400x240.

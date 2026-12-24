@@ -52,6 +52,7 @@ static bool make_between(int n, const Step& now, const Step& old, const Surface&
         if (best >= 0) { used[best] = 1; pair[i] = best; ++pairs; }
     }
     bool cut = false, any = false; for (int i = 0; i < now.count; ++i) if (pair[i] >= 0 && now.orders[i].s.program == MODEL) { any = true; if (camera_cut(now.orders[i], old.orders[pair[i]])) cut = true; }
+    if (n == 0) g_why += " [" + std::to_string(pairs) + "/" + std::to_string(now.count) + (cut ? " cut" : "") + "]";      // (for tests: DENPA_SHOWS)
     if (cut) ++g_cuts; if (!pairs || (cut && only_3d)) return false; (void)any;
     Surface& m = g_middle[n]; if (m.w != real.w || m.h != real.h) make(m, real.w, real.h);
     static State keep; keep = S; const u32 count = drawn; g_between = true; g_into = &m; static Order o;
@@ -65,6 +66,7 @@ static bool make_between(int n, const Step& now, const Step& old, const Surface&
 static void show_step(u32 colour, int n, const Surface& s, u32 h) {
     Step& now = step_of(colour); if (!now.count && between_on) return;      // (shown once more without anything new)
     auto copy = [&](const Surface& from, Surface& to) { if (!to.fbo) make(to, 240, h); glDisable(GL_SCISSOR_TEST); glColorMask(1, 1, 1, 1); glBindFramebuffer(GL_READ_FRAMEBUFFER_, from.fbo); glBindFramebuffer(GL_DRAW_FRAMEBUFFER_, to.fbo); glBlitFramebuffer(0, 0, 240, h, 0, 0, 240, h, GL_COLOR_BUFFER_BIT, GL_NEAREST); };
+    if (!between_on) g_before[n].count = 0;
     g_pending[n] = false; if (between_on && make_between(n, now, g_before[n], s)) { copy(g_middle[n], g_screen[n]); copy(s, g_later[n]); g_pending[n] = true; } else copy(s, g_screen[n]);
     if (between_on && (half_rate || (n == 0 && now.kept >= 0))) { std::swap(now, g_before[n]); now.colour = colour; }      // (at the full rate only the steps that draw the 3D anew count)
     for (Step& x : g_steps) { x.count = 0; x.kept = -1; } step_of(colour).colour = colour;

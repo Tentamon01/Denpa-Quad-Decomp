@@ -1,6 +1,7 @@
 // Carries out the requests the game leaves for the graphics unit and tells it when they are done.
 // The shared block holds two lists: finished signals (byte 0 first entry, 1 count, 12.. ids) and, from 0x800, requests (byte 0 first, 1 count, entries of 32 bytes from 0x820).
 #ifndef DENPA_ORACLE
+#include "../platform/options.h"
 #include "stubs.h"
 #include "../ctr/autolib.h"
 #include "../platform/os.h"
@@ -30,7 +31,7 @@ static void carry_out(const u32* e) {
     case 0: memcpy(G<u8>(e[2]), G<u8>(e[1]), e[3]); render::textures_changed(); break;
     case 1: render::run(G<u8>(e[1]), e[2]); break;
     case 2: for (int k = 1; k < 7; k += 3) if (e[k]) { render::clear_colour(e[k], e[k + 1]); render::clear_depth(e[k], (e[k + 1] & 0xffffff) / 16777215.0f, e[k + 1] >> 24); } break;
-    case 3: { const u32 app = *G<u32>(0x2ef870); render::half_rate = app && *G<u8>(app + 0x11a) != 60; } render::textures_changed(); render::show(e[1], (e[3] >> 16) == 320); break;
+    case 3: { const u32 app = *G<u32>(0x2ef870); render::half_rate = app && *G<u8>(app + 0x11a) != 60; } render::between_on = options::smooth() && !getenv("DENPA_PORTRAITS"); render::textures_changed(); render::show(e[1], (e[3] >> 16) == 320); break;
     case 4: if (e[4] >> 16) render::store(e[1], e[2], e[3], (e[4] & 0xffff) * 16, (e[4] >> 16) * 16, (e[5] & 0xffff) * 16, (e[5] >> 16) * 16);
             else render::save(e[1], e[2], e[3], (e[5] & 0xffff) * 16, (e[5] >> 16) * 16); break;
     default: break;
