@@ -12,5 +12,5 @@
     <!-- DENPA_RELEASE=1: without the developer's pages -->
     <DefineConstants Condition="'$(DENPA_RELEASE)' == ''">$(DefineConstants);DEV</DefineConstants>
   </PropertyGroup>
-  <ItemGroup Condition="'$(DENPA_RELEASE)' != ''"><Compile Remove="Corruptor.cs" /></ItemGroup>
+  <ItemGroup Condition="'$(DENPA_RELEASE)' != ''"><Compile Remove="Corruptor.cs;Editor.cs" /></ItemGroup>
 </Project>

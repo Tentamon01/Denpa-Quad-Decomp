@@ -16,7 +16,7 @@ static class Program
         {
             var f = new MainForm(); f.Show(); f.SelectTab(int.Parse(args[3])); Application.DoEvents();
             void Wait(int ms) { var w = Stopwatch.StartNew(); while (w.ElapsedMilliseconds < ms) { Application.DoEvents(); Thread.Sleep(5); } }
-            if (args[3] == "3" && f.more.Count > 0) { f.more[0].Button.Press(); Wait(1500); }
+            if (int.Parse(args[3]) - 3 is >= 0 and var dev && dev < f.more.Count) { f.more[dev].Button.Press(); Wait(1500); }
             if (args.Length == 5) foreach (var name in args[4].Split('|')) { Control Find(Control c) { foreach (Control k in c.Controls) { if (k is ButtonBase && k.Text.StartsWith(name)) return k; if (Find(k) is { } x) return x; } return null; } var hit = Find(f); if (hit is Button b) b.PerformClick(); else if (hit is CheckBox x) x.Checked = !x.Checked; Wait(args[3] == "3" ? 2500 : 0); }      // presses buttons first
             for (int i = 0; i < 200 && args[3] == "1" && !f.HasPortrait; ++i) { Thread.Sleep(50); Application.DoEvents(); }
             using var bmp = new Bitmap(f.Width, f.Height); f.DrawToBitmap(bmp, new Rectangle(0, 0, f.Width, f.Height)); bmp.Save(args[2]); f.Close(); return;
@@ -28,10 +28,17 @@ static class Program
             while (w.ElapsedMilliseconds < 4000) { f.preview.Turn = w.ElapsedMilliseconds / 12f % 360; f.AskPortrait(); one.Restart(); Application.DoEvents(); paint = Math.Max(paint, one.Elapsed.TotalMilliseconds); Thread.Sleep(8); }
             File.WriteAllText(args[2], $"{n / 4.0:0.0} pictures a second, longest pause {paint:0} ms"); f.Close(); return;
         }
+#if DEV
+        if (args.Length == 5 && args[1] == "--edit")                // tries the editor: a file with one change in each line, a file for the answers, a picture
+        {
+            var f = new MainForm(); f.Show(); f.more[1].Button.Press(); Application.DoEvents(); var page = (EditorPage)f.more[1].Page; File.WriteAllLines(args[3], File.ReadAllLines(args[2]).Where(l => l.Length > 0).Select(l => { var a = page.Try(l); Application.DoEvents(); return l + " -> " + a; }));
+            using var bmp = new Bitmap(f.Width, f.Height); f.DrawToBitmap(bmp, new Rectangle(0, 0, f.Width, f.Height)); bmp.Save(args[4]); f.Close(); return;
+        }
+#endif
         if (args.Length == 3 && args[1] == "--pages")               // how long the pages take to appear
         {
             var f = new MainForm(); f.Show(); Application.DoEvents(); var lines = new List<string>(); var w = Stopwatch.StartNew(); while (w.ElapsedMilliseconds < 2500) { Thread.Sleep(10); Application.DoEvents(); }
-            for (int i = 0; i < 12; ++i) { w.Restart(); f.SelectTab(i % 4); f.Update(); Application.DoEvents(); lines.Add($"page {i % 4}: {w.Elapsed.TotalMilliseconds:0} ms"); }
+            for (int i = 0; i < 12; ++i) { w.Restart(); f.SelectTab(i % (3 + f.more.Count)); f.Update(); Application.DoEvents(); lines.Add($"page {i % (3 + f.more.Count)}: {w.Elapsed.TotalMilliseconds:0} ms"); }
             File.WriteAllLines(args[2], lines); f.Close(); return;
         }
         Application.Run(new MainForm());
@@ -89,7 +96,8 @@ class MainForm : Form
         }
         portraits = new Portraits(Game1);
 #if DEV
-        { var page = new CorruptorPage(root, Game1); var nav = new PillButton { Text = "Corruptor" }; nav.SetBounds(806, 34, 140, 46); nav.Click += (_, _) => { SelectTab(3); page.Opened(); }; bg.Controls.Add(nav); more.Add((nav, page)); }
+        { var page = new CorruptorPage(root, Game1); var nav = new PillButton { Text = "Corruptor" }; nav.SetBounds(806, 16, 140, 44); nav.Click += (_, _) => { SelectTab(3); page.Opened(); }; bg.Controls.Add(nav); more.Add((nav, page)); }
+        { var page = new EditorPage(root, Game1); var nav = new PillButton { Text = "Editor" }; nav.SetBounds(806, 64, 140, 44); nav.Click += (_, _) => { SelectTab(4); page.Opened(); }; bg.Controls.Add(nav); more.Add((nav, page)); }
 #endif
         portraits.Ready += b => { preview.Real?.Dispose(); preview.Real = b; preview.Invalidate(); };
         preview.Turned += AskPortrait; FormClosed += (_, _) => portraits.Dispose();

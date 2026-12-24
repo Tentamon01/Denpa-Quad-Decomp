@@ -6,6 +6,7 @@
 #include "../ctr/autolib.h"
 #include "../platform/side.h"
 #include "../platform/options.h"
+#include "../platform/dev.h"
 #include "../platform/platform.h"
 #include <windows.h>
 #include <cstring>
@@ -13,7 +14,8 @@ static u32& W(u32 a) { return *G<u32>(a); }
 static u32 ptr(const void* p) { return (u32)(uintptr_t)p; }
 static bool heap(u32 a) { return a >= 0x8000000 && a < 0x20000000 && !(a & 3); }
 static const wchar_t* words(u32 n, wchar_t* to, int room) {      // from the game's common texts, in the player's language; every text starts with a mark
-    to[0] = 0; const u32 t = W(0x2ef850); if (!heap(t) || !heap(W(t + 4))) return to; const u32 f = W(W(t + 4)); if (!heap(f) || W(f) != 0x47534d47) return to;
+    to[0] = 0; if (dev::text) if (const u32 mine = dev::text(n)) { const u16* s = G<u16>(mine); int i = 0; for (; i < room - 1 && s[i]; ++i) to[i] = s[i]; to[i] = 0; return to; }
+    const u32 t = W(0x2ef850); if (!heap(t) || !heap(W(t + 4))) return to; const u32 f = W(W(t + 4)); if (!heap(f) || W(f) != 0x47534d47) return to;
     if (n >= W(f + 12) || !heap(W(f + 24)) || !heap(W(f + 28))) return to; const u16* s = G<u16>(W(f + 28) + W(W(f + 24) + n * 4)) + 1; int i = 0; for (; i < room - 1 && s[i]; ++i) to[i] = s[i]; to[i] = 0; return to;
 }
 static int ailment(u32 r) { for (int i : {2, 1, 6, 5, 4, 3, 9, 10}) if (*G<u8>(r + 0x70 + i)) return i; return 0; }      // one counter for each condition; the worst first

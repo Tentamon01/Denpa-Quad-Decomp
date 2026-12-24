@@ -5,6 +5,7 @@
 #include "engine.h"
 #include "title.h"
 #include "../ctr/autolib.h"
+#include "../platform/dev.h"
 #undef GFUNC
 #define GFUNC GFUNC_AUTO
 
@@ -15610,7 +15611,7 @@ GFUNC(0x275864, u32, sub_275864, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     t102 = *G<u16>(r4 + 0xe);
     cnd_275cb0 = (s32)(t100 + r0) < (s32)1;
     r8 = t99 + r3;
-    r6 = 0x3e7;
+    r6 = (u32)dev::stat_cap;      // (by hand: 999 in the original)
     r9 = t101;
     r7 = t102 + r12;
     r2 = r2 + t101;

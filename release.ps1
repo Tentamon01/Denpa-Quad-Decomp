@@ -9,7 +9,7 @@ Copy-Item build\release\launcher\DenpaLauncher.exe, build\release\launcher\Denpa
 # nothing of the developer's may be in it
 foreach ($f in Get-ChildItem $to) {
     $b = [IO.File]::ReadAllBytes($f.FullName); $t = [Text.Encoding]::GetEncoding(28591).GetString($b) + [Text.Encoding]::Unicode.GetString($b)
-    foreach ($w in 'DenpaCorruptor', '--jukebox', 'CorruptorPage', 'save_corrupted', 'DENPA_WARP', 'warp.txt', $env:USERNAME, $PSScriptRoot) { if ($t.IndexOf($w, [StringComparison]::OrdinalIgnoreCase) -ge 0) { Write-Host "$($f.Name) contains '$w'"; $bad = $true } }
+    foreach ($w in 'DenpaCorruptor', '--jukebox', 'CorruptorPage', 'EditorPage', 'changes.txt', 'save_corrupted', 'DENPA_WARP', 'warp.txt', $env:USERNAME, $PSScriptRoot) { if ($t.IndexOf($w, [StringComparison]::OrdinalIgnoreCase) -ge 0) { Write-Host "$($f.Name) contains '$w'"; $bad = $true } }
 }
 if ($bad) { Write-Host 'NOT packed.'; exit 1 }
 Compress-Archive $to "build\release\$name.zip"; Get-ChildItem $to | Format-Table Name, Length; Get-FileHash "build\release\$name.zip" | Format-List Hash, Path

@@ -5,6 +5,7 @@
 #include "engine.h"
 #include "title.h"
 #include "../ctr/autolib.h"
+#include "../platform/dev.h"
 #undef GFUNC
 #define GFUNC GFUNC_AUTO
 
@@ -3924,6 +3925,7 @@ GFUNC(0x1bc450, u32, sub_1BC450, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 // 0x1f1eb4: machine-generated draft
 // not decompiled yet: sub_29FDE8, sub_29FE20
 GFUNC(0x1f1eb4, u32, sub_1F1EB4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
+    if (dev::text) if (const u32 mine = dev::text(r1)) return mine;      // (by hand: the editor)
     u32 r4{}, r5{}, r6{}, r7{}, r14{};
     u32 t1{}, t2{}, t4{}, t6{};
     bool cnd_1f1f14{};
