@@ -2,6 +2,7 @@
 data/
 build/
 dist/
+save_corrupted/
 launcher/bin/
 launcher/obj/
 oracle/

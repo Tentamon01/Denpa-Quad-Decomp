@@ -1,5 +1,6 @@
 #include <cmath>
 // Standalone decompiled Denpa Men (game 1). No translated code, no 3DS emulation: this is plain C++ for the PC.
+#include "platform/corrupt.h"
 #include "platform/platform.h"
 #include "platform/image.h"
 #include "platform/files.h"
@@ -44,7 +45,7 @@ int main(int argc, char** argv) {
         STARTUPINFOA si{sizeof si}; PROCESS_INFORMATION pi; if (!CreateProcessA(exe, GetCommandLineA(), nullptr, nullptr, TRUE, 0, nullptr, nullptr, &si, &pi)) return 1;
         WaitForSingleObject(pi.hProcess, INFINITE); DWORD e = 0; GetExitCodeProcess(pi.hProcess, &e); return (int)e;
     }
-    SetPriorityClass(GetCurrentProcess(), portrait::on ? BELOW_NORMAL_PRIORITY_CLASS : ABOVE_NORMAL_PRIORITY_CLASS); image::install_crash_report();
+    SetPriorityClass(GetCurrentProcess(), portrait::on ? BELOW_NORMAL_PRIORITY_CLASS : ABOVE_NORMAL_PRIORITY_CLASS); image::install_crash_report(); corrupt::start();
     const std::string dir = argc > 1 ? argv[1] : "data/1"; const std::string rom = argc > 2 ? argv[2] : "data/1/game.cxi";
     if (!image::load((dir + "/code.bin").c_str())) { platform::log("cannot read %s/code.bin", dir.c_str()); return 1; }
     if (!files::open_game(rom.c_str())) { platform::log("cannot read the game file %s (it must be a decrypted copy)", rom.c_str()); return 1; }
