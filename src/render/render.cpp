@@ -16,7 +16,7 @@ GL_LIST(X)
 namespace render {
 u32 drawn = 0; bool trace = false; static u32 lit_pixels(u32 w, u32 h);
 // ---------------------------------------------------------------- recording: [mark | kind][bytes of data] data, in units of 8 bytes, at the game's current list position (0x2f01a8)
-enum : u32 { MARK = 0x9C4D0000, TARGET = 1, VIEWPORT, SCISSOR, PROGRAM, TEXTURE, STAGES, BUFFER, BLEND, ALPHA, DEPTH, CULL, CONSTANTS, LIGHT, QUADS, MESH };
+enum : u32 { MARK = 0x9C4D0000, TARGET = 1, VIEWPORT, SCISSOR, PROGRAM, TEXTURE, STAGES, BUFFER, BLEND, ALPHA, DEPTH, CULL, CONSTANTS, LIGHT, QUADS, MESH, FOG };
 // Data of more than 8 bytes is kept outside the list, which only holds its number: the game sizes its lists for its own commands, some of them tightly, and ours would not always fit.
 // A place in a list owns its data until something else is recorded there, so lists that the game keeps and draws again stay valid.
 static std::unordered_map<u32, std::vector<u8>> g_data; static SRWLOCK g_data_lock = SRWLOCK_INIT; enum : u32 { OUTSIDE = 0x80000000 };
@@ -34,6 +34,7 @@ void program(u32 id, u32 bools, u32 loops) { const u32 v[4] = {id, bools, loops,
 void texture(const Texture& t) { put(TEXTURE, &t, sizeof t); }
 void stages(int first, int count, const Stage* s) { const s32 v[2] = {first, count}; put(STAGES, v, 8, s, count * sizeof *s); }
 void combiner_buffer(u32 update, u32 colour) { const u32 v[2] = {update, colour}; put(BUFFER, v, 8); }
+void fog(u32 colour, const u32* table) { const u32 v[2] = {colour, 0}; put(FOG, v, 8, table, 512); }
 void blend(const Blend& b) { put(BLEND, &b, sizeof b); }
 void alpha(const Alpha& a) { put(ALPHA, &a, sizeof a); }
 void depth(const Depth& d) { put(DEPTH, &d, sizeof d); }
@@ -47,14 +48,14 @@ void mesh(const Mesh& m) { put(MESH, &m, sizeof m); }
 // ---------------------------------------------------------------- playing
 static struct State {
     Target target{}; s32 view[4]{0, 0, 240, 400}; Rect scissor{}; u32 program = 0, bools = 0, loops = 0; Texture tex[3]{}; Stage stage[6]{}; u32 buffer_update = 0, buffer = 0; Blend blend{}; Alpha alpha{};
-    Depth depth{0, 1, 1, 15}; u32 cull = 0; bool light = false; float c[96][4]{};
+    Depth depth{0, 1, 1, 15}; u32 cull = 0; bool light = false; float c[96][4]{}; float fog[128][2]{}, fog_colour[4]{};
 } S;
 struct Surface { u32 colour = 0, depth = 0, w = 0, h = 0; GLuint fbo = 0, tex = 0, zbuf = 0; };
 static std::vector<Surface> g_surface; static Surface g_screen[2];
 static GLuint g_program[PROGRAMS], g_present, g_vao, g_vbo, g_ebo; static bool g_ready;
 static const char* FRAGMENT = R"(#version 330 core
 in vec4 col; in vec4 quat; in vec4 view; in vec3 uv0; in vec2 uv1; in vec2 uv2; out vec4 frag;
-uniform sampler2D tex0, tex1, tex2; uniform int on[3]; uniform ivec4 st[6]; uniform vec4 fixedc[6]; uniform vec4 buffer0; uniform int update; uniform ivec4 atest; uniform int lit;
+uniform sampler2D tex0, tex1, tex2; uniform int on[3]; uniform ivec4 st[6]; uniform vec4 fixedc[6]; uniform vec4 buffer0; uniform int update; uniform ivec4 atest; uniform int lit; uniform vec2 fog[128]; uniform vec4 fogc;
 vec4 pick(int s, int n, vec4 t[3], vec4 buf, vec4 prev) {
     if (s == 0) return col; if (s == 1) return lit != 0 ? vec4(1) : vec4(0); if (s == 2) return vec4(0); if (s >= 3 && s <= 5) return t[s - 3]; if (s == 13) return buf; if (s == 14) return fixedc[n]; if (s == 15) return prev; return vec4(0); }
 vec3 rgb(int m, vec4 c) { vec3 v = m < 2 ? c.rgb : m < 4 ? c.aaa : m < 6 ? c.rrr : m == 8 || m == 9 ? c.ggg : c.bbb; return (m & 1) != 0 ? 1.0 - v : v; }
@@ -73,6 +74,8 @@ void main() {
         buf = later; if (n < 4) { if (((update >> (8 + n)) & 1) != 0) later.rgb = r.rgb; if (((update >> (12 + n)) & 1) != 0) later.a = r.a; } prev = r;
     }
     if (atest.x != 0) { int a = int(prev.a * 255.0 + 0.5), r = atest.z, f = atest.y; if (!(f == 1 || f == 2 && a == r || f == 3 && a != r || f == 4 && a < r || f == 5 && a <= r || f == 6 && a > r || f == 7 && a >= r)) discard; }
+    if ((update & 7) == 5) {      // fog: a table says how clear things still are at each distance
+        float z = ((update >> 16) & 1) != 0 ? 1.0 - gl_FragCoord.z : gl_FragCoord.z, x = clamp(z * 128.0, 0.0, 127.99); vec2 e = fog[int(x)]; prev.rgb = mix(fogc.rgb, prev.rgb, clamp(e.x + e.y * fract(x), 0.0, 1.0)); }
     frag = prev; }
 )";
 static GLuint build(const char* a, const char* b, const char* fs, const char* name) {
@@ -159,8 +162,8 @@ static GLenum compare(u32 f) { static const GLenum t[8] = {GL_NEVER, GL_ALWAYS, 
 static void colour4(float* o, u32 c) { for (int i = 0; i < 4; ++i) o[i] = (c >> i * 8 & 255) / 255.0f; }
 static bool prepare() {
     Surface* t = surface(S.target); if (!t || S.program >= PROGRAMS) return false; const GLuint p = g_program[S.program]; 
-    enum { TEX0, TEX1, TEX2, ON, ST, FIXED, BUFFER0, UPDATE, ATEST, LIT, C_, B_, LOOPS, NAMES }; static GLint at[PROGRAMS][NAMES]; static bool known[PROGRAMS]; GLint* const U = at[S.program];
-    if (!known[S.program]) { static const char* N[NAMES] = {"tex0", "tex1", "tex2", "on", "st", "fixedc", "buffer0", "update", "atest", "lit", "c", "b", "loops"}; for (int i = 0; i < NAMES; ++i) U[i] = glGetUniformLocation(p, N[i]); known[S.program] = true; }
+    enum { TEX0, TEX1, TEX2, ON, ST, FIXED, BUFFER0, UPDATE, ATEST, LIT, C_, B_, LOOPS, FOGT, FOGC, NAMES }; static GLint at[PROGRAMS][NAMES]; static bool known[PROGRAMS]; GLint* const U = at[S.program];
+    if (!known[S.program]) { static const char* N[NAMES] = {"tex0", "tex1", "tex2", "on", "st", "fixedc", "buffer0", "update", "atest", "lit", "c", "b", "loops", "fog", "fogc"}; for (int i = 0; i < NAMES; ++i) U[i] = glGetUniformLocation(p, N[i]); known[S.program] = true; }
     glBindFramebuffer(GL_FRAMEBUFFER_, t->fbo); glViewport(S.view[0], S.view[1], S.view[2], S.view[3]); if (S.scissor.on) { glEnable(GL_SCISSOR_TEST); glScissor(S.scissor.x, S.scissor.y, S.scissor.w, S.scissor.h); } else glDisable(GL_SCISSOR_TEST);
     if (S.cull) { glEnable(GL_CULL_FACE); glFrontFace(GL_CCW); glCullFace(S.cull == 1 ? GL_FRONT : GL_BACK); } else glDisable(GL_CULL_FACE);
     if (S.depth.test) glEnable(GL_DEPTH_TEST); else glDisable(GL_DEPTH_TEST); glDepthFunc(compare(S.depth.function)); glDepthMask(S.depth.write ? GL_TRUE : GL_FALSE);
@@ -178,7 +181,7 @@ static bool prepare() {
     for (int i = 0; i < 6; ++i) { const Stage& x = S.stage[i]; const GLint v[4] = {(GLint)x.source, (GLint)x.operand, (GLint)x.function, (GLint)x.scale}; memcpy(st + i * 4, v, 16); colour4(fx + i * 4, x.colour); }
     glUniform4iv(U[ST], 6, st); glUniform4fv(U[FIXED], 6, fx); float e[4]; colour4(e, S.buffer); glUniform4fv(U[BUFFER0], 1, e); glUniform1i(U[UPDATE], S.buffer_update);
     const GLint a[4] = {(GLint)S.alpha.on, (GLint)S.alpha.function, (GLint)S.alpha.reference, 0}; glUniform4iv(U[ATEST], 1, a); glUniform1i(U[LIT], S.light);
-    for (int i = 0; i < 16; ++i) b[i] = S.bools >> i & 1; glUniform4fv(U[C_], 96, &S.c[0][0]); glUniform1iv(U[B_], 16, b); const GLint l[4] = {(GLint)(S.loops & 255), (GLint)(S.loops >> 8 & 1), 0, 0}; glUniform4iv(U[LOOPS], 1, l); ++drawn; return true;
+    for (int i = 0; i < 16; ++i) b[i] = S.bools >> i & 1; glUniform4fv(U[C_], 96, &S.c[0][0]); glUniform1iv(U[B_], 16, b); const GLint l[4] = {(GLint)(S.loops & 255), (GLint)(S.loops >> 8 & 1), 0, 0}; glUniform4iv(U[LOOPS], 1, l); if ((S.buffer_update & 7) == 5) { glUniform2fv(U[FOGT], 128, &S.fog[0][0]); glUniform4fv(U[FOGC], 1, S.fog_colour); } ++drawn; return true;
 }
 static void draw_quads(int n) {
     if (!prepare()) return; static std::vector<float> v; v.clear(); static const int order[6] = {0, 1, 2, 2, 1, 3};
@@ -213,7 +216,7 @@ void run(const u8* p, u32 bytes) {
         if (outside) { AcquireSRWLockExclusive(&g_data_lock); const auto x = g_data.find(q[2]); const bool ok = x != g_data.end() && x->second.size() == size; if (ok) memcpy(&h[2], x->second.data(), size); ReleaseSRWLockExclusive(&g_data_lock); if (!ok) { p += 16; continue; } }
         else memcpy(&h[2], q + 2, size);
         const u32* d = &h[2]; if (trace) {
-            static const char* N[] = {"", "target", "viewport", "scissor", "program", "texture", "stages", "buffer", "blend", "alpha", "depth", "cull", "constants", "light", "quads", "mesh"}; char b[400]; int n = snprintf(b, sizeof b, "  %s", N[h[0] & 15]);
+            static const char* N[] = {"", "target", "viewport", "scissor", "program", "texture", "stages", "buffer", "blend", "alpha", "depth", "cull", "constants", "light", "quads", "mesh", "fog"}; char b[400]; int n = snprintf(b, sizeof b, "  %s", N[h[0] & 31]);
             for (u32 i = 0; i < h[1] / 4 && i < 16; ++i) { const float f = *(const float*)&d[i]; n += (h[0] & 15) == CONSTANTS && i > 1 ? snprintf(b + n, sizeof b - n, " %g", f) : snprintf(b + n, sizeof b - n, " %x", d[i]); } platform::log("%s", b);
         }
         switch (h[0] & 0xffff) {
@@ -223,6 +226,7 @@ void run(const u8* p, u32 bytes) {
         case PROGRAM: S.program = d[0]; S.bools = d[1]; S.loops = d[2]; break;
         case TEXTURE: if (trace && d[2]) { u32 n = 0; const u8* t = (const u8*)(uintptr_t)d[2]; for (u32 i = 0; i < 1024; ++i) n += t[i] != 0; platform::log("   texture %08x: %u of the first 1024 bytes set", d[2], n); } if (d[0] < 3) memcpy(&S.tex[d[0]], d, sizeof S.tex[0]); fetch_saved(*(const Texture*)d); break;
         case STAGES: if (d[0] + d[1] <= 6) memcpy(&S.stage[d[0]], d + 2, d[1] * sizeof(Stage)); break;
+        case FOG: colour4(S.fog_colour, d[0]); for (int i = 0; i < 128; ++i) { const u32 v = d[2 + i]; S.fog[i][0] = (v >> 13 & 0x7ff) / 2047.0f; S.fog[i][1] = (float)((s32)(v << 19) >> 19) / 2047.0f; } break;
         case BUFFER: S.buffer_update = d[0]; S.buffer = d[1]; break;
         case BLEND: memcpy(&S.blend, d, sizeof S.blend); break;
         case ALPHA: memcpy(&S.alpha, d, sizeof S.alpha); break;

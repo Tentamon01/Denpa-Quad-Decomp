@@ -17,7 +17,7 @@ struct Mesh { u32 indices, wide, count, strip, vertices; u32 pad; Attribute a[9]
 // recording
 void textures_changed();      // the game may have written new textures: look at them again
 void target(const Target&); void viewport(int x, int y, int w, int h); void scissor(const Rect&); void program(u32 id, u32 bools, u32 loops); void texture(const Texture&);
-void stages(int first, int count, const Stage*); void combiner_buffer(u32 update, u32 colour); void blend(const Blend&); void alpha(const Alpha&); void depth(const Depth&); void cull(u32 mode);
+void stages(int first, int count, const Stage*); void combiner_buffer(u32 update, u32 colour); void fog(u32 colour, const u32* table /* 128 entries */); void blend(const Blend&); void alpha(const Alpha&); void depth(const Depth&); void cull(u32 mode);
 void constants(int first, int count, const void* wzyx); void constants_xyzw(int first, int count, const float* xyzw); void light(bool on); void quads(int count, u32 loops); void mesh(const Mesh&);
 // playing (only on the thread that owns the window)
 bool init(); void run(const u8* list, u32 bytes); void clear_colour(u32 address, u32 rgba); void clear_depth(u32 address, float value); void show(u32 address, int screen); void save(u32 from, u32 to, u32 bytes, u32 line, u32 gap); void present(int w, int h);
