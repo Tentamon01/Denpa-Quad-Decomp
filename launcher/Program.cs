@@ -101,7 +101,7 @@ class MainForm : Form
         navDenpa.Base = i == 1 ? Theme.Rainbow[5] : Color.FromArgb(150, 170, 200);
         navOptions.Base = i == 2 ? Theme.Rainbow[3] : Color.FromArgb(150, 170, 200);
         navCorrupt.Base = i == 3 ? Theme.Rainbow[0] : Color.FromArgb(150, 170, 200); navCorrupt.Invalidate(); navGames.Invalidate(); navDenpa.Invalidate(); navOptions.Invalidate();
-        if (i == 1) portraits.Start(); else portraits.Stop();
+        if (i == 1) { portraits.Start(); preview.Note = portraits.Possible ? "One moment…" : "The picture needs game 1:\nchoose its file on the Games page."; } else portraits.Stop();
     }
     // the pages not shown yet are made ready once the window stands, so that the first visit is as quick as the next
     protected override void OnShown(EventArgs e)

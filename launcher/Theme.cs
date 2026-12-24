@@ -186,10 +186,11 @@ public class CardPanel : Panel
     }
 }
 
-// The chosen Denpa Man: the game's own picture of it when there is one (see Portraits.cs; drag to turn it), otherwise a drawn sketch in the chosen colours
+// The chosen Denpa Man: the game's own picture of it (see Portraits.cs; drag to turn it)
 public class DenpaPreview : Control
 {
     public Denpa Model = new();
+    public string Note = "";                     // shown while there is no picture
     public Bitmap Real;                          // 400x240, the figure in the middle
     public float Turn; public event Action Turned; int dragX; float dragTurn;
     protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); dragX = e.X; dragTurn = Turn; }
@@ -211,24 +212,6 @@ public class DenpaPreview : Control
     static readonly Color[] Hair = { Color.FromArgb(56, 52, 52), Color.FromArgb(225, 222, 205), Color.FromArgb(150, 78, 28), Color.FromArgb(200, 150, 78), Color.FromArgb(176, 52, 28), Color.FromArgb(228, 200, 30), Color.FromArgb(10, 150, 205), Color.FromArgb(55, 175, 10), Color.FromArgb(172, 125, 222), Color.FromArgb(226, 150, 175), Color.FromArgb(226, 102, 8), Color.FromArgb(200, 52, 52) };
     static readonly Color[] Skin = { Color.FromArgb(248, 216, 200), Color.FromArgb(255, 192, 168), Color.FromArgb(255, 216, 128), Color.FromArgb(232, 144, 80), Color.FromArgb(208, 104, 72), Color.FromArgb(144, 64, 40) };   // from game renders
     // Hood outline: heads 1-11 are round, 12-18 end in a teardrop tip, 19-24 carry a knob on top (as in game 1).
-    static GraphicsPath HoodPath(RectangleF r, int head)
-    {
-        var p = new GraphicsPath { FillMode = FillMode.Winding };
-        p.AddPath(Theme.Round(r, 46), false);
-        if (head >= 11 && head <= 17)
-        {
-            var tip = new GraphicsPath();
-            tip.AddBezier(r.X + 58, r.Y + 6, r.X + 78, r.Y - 4, r.X + 96, r.Y - 22, r.X + 112, r.Y - 26);
-            tip.AddBezier(r.X + 112, r.Y - 26, r.X + 108, r.Y - 4, r.X + 106, r.Y + 22, r.X + 100, r.Y + 34);
-            tip.CloseFigure(); p.AddPath(tip, false);
-        }
-        else if (head >= 18)
-        {
-            p.AddEllipse(r.X + r.Width / 2 - 12, r.Y - 14, 24, 22);
-            p.AddRectangle(new RectangleF(r.X + r.Width / 2 - 7, r.Y - 2, 14, 10));
-        }
-        return p;
-    }
 
     protected override void OnPaint(PaintEventArgs e)
     {
@@ -238,58 +221,7 @@ public class DenpaPreview : Control
             float k = Math.Min(Width / 150f, Height / 240f); g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = PixelOffsetMode.HighQuality;
             g.DrawImage(Real, new RectangleF((Width - 150 * k) / 2, (Height - 240 * k) / 2, 150 * k, 240 * k), new RectangleF(125, 0, 150, 240), GraphicsUnit.Pixel); return;
         }
-        float s = Math.Min(Width / 160f, Height / 260f), ox = (Width - 160 * s) / 2, oy = (Height - 260 * s) / 2 + 30 * s;
-        g.TranslateTransform(ox, oy); g.ScaleTransform(s, s);
-        var (ca, cb) = Body(Model.Color);
-        using var ink = new Pen(Theme.Ink, 3.5f) { LineJoin = LineJoin.Round };
-        // shadow
-        using (var b = new SolidBrush(Color.FromArgb(40, 0, 0, 0))) g.FillEllipse(b, 40, 214, 80, 12);
-        // legs + body (one-piece suit, split for two-tone)
-        using (var body = new GraphicsPath())
-        {
-            body.AddPath(Theme.Round(new RectangleF(50, 128, 60, 70), 22), false);
-            body.AddPath(Theme.Round(new RectangleF(54, 180, 22, 38), 10), false);
-            body.AddPath(Theme.Round(new RectangleF(84, 180, 22, 38), 10), false);
-            body.AddPath(Theme.Round(new RectangleF(32, 134, 20, 48), 10), false);
-            body.AddPath(Theme.Round(new RectangleF(108, 134, 20, 48), 10), false);
-            body.FillMode = FillMode.Winding;
-            using (var thick = new Pen(Theme.Ink, 7f) { LineJoin = LineJoin.Round }) g.DrawPath(thick, body);   // outline only on the outside
-            using (var b = new SolidBrush(ca)) g.FillPath(b, body);
-            if (cb != ca) { g.SetClip(new RectangleF(80, 0, 80, 230)); using (var b = new SolidBrush(cb)) g.FillPath(b, body); g.ResetClip(); }
-        }
-        // head: suit hood with face window
-        var head = new RectangleF(26, 30, 108, 104);
-        using (var hp = HoodPath(head, Model.Head))
-        {
-            using (var thick = new Pen(Theme.Ink, 7f) { LineJoin = LineJoin.Round }) g.DrawPath(thick, hp);
-            using (var b = new SolidBrush(ca)) g.FillPath(b, hp);
-            if (cb != ca) { g.SetClip(new RectangleF(80, -40, 80, 270)); using (var b = new SolidBrush(cb)) g.FillPath(b, hp); g.ResetClip(); }
-        }
-        var face = new RectangleF(36, 46, 88, 78);
-        using (var b = new SolidBrush(Skin[Math.Clamp(Model.FaceColor, 0, 5)])) g.FillEllipse(b, face);
-        // the real face, built from the game's part atlas (falls back to nothing if the game files are missing)
-        using (var tex = Root == null ? null : DenpaArt.Face(Root, Model, HairColor(Model.HairColor)))
-            if (tex != null)
-            {
-                var st = g.Save();
-                using (var clip = new GraphicsPath()) { clip.AddEllipse(face); g.SetClip(clip); }
-                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
-                g.DrawImage(tex, new RectangleF(face.X - 2, face.Y - 4, face.Width + 4, face.Width + 4));
-                g.Restore(st);
-            }
-        g.DrawEllipse(ink, face);
-        // antenna: stick plus the antenna's icon from the game (or a coloured tip for antennas without one)
-        if (Model.Antenna > 0)
-        {
-            using (var pen = new Pen(Theme.Ink, 4) { StartCap = LineCap.Round }) g.DrawLine(pen, 80, 32, 80, 10);
-            using var icon = Root == null ? null : DenpaArt.AntennaIconFor(Root, Model.Antenna);
-            if (icon != null) g.DrawImage(icon, new RectangleF(58, -26, 44, 44));
-            else
-            {
-                Color tip = Model.Antenna is >= 7 and <= 12 or >= 19 and <= 24 ? Theme.Rainbow[(Model.Antenna - 7) % 6] : Theme.Rainbow[1];
-                using (var b = new SolidBrush(tip)) g.FillEllipse(b, 70, -6, 20, 20);
-                g.DrawEllipse(ink, 70, -6, 20, 20);
-            }
-        }
+        using var f = new Font(Theme.Body, 11f); using var ink = new SolidBrush(Color.FromArgb(150, Theme.Ink)); using var middle = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center };
+        g.DrawString(Note, f, ink, ClientRectangle, middle);
     }
 }

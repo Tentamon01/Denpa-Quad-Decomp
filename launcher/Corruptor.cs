@@ -79,6 +79,6 @@ class CorruptorPage : PagePanel
         catch (Exception e) { MessageBox.Show(this, e.Message, s); return; }
         for (int i = 0; i < units.Count; ++i) for (int j = 0; j < 4; ++j) m.Write(Units + i * UnitSize + j * 4, units[i][j]); Set(F.Count, (uint)units.Count); Ask(F.Replay);
     }
-    void List() { kept.Items.Clear(); if (Directory.Exists(Folder)) kept.Items.AddRange(Directory.GetFiles(Folder, "*.txt").Select(f => (object)Path.GetFileNameWithoutExtension(f)).OrderBy(x => x).ToArray()); }
+    void List() { kept.Items.Clear(); if (Directory.Exists(Folder)) kept.Items.AddRange(Directory.GetFiles(Folder, "*.txt").Select(f => (object)Path.GetFileNameWithoutExtension(f)).OrderBy(x => x).ToArray()); if (kept.Items.Count > 0) kept.SelectedIndex = kept.Items.Count - 1; }
     protected override void Dispose(bool d) { if (d) { Set(F.On, 0); timer.Dispose(); m.Dispose(); map.Dispose(); } base.Dispose(d); }
 }

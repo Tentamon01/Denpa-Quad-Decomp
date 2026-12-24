@@ -2,13 +2,13 @@ using System.Diagnostics;
 namespace DenpaLauncher;
 
 // Real pictures of a Denpa Man: the game's own program draws them out of sight (its "--portraits" mode) and hands them over as files in a temporary folder.
-// It runs only while the Denpa Men page is open. Without the program or the player's game file there are no pictures, and the page shows its drawn sketch.
+// It runs only while the Denpa Men page is open. Without the program or the player's game file there are no pictures.
 class Portraits : IDisposable
 {
     readonly string dir = Path.Combine(Path.GetTempPath(), "DenpaMenPC_" + Environment.ProcessId);
     readonly System.Windows.Forms.Timer timer = new() { Interval = 30 };
     readonly Func<(string exe, string data, string rom)?> game;
-    Process process; Task<Process> starting; Task work = Task.CompletedTask; string wanted, asked; int failures;
+    Process process; Task<Process> starting; Task work = Task.CompletedTask; string wanted, asked; int failures; public bool Possible => failures <= 2 && game() != null;
     public event Action<Bitmap> Ready;
     public Portraits(Func<(string, string, string)?> game) { this.game = game; timer.Tick += (_, _) => Step(); }
 
