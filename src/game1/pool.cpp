@@ -100,7 +100,13 @@ GFUNC(0x1d1c0c, void, HandlePool_UpdateSlot, (u32 pool, u32 e)) {
 }
 
 // 0x1ed494: updates every used slot: slots whose flag (+0x10) is set get their object's update function (float = time step), then the state machine runs
+#if !defined(DENPA_ORACLE) && !defined(DENPA_FUZZ)
+void library_step();      // (sys_library.cpp)
+#else
+static void library_step() {}
+#endif
 GFUNC(0x1ed494, void, HandlePool_UpdateAll, (u32 pool, float dt)) {
+    if (pool == *G<u32>(0x2ed2a0)) library_step();
     for (u32 i = 0; i < 16; ++i) {
         const u32 e = pool + i * 20;
         const u32 obj = *G<u32>(e);

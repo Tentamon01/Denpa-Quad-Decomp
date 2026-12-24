@@ -31,6 +31,7 @@ bool sharp_textures() { return g_sharp; }
 bool smooth_edges() { return g_edges; }
 bool smooth() { return g_smooth; }
 bool replacements() { return GetPrivateProfileIntA("game", "replacements", 1, path()) != 0; }
+bool library() { return GetPrivateProfileIntA("game", "library", 1, path()) != 0; }
 int music() { return value("music"); }
 int effects() { return value("effects"); }
 void change_music(int by) { change("music", by); }

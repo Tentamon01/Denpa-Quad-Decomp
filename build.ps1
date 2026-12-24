@@ -15,6 +15,6 @@ $obj = ($all | ForEach-Object { "$od\$($_.BaseName).obj" }) -join ' '
 Set-Content $od\c.rsp $src; Set-Content $od\l.rsp $obj
 # /d2SSAOptimizer-: that pass of the compiler (19.51, 32-bit) gets sign tests of shifted unsigned numbers wrong: (int)(x << 1) < 0 tests bit 31 of x instead of bit 30. main.cpp checks it at the start
 $compile = if ($src) { "cl /c /nologo /MP3 $(if ($env:DENPA_FAST) { '/Od' } else { '/O1 /d2SSAOptimizer-' }) /Oy- /Zi /FS /Fd$od\d.pdb /bigobj /std:c++17 /EHsc /W3 /D_CRT_SECURE_NO_WARNINGS /Isrc /Fo$od\ @$od\c.rsp &&" } else { '' }
-cmd /c "`"$vc`" >nul 2>&1 && $compile link /nologo /DEBUG /INCREMENTAL:NO /SUBSYSTEM:CONSOLE /BASE:0x30000000 /DYNAMICBASE /OUT:build\denpa_decomp1.exe @$od\l.rsp"
+cmd /c "`"$vc`" >nul 2>&1 && $compile rc /nologo /fo build\icon.res launcher\icon.rc >nul && link /nologo /DEBUG /INCREMENTAL:NO /SUBSYSTEM:CONSOLE /BASE:0x30000000 /DYNAMICBASE /OUT:build\denpa_decomp1.exe build\icon.res @$od\l.rsp"
 if ($LASTEXITCODE) { exit 1 }
 if ($Run) { & build\denpa_decomp1.exe }

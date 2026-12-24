@@ -44,6 +44,7 @@ class MainForm : Form
     {
         DenpaPreview.Root = root;
         Text = "Denpa Men PC";
+        Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
         ClientSize = new Size(1000, 760);
         MinimumSize = new Size(1000, 760);
         StartPosition = FormStartPosition.CenterScreen;
@@ -232,15 +233,17 @@ class MainForm : Form
         sides.Items.AddRange(new object[] { "Black", "Scenery with your Denpa Men", "Scenery, party status and enemy HP" }); sides.SelectedIndex = Math.Clamp(Options.Get("picture", "sides", 2), 0, 2);
         sides.SelectedIndexChanged += (_, _) => Options.Set("picture", "sides", sides.SelectedIndex);
         card.Controls.Add(new Label { Text = "Beside the screens", BackColor = Color.Transparent, AutoSize = true, Location = new Point(28, p + 40 + 4 * 32 + 9) }); card.Controls.Add(sides);
+        var own = new CheckBox { Text = "Denpa Men made in this launcher move into the Denpa Men House.", BackColor = Color.Transparent, AutoSize = true, Location = new Point(28, p + 40 + 5 * 32 + 10), Checked = Options.Get("game", "library", 1) != 0 };
+        own.CheckedChanged += (_, _) => Options.Set("game", "library", own.Checked ? 1 : 0); card.Controls.Add(own);
         void All(string label, int x, bool on)      // every extra at once; the choices above follow
         {
-            var b = new Button { Text = label, FlatStyle = FlatStyle.Flat, BackColor = Color.White, Location = new Point(x, p + 40 + 5 * 32 + 12), Size = new Size(230, 32) };
+            var b = new Button { Text = label, FlatStyle = FlatStyle.Flat, BackColor = Color.White, Location = new Point(x, p + 40 + 6 * 32 + 16), Size = new Size(230, 32) };
             b.Click += (_, _) => { foreach (var c in card.Controls.OfType<CheckBox>()) c.Checked = on; detail.SelectedIndex = on ? 0 : 1; sides.SelectedIndex = on ? 2 : 0; }; card.Controls.Add(b);
         }
         All("Original, as on the console", 28, false); All("All extras on", 270, true);
-        card.Controls.Add(new Label { Text = "In the game: F11 for the whole screen.", BackColor = Color.Transparent, AutoSize = true, Location = new Point(520, p + 40 + 5 * 32 + 19) });
+        card.Controls.Add(new Label { Text = "In the game: F11 for the whole screen.", BackColor = Color.Transparent, AutoSize = true, Location = new Point(520, p + 40 + 6 * 32 + 23) });
         card.Controls.Add(new Label { Text = "Changes are heard at once, also while a game runs. In the game: F5 and F6 for the music, F7 and F8 for the effects.", BackColor = Color.Transparent, AutoSize = true, Location = new Point(28, y + 4) });
-        page.Controls.Add(card); page.Resize += (_, _) => card.SetBounds(0, 0, page.Width, 540); return page;
+        page.Controls.Add(card); page.Resize += (_, _) => card.SetBounds(0, 0, page.Width, 575); return page;
     }
 
     // ------------------------------------------------------------------ Denpa Men editor + library
@@ -450,7 +453,7 @@ class MainForm : Form
         }
         File.WriteAllText(file, d.Serialize());
         currentFile = file; RefreshLibrary(file);
-        status.Text = $"Saved {d.Name}.";
+        status.Text = d.Game == 1 ? $"Saved {d.Name}. {d.Name} moves into the Denpa Men House when you are on the island." : $"Saved {d.Name}.";
     }
 
     void DeleteSelected()

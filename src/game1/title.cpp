@@ -32,6 +32,9 @@ static u32 count_set(const u32* p) { u32 n = 0; for (int i = 0; i < 5; ++i) if (
 // raises flag_3fd, which fires the "page turn" (0x163178). Finally tells the menu list whether the scene is idle.
 GFUNC(0x175c18, u32, TitleScene_Update, (TitleScene* t)) {
     bool busy = sub_1DC580(addr_of(t) + 0x3b0) != 0;
+#if !defined(DENPA_ORACLE) && !defined(DENPA_FUZZ)
+    extern void library_title(); library_title();
+#endif
     const u32 chosen = ClearPendingSlot();
     if (chosen != 0xFFFFFFFFu) t->selected = (s32)chosen;
     if (t->flag_3fe) {

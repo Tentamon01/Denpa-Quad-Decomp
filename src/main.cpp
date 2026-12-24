@@ -48,7 +48,7 @@ int main(int argc, char** argv) {
     const std::string dir = argc > 1 ? argv[1] : "data/1"; const std::string rom = argc > 2 ? argv[2] : "data/1/game.cxi";
     if (!image::load((dir + "/code.bin").c_str())) { platform::log("cannot read %s/code.bin", dir.c_str()); return 1; }
     if (!files::open_game(rom.c_str())) { platform::log("cannot read the game file %s (it must be a decrypted copy)", rom.c_str()); return 1; }
-    if (!platform::init("Denpa Men (standalone decompilation)", 400, 480)) { platform::log("could not open a window"); return 1; }
+    if (!platform::init("The Denpa Men: They Came By Wave", 400, 480)) { platform::log("could not open a window"); return 1; }
     if (!render::init()) { platform::log("OpenGL 3.3 is needed"); return 1; } platform::gl_release();
     CreateThread(nullptr, 16 << 20, [](void*) -> DWORD {
         os::watch_holds(); os::enter(); for (u32 f : {0x1001b0u, 0x100394u, 0x2cf368u, 0x10017cu, 0x1001fcu, 0x100114u}) fn_call(f);      // what the original start-up code runs, in its order

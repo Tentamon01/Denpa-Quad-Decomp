@@ -6,6 +6,7 @@ int detail();                                  // 0: as many points as the windo
 int sides();                                   // beside the screens: 0 black, 1 a drawn background, 2 also the party and the enemies
 bool smooth_edges(); bool sharp_textures();
 bool replacements();                           // files in the folder `replacements` are read in place of the game's
+bool library();                                // the Denpa Men made in the launcher move into the Denpa Men House
 int music(); int effects();                    // volumes, 0 to 100
 void look();                                   // reads the file again if it changed; call it now and then
 void change_music(int by); void change_effects(int by);   // and write the file
