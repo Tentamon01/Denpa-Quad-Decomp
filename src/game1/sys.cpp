@@ -112,19 +112,29 @@ SYS(111110) {
     UNUSED; if (!g_pad_memory) { g_pad_memory = shared_make(0x1000); for (u32& e : g_pad_event) e = os::make(os::Event); }
     W(r0) = g_pad_memory; W(r1) = os::dup(g_pad_event[0]); W(r2) = os::dup(g_pad_event[1]); W(r3) = os::dup(g_pad_event[2]); W(a4) = os::dup(g_pad_event[3]); W(a5) = os::dup(g_pad_event[4]); return 0;
 }
+float g_test_look[2]; char g_picture[300];      // for tests: save the next picture under this name
 // 60 times a second: the state of buttons, stick and pen goes into the next of the eight places of each list in the block; the game reads the newest ones
 void pc_pad() {
     const u32 p = shared_addr(g_pad_memory); if (!p) return;
     platform::Input in = platform::input(); static u32 n = 0, before = 0; u32 keys = in.buttons;
     // for tests: DENPA_KEYS=<frame>:<buttons in hex>[/<frames held>],...  or <frame>:T<x>.<y>[/<frames>] to touch the lower screen, <frame>:S<x>.<y>[/<frames>] to push the stick (-156..156)
-    static const char* test = getenv("DENPA_KEYS"); static u32 frame = 0; ++frame;
+    static const char* test = getenv("DENPA_KEYS"); static u32 total = 0, base = 0; ++total;
+    // DENPA_REMOTE=<file>: the same list can be sent while the game runs: written to that file, it is taken at once and its frames count from there; <frame>:P saves a picture as <file>_<number>.bmp,
+    // <frame>:L<x>.<y>[/<frames>] turns the camera (hundredths of a degree),
+    // and <file>.done appears after the last entry
+    static const char* const remote = getenv("DENPA_REMOTE"); static char sent[4096]; static u32 last = 0, pictures = 0; g_picture[0] = 0; g_test_look[0] = g_test_look[1] = 0;
+    if (remote) if (FILE* q = fopen(remote, "rb")) { sent[fread(sent, 1, sizeof sent - 1, q)] = 0; fclose(q); remove(remote); test = sent; base = total; last = 1; pictures = 0; }
+    const u32 frame = total - base; u32 end = 0;
     if (test) for (const char* s = test; s;) {
-        unsigned f = 0, b = 0, hold = 8; int x = 0, y = 0; const char* e = strchr(s, ','); const char* h = strchr(s, '/'); if (h && (!e || h < e)) hold = (unsigned)atoi(h + 1);
+        unsigned f = 0, b = 0, hold = 8; int x = 0, y = 0; char what = 0; const char* e = strchr(s, ','); const char* h = strchr(s, '/'); if (h && (!e || h < e)) hold = (unsigned)atoi(h + 1);
+        if (sscanf(s, "%u:%c", &f, &what) == 2 && what == 'P') { end = end > f ? end : f; if (frame == f && remote) snprintf(g_picture, sizeof g_picture, "%s_%02u.bmp", remote, pictures++); s = e ? e + 1 : nullptr; continue; }
         if (sscanf(s, "%u:T%d.%d", &f, &x, &y) == 3) { if (frame >= f && frame < f + hold) in.touch = true, in.touch_x = x, in.touch_y = y; }
+        else if (sscanf(s, "%u:L%d.%d", &f, &x, &y) == 3) { if (frame >= f && frame < f + hold) g_test_look[0] = x * 0.01f, g_test_look[1] = y * 0.01f; }
         else if (sscanf(s, "%u:S%d.%d", &f, &x, &y) == 3) { if (frame >= f && frame < f + hold) in.stick_x = x, in.stick_y = y; }
         else if (sscanf(s, "%u:%x", &f, &b) == 2 && frame >= f && frame < f + hold) keys |= b;
-        s = e ? e + 1 : nullptr;
+        end = end > f + hold ? end : f + hold; s = e ? e + 1 : nullptr;
     }
+    if (last && frame > end + 1) { last = 0; char n[300]; snprintf(n, sizeof n, "%s.done", remote); if (FILE* q = fopen(n, "wb")) fclose(q); }
     if (in.stick_x > 40) keys |= 1u << 28; if (in.stick_x < -40) keys |= 1u << 29; if (in.stick_y > 40) keys |= 1u << 30; if (in.stick_y < -40) keys |= 1u << 31;
     if (in.touch) keys |= 1u << 20;
     const u32 k = n++ & 7, e = p + 0x28 + k * 16, t = p + 0xA8 + 0x20 + k * 8; LARGE_INTEGER now; QueryPerformanceCounter(&now);

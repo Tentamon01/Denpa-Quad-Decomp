@@ -125,11 +125,12 @@ SYS(128004) {
     *G<u8>(r0) = (u8)n; os::leave(); Sleep(1500); os::enter(); return 0;                              // a real search takes this long, and the game throws away answers that come too soon
 }
 // ---------------------------------------------------------------- 60 times a second, after the buttons
+extern float g_test_look[2];      // (sys.cpp, for tests)
 void pc_look() {
     const platform::Input in = platform::input(); static u32 frame = 0; ++frame;
     static const char* const test = getenv("DENPA_TURN"); float turn = 0, tilt = 0;                   // for tests: DENPA_TURN=<from frame>:<to frame>:<degrees right in each>:<degrees up>,...
     if (test) for (const char* t = test; t;) { unsigned from = 0, to = 0; float x = 0, y = 0; if (sscanf(t, "%u:%u:%f:%f", &from, &to, &x, &y) >= 3 && frame >= from && frame < to) { turn += x; tilt += y; } t = strchr(t, ','); if (t) ++t; }
-    g_want_yaw += in.look_x + turn; g_want_pitch = std::clamp(g_want_pitch + in.look_y + tilt, -60.0f, 80.0f);
+    turn += g_test_look[0]; tilt += g_test_look[1]; g_want_yaw += in.look_x + turn; g_want_pitch = std::clamp(g_want_pitch + in.look_y + tilt, -60.0f, 80.0f);
     const float was_yaw = g_yaw, was_pitch = g_pitch;
     const auto follow = [](float& v, float to) { v = std::fabs(to - v) < 0.01f ? to : v + std::clamp((to - v) * 0.25f, -6.0f, 6.0f); }; follow(g_yaw, g_want_yaw); follow(g_pitch, g_want_pitch);
     if (const u32 p = shared_addr(g_pad_memory)) {

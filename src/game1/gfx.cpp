@@ -26,17 +26,25 @@ void pc_graphics_requests() {
         case 2: platform::gl_take(); for (int k = 1; k < 7; k += 3) if (e[k]) { render::clear_colour(e[k], e[k + 1]); render::clear_depth(e[k], (e[k + 1] & 0xffffff) / 16777215.0f); } platform::gl_release();
                 if (e[1]) done(q, SIG_FILL0); if (e[4]) done(q, SIG_FILL1); break;
         case 3: render::textures_changed(); platform::gl_take(); render::show(e[1], (e[3] >> 16) == 320); platform::gl_release(); done(q, SIG_COPY); break;
-        case 4: platform::gl_take(); render::save(e[1], e[2], e[3], (e[5] & 0xffff) * 16, (e[5] >> 16) * 16); platform::gl_release(); done(q, SIG_COPY); break;
+        case 4: platform::gl_take(); if (e[4] >> 16) render::store(e[1], e[2], e[3], (e[4] & 0xffff) * 16, (e[4] >> 16) * 16, (e[5] & 0xffff) * 16, (e[5] >> 16) * 16);
+                else render::save(e[1], e[2], e[3], (e[5] & 0xffff) * 16, (e[5] >> 16) * 16); platform::gl_release(); done(q, SIG_COPY); break;
         default: break;
         }
     }
 }
 // 60 times a second: both screens have been shown
+#ifdef DENPA_CALLS_BUILD
+extern "C" void calls_frame(u32);      // test build that counts calls
+#else
+static void calls_frame(u32) {}
+#endif
+extern char g_picture[300];
 void pc_vblank() {
-    const u32 q = shared_addr(g_gfx_memory); static u32 frame = 0; ++frame;
+    const u32 q = shared_addr(g_gfx_memory); static u32 frame = 0; ++frame;  calls_frame(frame);
     int w, h; platform::window_size(&w, &h); platform::gl_take(); render::present(w, h); platform::present();
     static const char* pic = getenv("DENPA_PICTURE"); static const u32 every = getenv("DENPA_EVERY") ? (u32)atoi(getenv("DENPA_EVERY")) : 60;      // for tests: pictures of the window
-    if (pic && frame % every == 0) { char n[300]; snprintf(n, sizeof n, "%s_%05u.bmp", pic, frame); render::save_picture(n); } platform::gl_release();
+    if (pic && frame % every == 0) { char n[300]; snprintf(n, sizeof n, "%s_%05u.bmp", pic, frame); render::save_picture(n); }
+    if (g_picture[0]) render::save_picture(g_picture); platform::gl_release();
     static const char* heap = getenv("DENPA_HEAP");      // for tests: DENPA_HEAP=<file>, written at frame DENPA_HEAP_AT
     if (heap && frame == (u32)atoi(getenv("DENPA_HEAP_AT"))) if (FILE* f = fopen(heap, "wb")) {
         static const u8 zero[4096] = {}; for (u32 page = 0x08000000; page < 0x0C000000; page += 4096) { MEMORY_BASIC_INFORMATION m; fwrite(VirtualQuery(G<u8>(page), &m, sizeof m) && m.State == MEM_COMMIT ? G<u8>(page) : zero, 1, 4096, f); } fclose(f);

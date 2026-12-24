@@ -116,6 +116,23 @@ void save(u32 from, u32 to, u32 bytes, u32 line, u32 gap) {      // line, gap: b
     Saved* t = nullptr; for (Saved& x : g_saved) if (x.address == to) t = &x; if (!t) { g_saved.push_back({to, 0, 0, 0, 0, 0}); t = &g_saved.back(); }
     if (t->w != w || t->h != h) { t->w = w; t->h = h; sheet(t->tex, t->fbo, w, h); } t->line = line + gap; blit(s->fbo, t->fbo, w, h, s->h - h, 0);
 }
+// a small picture drawn in a part of the screen (the faces of the Denpa Men, their portraits) becomes a texture, or a part of one: its points go to the game's memory in the order textures have
+// there. line, gap: bytes per eight rows that belong to the picture and that are passed over, on both sides
+void store(u32 from, u32 to, u32 bytes, u32 from_line, u32 from_gap, u32 line, u32 gap) {
+    if (!g_ready || from_line < 256 || line < 256) return; const u32 w = from_line / 32, h = bytes / from_line * 8, wide = (from_line + from_gap) / 32;
+    for (const Surface& s : g_surface) {
+        if (from < s.colour || from >= s.colour + s.w * s.h * 4 || s.w != wide) continue; const u32 x0 = (from - s.colour) % (wide * 32) / 32, y0 = (from - s.colour) / (wide * 32) * 8; if (x0 + w > s.w || y0 + h > s.h) return;
+        static std::vector<u8> px; px.resize((size_t)w * h * 4); glBindFramebuffer(GL_FRAMEBUFFER_, s.fbo); glPixelStorei(GL_PACK_ALIGNMENT, 1); glReadPixels(x0, s.h - y0 - h, w, h, GL_RGBA, GL_UNSIGNED_BYTE, px.data());
+        u8* d = G<u8>(to); u32 left = line;
+        for (u32 by = 0; by < h; by += 8) for (u32 bx = 0; bx < w; bx += 8) {
+            for (u32 i = 0; i < 64; ++i) {      // 8x8 points in Z order
+                const u32 x = bx + (i & 1) + (i >> 1 & 2) + (i >> 2 & 4), y = by + (i >> 1 & 1) + (i >> 2 & 2) + (i >> 3 & 4); const u8* p = &px[((size_t)(h - 1 - y) * w + x) * 4]; d[i * 4] = p[3]; d[i * 4 + 1] = p[2]; d[i * 4 + 2] = p[1]; d[i * 4 + 3] = p[0];
+            }
+            d += 256; left -= 256; if (left < 256) { d += left + gap; left = line; }
+        }
+        textures_changed(); return;
+    }
+}
 // a texture is about to be used: put the saved picture where it lies in it (the first row in memory is the top one)
 static const Part* part(const Texture& x) { for (const Part& p : g_parts) if (p.address == x.address && p.w == x.width && p.h == x.height) return &p; return nullptr; }
 static void fetch_saved(const Texture& x) {
