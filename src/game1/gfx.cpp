@@ -31,14 +31,20 @@ static void carry_out(const u32* e) {
     case 0: memcpy(G<u8>(e[2]), G<u8>(e[1]), e[3]); render::textures_changed(); break;
     case 1: render::run(G<u8>(e[1]), e[2]); break;
     case 2: for (int k = 1; k < 7; k += 3) if (e[k]) { render::clear_colour(e[k], e[k + 1]); render::clear_depth(e[k], (e[k + 1] & 0xffffff) / 16777215.0f, e[k + 1] >> 24); } break;
-    case 3: { const u32 app = *G<u32>(0x2ef870); render::half_rate = app && *G<u8>(app + 0x11a) != 60; } render::between_on = options::smooth() && !getenv("DENPA_PORTRAITS"); render::textures_changed(); render::show(e[1], (e[3] >> 16) == 320); break;
+    case 3: { const u32 app = *G<u32>(0x2ef870); render::half_rate = app && *G<u8>(app + 0x11a) != 60; } render::sharp_textures = options::sharp_textures() && !getenv("DENPA_PORTRAITS"); render::between_on = options::smooth() && !getenv("DENPA_PORTRAITS"); render::textures_changed(); render::show(e[1], (e[3] >> 16) == 320); break;
     case 4: if (e[4] >> 16) render::store(e[1], e[2], e[3], (e[4] & 0xffff) * 16, (e[4] >> 16) * 16, (e[5] & 0xffff) * 16, (e[5] >> 16) * 16);
             else render::save(e[1], e[2], e[3], (e[5] & 0xffff) * 16, (e[5] >> 16) * 16); break;
     default: break;
     }
 }
 static void refresh() {                                         // shows both screens in the window
-    int w, h; platform::window_size(&w, &h); render::present(w, h); platform::present(); static u32 frame = 0; ++frame; render::tick();
+    int w, h; platform::window_size(&w, &h);
+    {   // the pictures' size: as many times the original as the window needs, or what the player chose; smooth edges: twice that
+        static int seen = 0, same = 0; same = h == seen ? same + 1 : 0; seen = h; if (same == 0 || same == 20 || same % 60 == 0) if (!getenv("DENPA_PORTRAITS") && (h > 0 || options::detail()) && (same >= 20 || options::detail())) {
+            int x, y, bw, bh; platform::picture_box(w, h, &x, &y, &bw, &bh); int k = options::detail() ? options::detail() : (bh + 479) / 480; if (options::smooth_edges()) k = k * 2 > 8 && k < 8 ? 8 : k * 2; render::set_scale((u32)(k < 1 ? 1 : k > 8 ? 8 : k));
+        }
+    }
+    render::present(w, h); platform::present(); static u32 frame = 0; ++frame; render::tick();
     static const char* pic = getenv("DENPA_PICTURE"); static const u32 every = getenv("DENPA_EVERY") ? (u32)atoi(getenv("DENPA_EVERY")) : 60;      // for tests: pictures of the window
     if (pic && frame % every == 0) { char n[300]; snprintf(n, sizeof n, "%s_%05u.bmp", pic, frame); render::save_picture(n); }
     if (g_portrait && !render::top_is_empty()) { render::save_top(g_portrait_as); InterlockedExchange(&g_portrait, 0); }      // (every second picture of the title screen is a stored copy of the one before, which portrait mode leaves out)

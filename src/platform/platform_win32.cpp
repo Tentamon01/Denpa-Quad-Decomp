@@ -23,10 +23,14 @@ bool platform::test_run() { static const bool t = getenv("DENPA_KEYS") || getenv
 bool platform::init(const char* title, int width, int height) {
     WNDCLASSW wc{}; wc.lpfnWndProc = wndproc; wc.hInstance = GetModuleHandleW(nullptr); wc.lpszClassName = L"DenpaStandalone"; wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
     RegisterClassW(&wc);
+    // Windows must not enlarge the picture by itself (blurred); the window starts as large as fits well, in halves of the original size
+    typedef BOOL(WINAPI * Aware)(HANDLE); if (Aware f = (Aware)GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetProcessDpiAwarenessContext")) f((HANDLE)-4);
+    const bool shown = !test_run() || getenv("DENPA_WINDOW");      // (DENPA_WINDOW: a test in a window like the player's, behind the others)
+    if (shown) { RECT a{}; SystemParametersInfoW(SPI_GETWORKAREA, 0, &a, 0); int n = 2; while ((n + 1) * height / 2 <= (a.bottom - a.top) * 9 / 10 && (n + 1) * width / 2 <= (a.right - a.left) * 9 / 10) ++n; width = width * n / 2; height = height * n / 2; }
     RECT r{0, 0, width, height}; AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, FALSE);
     wchar_t wt[128]; MultiByteToWideChar(CP_UTF8, 0, title, -1, wt, 128);
     g_hwnd = CreateWindowW(wc.lpszClassName, wt, WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, nullptr, nullptr, wc.hInstance, nullptr);
-    if (!g_hwnd) return false; if (!getenv("DENPA_PORTRAITS")) ShowWindow(g_hwnd, platform::test_run() ? SW_SHOWMINNOACTIVE : SW_SHOWNORMAL);
+    if (!g_hwnd) return false; if (!getenv("DENPA_PORTRAITS")) ShowWindow(g_hwnd, !platform::test_run() ? SW_SHOWNORMAL : shown ? SW_SHOWNOACTIVATE : SW_SHOWMINNOACTIVE);
     g_dc = GetDC(g_hwnd);
     PIXELFORMATDESCRIPTOR pfd{}; pfd.nSize = sizeof pfd; pfd.nVersion = 1; pfd.dwFlags = PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER;
     pfd.iPixelType = PFD_TYPE_RGBA; pfd.cColorBits = 32; pfd.cDepthBits = 24;
@@ -38,6 +42,16 @@ bool platform::init(const char* title, int width, int height) {
 }
 void platform::gl_take() { wglMakeCurrent(g_dc, g_rc); }
 void platform::gl_release() { glFlush(); wglMakeCurrent(nullptr, nullptr); }
+void platform::picture_box(int w, int h, int* x, int* y, int* bw, int* bh) {
+    if (w * 6 > h * 5) { *bh = h; *bw = h * 5 / 6; } else { *bw = w; *bh = w * 6 / 5; } *x = (w - *bw) / 2; *y = (h - *bh) / 2;
+}
+static void whole_screen() {      // F11: the window without its frame, as large as the screen, and back
+    static WINDOWPLACEMENT was{sizeof(WINDOWPLACEMENT)}; const LONG style = GetWindowLongW(g_hwnd, GWL_STYLE);
+    if (style & WS_CAPTION) {
+        MONITORINFO m{sizeof m}; if (!GetWindowPlacement(g_hwnd, &was) || !GetMonitorInfoW(MonitorFromWindow(g_hwnd, MONITOR_DEFAULTTONEAREST), &m)) return; const RECT& r = m.rcMonitor;
+        SetWindowLongW(g_hwnd, GWL_STYLE, style & ~WS_OVERLAPPEDWINDOW); SetWindowPos(g_hwnd, HWND_TOP, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
+    } else { SetWindowLongW(g_hwnd, GWL_STYLE, style | WS_OVERLAPPEDWINDOW); SetWindowPlacement(g_hwnd, &was); SetWindowPos(g_hwnd, nullptr, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED); }
+}
 void platform::window_size(int* w, int* h) { RECT r; GetClientRect(g_hwnd, &r); *w = r.right; *h = r.bottom; }
 // first game pad, if Windows has one (its own XInput library, looked up when the program runs)
 static void pad(platform::Input& in, u32& b) {
@@ -60,10 +74,12 @@ bool platform::pump() {
     platform::Input in; pad(in, b); in.buttons = b;
     if (GetForegroundWindow() == g_hwnd && (GetAsyncKeyState(VK_LBUTTON) & 0x8000)) {               // the mouse is the pen: the lower screen is the middle 80% of the window's lower half
         POINT p; RECT r; GetCursorPos(&p); ScreenToClient(g_hwnd, &p); GetClientRect(g_hwnd, &r);
-        if (r.right > 0 && r.bottom > 0) { const int x = p.x * 400 / r.right - 40, y = p.y * 480 / r.bottom - 240; if (p.x >= 0 && p.y >= 0 && x >= 0 && x < 320 && y >= 0 && y < 240) { in.touch = true; in.touch_x = x; in.touch_y = y; } }
+        int bx, by, bw, bh; picture_box(r.right, r.bottom, &bx, &by, &bw, &bh); p.x -= bx; p.y -= by;
+        if (bw > 0 && bh > 0) { const int x = p.x * 400 / bw - 40, y = p.y * 480 / bh - 240; if (p.x >= 0 && p.y >= 0 && x >= 0 && x < 320 && y >= 0 && y < 240) { in.touch = true; in.touch_x = x; in.touch_y = y; } }
     }
     static bool held = false; static POINT last;                                                     // the right button held and the mouse moved: the player turns
     if (GetForegroundWindow() == g_hwnd && (GetAsyncKeyState(VK_RBUTTON) & 0x8000)) { POINT p; GetCursorPos(&p); if (held) { in.look_x += (p.x - last.x) * 0.25f; in.look_y += (last.y - p.y) * 0.25f; } last = p; held = true; } else held = false;
+    static bool f11 = false; const bool now11 = GetForegroundWindow() == g_hwnd && (GetAsyncKeyState(VK_F11) & 0x8000); if (now11 && !f11) whole_screen(); f11 = now11;
     static int down = 0; const int vk[4] = {VK_F5, VK_F6, VK_F7, VK_F8}; int d = 0;                  // F5/F6 music quieter/louder, F7/F8 the same for the effects
     if (GetForegroundWindow() == g_hwnd) for (int i = 0; i < 4; ++i) if (GetAsyncKeyState(vk[i]) & 0x8000) d |= 1 << i;
     if (const int n = d & ~down) {

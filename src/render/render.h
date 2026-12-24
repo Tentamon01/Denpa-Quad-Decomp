@@ -23,7 +23,9 @@ void constants(int first, int count, const void* wzyx); void constants_xyzw(int 
 bool init(); void run(const u8* list, u32 bytes); void clear_colour(u32 address, u32 rgba); void clear_depth(u32 address, float value, u32 mask); void show(u32 address, int screen); void save(u32 from, u32 to, u32 bytes, u32 line, u32 gap); void present(int w, int h);
 bool save_picture(const char* path);
 extern u32 only_background;     // not 0: the picture shows models only, on this colour (portrait mode)
+extern bool sharp_textures;     // sharpen.inc: larger copies of the game's textures
 extern bool between_on, half_rate; void next_picture();     // between.inc: pictures between the game's steps; half_rate: the game makes 30 steps a second
+void set_scale(u32 times);      // how many points the pictures have for one of the original's, in both directions
 void tick(); bool top_is_empty(); bool save_top(const char* path);     // the upper screen as a .bmp
 extern bool trace;     // for tests: writes every step down
 extern u32 drawn;      // draws since the start

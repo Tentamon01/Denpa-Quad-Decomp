@@ -217,6 +217,12 @@ Story steps are in the table `scenario.bin` (205 rows). Save fields used: 0x15 c
 
 Also seen on 24 December: accepting the Grand King's deal (every member is betrayed one after another, then "Your party was wiped out..." and back to the island without clothes and equipment); a newly caught Denpa Man has the right date.
 
+## Picture quality
+Sizes in the renderer are the game's own; the pictures behind them have `g_scale` times as many points each way (`render::set_scale`, chosen in `gfx.cpp` from the window's height and the options; smooth edges doubles it).
+Pictures the game copies into its own memory (portraits) are averaged back to the original size. `present` keeps the screens' shape and, when there are more points than the window has, takes the exact average.
+`sharpen.inc` makes larger copies of the textures on the graphics card when they are first used, a limited amount per refresh; the original textures are never changed. Options in `settings.ini`, `[picture]`: `smooth`,
+`edges`, `textures` (0/1), `detail` (0: as the window needs, 1 to 8). Tests: `DENPA_SHOT=3` takes pictures at three times the size, `DENPA_WINDOW=1` opens the player's window without taking the focus.
+
 ## Smooth motion
 The game's rules count steps, 30 a second in dungeons and battles, so its logic is not run faster. The renderer remembers every drawing order of a step, pairs it with the order that drew the same thing
 one step earlier and draws a picture halfway between; that one is shown first and the step itself one refresh later. No in-between motion across camera cuts or for things that jump. An order must carry everything it

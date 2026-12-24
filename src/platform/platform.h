@@ -7,6 +7,7 @@ bool init(const char* title, int width, int height);   // window + OpenGL contex
 bool pump();                                           // handle window messages; false when the window was closed
 void gl_take(); void gl_release();                     // OpenGL belongs to one thread at a time
 void window_size(int* w, int* h);
+void picture_box(int w, int h, int* x, int* y, int* bw, int* bh);      // where both screens lie in a window of this size (their shape is kept)
 void present();                                        // swap buffers
 Input input();
 bool test_run();                                       // started by a test: no keyboard, no sound device

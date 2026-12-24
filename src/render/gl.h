@@ -16,7 +16,8 @@ typedef char GLchar; typedef ptrdiff_t GLsizeiptr;
     X(void, glActiveTexture, (GLenum)) X(void, glGenFramebuffers, (GLsizei, GLuint*)) X(void, glBindFramebuffer, (GLenum, GLuint)) X(void, glFramebufferTexture2D, (GLenum, GLenum, GLenum, GLuint, GLint)) \
     X(void, glGenRenderbuffers, (GLsizei, GLuint*)) X(void, glBindRenderbuffer, (GLenum, GLuint)) X(void, glRenderbufferStorage, (GLenum, GLenum, GLsizei, GLsizei)) \
     X(void, glFramebufferRenderbuffer, (GLenum, GLenum, GLenum, GLuint)) X(void, glBlitFramebuffer, (GLint, GLint, GLint, GLint, GLint, GLint, GLint, GLint, GLbitfield, GLenum)) \
-    X(void, glBlendFuncSeparate, (GLenum, GLenum, GLenum, GLenum)) X(void, glBlendEquationSeparate, (GLenum, GLenum)) X(void, glBlendColor, (GLfloat, GLfloat, GLfloat, GLfloat))
+    X(void, glBlendFuncSeparate, (GLenum, GLenum, GLenum, GLenum)) X(void, glBlendEquationSeparate, (GLenum, GLenum)) X(void, glBlendColor, (GLfloat, GLfloat, GLfloat, GLfloat)) \
+    X(void, glUniform2f, (GLint, GLfloat, GLfloat)) X(void, glGenerateMipmap, (GLenum)) X(void, glDeleteFramebuffers, (GLsizei, const GLuint*)) X(void, glDeleteRenderbuffers, (GLsizei, const GLuint*))
 #define X(r, n, a) extern r(APIENTRY* n) a;
 GL_LIST(X)
 #undef X

@@ -65,11 +65,11 @@ static bool make_between(int n, const Step& now, const Step& old, const Surface&
 // a step's picture s is ready for screen n: what is shown now, and what one refresh later
 static void show_step(u32 colour, int n, const Surface& s, u32 h) {
     Step& now = step_of(colour); if (!now.count && between_on) return;      // (shown once more without anything new)
-    auto copy = [&](const Surface& from, Surface& to) { if (!to.fbo) make(to, 240, h); glDisable(GL_SCISSOR_TEST); glColorMask(1, 1, 1, 1); glBindFramebuffer(GL_READ_FRAMEBUFFER_, from.fbo); glBindFramebuffer(GL_DRAW_FRAMEBUFFER_, to.fbo); glBlitFramebuffer(0, 0, 240, h, 0, 0, 240, h, GL_COLOR_BUFFER_BIT, GL_NEAREST); };
+    auto copy = [&](const Surface& from, Surface& to) { if (!to.fbo) make(to, 240, h, false); glDisable(GL_SCISSOR_TEST); glColorMask(1, 1, 1, 1); glBindFramebuffer(GL_READ_FRAMEBUFFER_, from.fbo); glBindFramebuffer(GL_DRAW_FRAMEBUFFER_, to.fbo); glBlitFramebuffer(0, 0, 240 * g_scale, h * g_scale, 0, 0, 240 * g_scale, h * g_scale, GL_COLOR_BUFFER_BIT, GL_NEAREST); };
     if (!between_on) g_before[n].count = 0;
     g_pending[n] = false; if (between_on && make_between(n, now, g_before[n], s)) { copy(g_middle[n], g_screen[n]); copy(s, g_later[n]); g_pending[n] = true; } else copy(s, g_screen[n]);
     if (between_on && (half_rate || (n == 0 && now.kept >= 0))) { std::swap(now, g_before[n]); now.colour = colour; }      // (at the full rate only the steps that draw the 3D anew count)
     for (Step& x : g_steps) { x.count = 0; x.kept = -1; } step_of(colour).colour = colour;
 }
 // after the window has been filled: the picture that waits is next
-void next_picture() { for (int n = 0; n < 2; ++n) if (g_pending[n]) { std::swap(g_screen[n], g_later[n]); g_pending[n] = false; } }
+void next_picture() { g_sharp_now = 0; for (int n = 0; n < 2; ++n) if (g_pending[n]) { std::swap(g_screen[n], g_later[n]); g_pending[n] = false; } }

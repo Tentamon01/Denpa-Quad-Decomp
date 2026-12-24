@@ -52,6 +52,7 @@ bool decode(const u8* d, u32 w, u32 h, u32 f, u8* out) {
     }
     return true;
 }
+extern u32 texture_age; u32 texture_age = 1;      // goes up when all kept textures were thrown away
 static u32 g_age = 1; void textures_changed() { ++g_age; }
 u32 texture_id(const Texture& t) {
     if (!t.address || !t.width || !t.height || t.width > 1024 || t.height > 1024 || t.format > 13) return 0;
@@ -65,7 +66,7 @@ u32 texture_id(const Texture& t) {
         h = (u64)(x + y * 5) << 32 | (y ^ x >> 7); e = {t.address, shape, h};
     }
     static std::unordered_map<u64, GLuint> known; auto f = known.find(h); if (f != known.end()) return f->second;
-    if (known.size() > 3000) { for (auto& k : known) glDeleteTextures(1, &k.second); known.clear(); }
+    if (known.size() > 3000) { for (auto& k : known) glDeleteTextures(1, &k.second); known.clear(); ++texture_age; }
     static std::vector<u8> px; px.resize((size_t)t.width * t.height * 4); if (!decode(d, t.width, t.height, t.format, px.data())) return 0;
     GLuint id; glGenTextures(1, &id); glBindTexture(GL_TEXTURE_2D, id); glPixelStorei(GL_UNPACK_ALIGNMENT, 1); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8_, t.width, t.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, px.data());
     return known[h] = id;

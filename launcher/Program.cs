@@ -217,8 +217,19 @@ class MainForm : Form
         card.Controls.Add(new Label { Text = "Picture", Font = new Font(Theme.Display, 14f), BackColor = Color.Transparent, AutoSize = true, Location = new Point(24, p) });
         var smooth = new CheckBox { Text = "Smooth motion: 60 pictures a second everywhere (off: 30 in most places, as on the console). The game's speed stays the same.", BackColor = Color.Transparent, AutoSize = true, Location = new Point(28, p + 40), Checked = Options.Get("picture", "smooth", 1) != 0 };
         smooth.CheckedChanged += (_, _) => Options.Set("picture", "smooth", smooth.Checked ? 1 : 0); card.Controls.Add(smooth);
+        void Tick(string label, string key, int row)
+        {
+            var box = new CheckBox { Text = label, BackColor = Color.Transparent, AutoSize = true, Location = new Point(28, p + 40 + row * 32), Checked = Options.Get("picture", key, 1) != 0 };
+            box.CheckedChanged += (_, _) => Options.Set("picture", key, box.Checked ? 1 : 0); card.Controls.Add(box);
+        }
+        Tick("Smooth edges: everything is drawn at twice the size and averaged.", "edges", 1); Tick("Sharp textures: letters, signs and patterns get clean edges (off: the original textures).", "textures", 2);
+        var detail = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat, Width = 330, Location = new Point(150, p + 40 + 3 * 32 + 2) };
+        detail.Items.Add("As sharp as the window allows"); for (int k = 1; k <= 8; ++k) detail.Items.Add(k == 1 ? "Original (400 x 240)" : $"{k} times ({400 * k} x {240 * k})");
+        detail.SelectedIndex = Math.Clamp(Options.Get("picture", "detail", 0), 0, 8); detail.SelectedIndexChanged += (_, _) => Options.Set("picture", "detail", detail.SelectedIndex);
+        card.Controls.Add(new Label { Text = "Resolution", BackColor = Color.Transparent, AutoSize = true, Location = new Point(28, p + 40 + 3 * 32 + 5) }); card.Controls.Add(detail);
+        card.Controls.Add(new Label { Text = "In the game: F11 for the whole screen. For the look of the console: Original, and the other three off.", BackColor = Color.Transparent, AutoSize = true, Location = new Point(28, p + 40 + 4 * 32 + 10) });
         card.Controls.Add(new Label { Text = "Changes are heard at once, also while a game runs. In the game: F5 and F6 for the music, F7 and F8 for the effects.", BackColor = Color.Transparent, AutoSize = true, Location = new Point(28, y + 4) });
-        page.Controls.Add(card); page.Resize += (_, _) => card.SetBounds(0, 0, page.Width, 330); return page;
+        page.Controls.Add(card); page.Resize += (_, _) => card.SetBounds(0, 0, page.Width, 480); return page;
     }
 
     // ------------------------------------------------------------------ Denpa Men editor + library
