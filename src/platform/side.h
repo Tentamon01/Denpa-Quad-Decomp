@@ -7,10 +7,10 @@ namespace side {
 struct Look { int stage, level; u8 look[28]; };                                // how a Denpa Man looks; stage: what the antenna has learned
 struct Member : Look { wchar_t name[14], skill[28]; int ailment, hp, max_hp, ap, max_ap; u32 exp, low, high; int cost; bool use; wchar_t order[28]; };      // low, high: all the EXP needed for this level and for the next one (0: there is none)
 struct Enemy { wchar_t name[30]; int ailment, id, level, hp, max_hp; bool known, first; };                                    // known: one like it was beaten before
-struct Item { wchar_t name[26]; int id, count; bool use; };                      // use: it would do something now
+struct Item { wchar_t name[26]; int id, count; bool use, worn; };                      // use: it would do something now
 struct State { int members, battle, enemies, standing, map; Look stand[10];      // stand: the ones in the scenery: the party, then others from the house
     Member m[8]; Enemy e[8];
-    int menu, who; int items, page, pages, gold, over; Item item[14]; wchar_t said[64]; };      // the one-screen layout: a page of the items, what the mouse is on, the last thing that was done
+    int menu, who, dress, value[6]; int items, page, pages, gold, over; Item item[14]; wchar_t said[64]; };      // dress: 1 + the member whose wardrobe is open, value: that one's greatest HP and AP, attack, defense, speed, evade; the one-screen layout: a page of the items, what the mouse is on, the last thing that was done
 void font(const u8* file, u32 size);                            // one of the game's own fonts, as it lies in its memory
 void tell(const State&);                                        // from the game's thread
 bool beaten(int id); void beat(int id);                         // which monsters were beaten so far; kept in save\monsters_beaten.txt, not in the game's own save

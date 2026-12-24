@@ -39,10 +39,11 @@ static void fonts() {
 unsigned g_side_steps, g_side_walked, g_side_menu; static volatile long g_clicked; static volatile int g_over; static int side_over; static int g_page; static wchar_t g_said[64]; static u32 g_said_until;
 static bool one_screen() { return options::layout() == 1; }
 static u32 row(u32 list, u32 i) { const u32 c = W(0x2ec8d0); return heap(c) && i < W(W(c + list + 4)) ? Cursor_ElementAddr(c + list, (s32)i) : 0; }      // e0: skillData, 134: itemData
-static u8 g_record[8][256]; static int g_place[8];      // the party's values, and each one's place in it
+static u8 g_record[8][256]; static int g_place[8], g_whom[8], g_dress;      // the party's values, and each one's place in it
 static int helps(u32 save, int members, u32 skill) {      // who would gain most by it: a place in the party, -1 nobody; the game's own rules
     int best = -1; double least = 1e9; for (int i = 0; i < members; ++i) if (g_record[i][0] && g_place[i] >= 0 && fn_call(0x1f761c, save + 0x48, skill, ptr(g_record[i]))) { const double part = (double)*(s16*)(g_record[i] + 0x52) / (*(s16*)(g_record[i] + 0x50) + 1); if (part < least) { least = part; best = i; } } return best;
 }
+const int VALUES[6] = {0x50, 0x56, 0x5c, 0x5e, 0x60, 0x62};
 static void say(const wchar_t* who, const wchar_t* what) { swprintf(g_said, 64, who ? L"%s used %s!" : L"Used %s%s!", who ? who : L"", what); g_said[63] = 0; g_said_until = GetTickCount() + 4000; }
 // a fight's menu: the original one still runs, unseen, and decides everything; the panels show what it waits for, and a click taps the right place of it
 static int g_who, g_item_row[14], g_foe_row[8]; static wchar_t g_order[8][28], g_doing[28], g_item_name[14][26], g_skill_name[8][28]; 
@@ -53,13 +54,18 @@ static void one_screen_step(side::State& s, u32 save) {
     const long click = InterlockedExchange(&g_clicked, 0); const bool free_ = !s.battle && g_side_steps - g_side_walked < 10; if (click == side::PAGE) ++g_page;
     s.menu = s.battle ? waits() : 0; s.who = g_who; if (s.battle) for (int i = 0; i < s.members; ++i) wcscpy(s.m[i].order, g_order[i]);
     for (int i = 0; i < s.members; ++i) { side::Member& m = s.m[i]; const u32 k = m.stage > 1 && m.stage < 152 ? row(0xe0, (u32)m.stage) : 0; if (!k) continue; m.cost = *G<u16>(k + 0x12); m.use = free_ && m.hp > 0 && m.ap >= m.cost && g_place[i] >= 0 && helps(save, s.members, (u32)m.stage) >= 0; }
-    static int have[300]; int all = 0; for (u32 i = 1; i < 298; ++i) { const u32 r = row(0x134, i); if (!r || *G<u8>(r + 0x1a) != 1) continue; v[0] = 0; Table_ReadBytes(save, 0xa, i, ptr(v)); if (v[0] & 0xff) have[all++] = (int)i; }
+    if (s.battle || !free_ || g_dress > s.members) g_dress = 0; if (free_ && click >= side::CARD && click < side::CARD + s.members) { const int i = (int)click - side::CARD + 1; g_dress = g_dress == i ? 0 : i; g_page = 0; }
+    s.dress = g_dress; const u32 whom = g_dress ? (u32)g_whom[g_dress - 1] : 0; if (g_dress) for (int i = 0; i < 6; ++i) s.value[i] = i == 5 ? g_record[g_dress - 1][VALUES[i]] : *(s16*)(g_record[g_dress - 1] + VALUES[i]);
+    static int have[300]; int all = 0, worn = 0; if (g_dress) for (u32 routine : {0x1e4058u, 0x1e4014u}) if (const u32 on = fn_call(routine, 0, whom); on && on < 298) have[all++] = (int)on, ++worn; for (u32 i = 1; i < 298; ++i) { const u32 r = row(0x134, i); if (!r || (g_dress ? *G<u8>(r + 0x1a) != 3 && *G<u8>(r + 0x1a) != 4 : *G<u8>(r + 0x1a) != 1)) continue; v[0] = 0; Table_ReadBytes(save, 0xa, i, ptr(v)); if (v[0] & 0xff) have[all++] = (int)i; }
     const int room = 14; s.pages = (all + room - 1) / room; if (s.pages) g_page %= s.pages; else g_page = 0; s.page = g_page;
-    for (int i = g_page * room; i < all && s.items < room; ++i) { side::Item& t = s.item[s.items++]; const u32 r = row(0x134, (u32)have[i]); t.id = have[i]; v[0] = 0; Table_ReadBytes(save, 0xa, (u32)t.id, ptr(v)); t.count = (int)(v[0] & 0xff); words(W(r), t.name, 26); const u32 k = *G<u8>(r + 0x19); t.use = s.battle ? s.menu == 5 && in_fight(k) : free_ && k && helps(save, s.members, k) >= 0; }
+    for (int i = g_page * room; i < all && s.items < room; ++i) { side::Item& t = s.item[s.items++]; const u32 r = row(0x134, (u32)have[i]); t.id = have[i]; v[0] = 0; Table_ReadBytes(save, 0xa, (u32)t.id, ptr(v)); t.count = (int)(v[0] & 0xff); t.worn = i < worn; words(W(r), t.name, 26); const u32 k = *G<u8>(r + 0x19); t.use = g_dress ? free_ : s.battle ? s.menu == 5 && in_fight(k) : free_ && k && helps(save, s.members, k) >= 0; }
     if (s.battle) { for (int i = 0; i < s.items; ++i) { int r = 0; for (int j = 0; j < all && have[j] != s.item[i].id; ++j) r += in_fight(*G<u8>(row(0x134, (u32)have[j]) + 0x19)); g_item_row[i] = r; } for (int i = 0; i < s.items; ++i) wcscpy(g_item_name[i], s.item[i].name); for (int i = 0; i < s.members; ++i) wcscpy(g_skill_name[i], s.m[i].skill); return; }
     // a click: the game's own routine does it, with its rules, and takes the AP; it reads the user's place at +30
     alignas(8) static u8 order[0x100]; memset(order, 0, sizeof order);
     if (click >= side::SKILL && click < side::SKILL + s.members && s.m[click - side::SKILL].use) { const int i = (int)click - side::SKILL, to = helps(save, s.members, (u32)s.m[i].stage); *(u32*)(order + 0x30) = (u32)g_place[i]; if (fn_call(0x17a560, ptr(order), (u32)s.m[i].stage, (u32)g_place[to])) say(s.m[i].name, s.m[i].skill); platform::log("panel: skill %d by %d for %d", s.m[i].stage, i, to); }
+    if (g_dress) { if (click >= side::ITEM && click < side::ITEM + s.items && s.item[click - side::ITEM].use) {      // the game's own routines: the old one goes back to the items
+            const side::Item& t = s.item[click - side::ITEM]; const bool clothes = *G<u8>(row(0x134, (u32)t.id) + 0x1a) == 4; fn_call(clothes ? 0x1d9a70 : 0x1d9bb4, save, whom, t.worn ? 0 : (u32)t.id); fn_call(0x276928, save, whom);
+            swprintf(g_said, 64, t.worn ? L"%s took off: %s" : L"%s put on: %s", s.m[g_dress - 1].name, t.name); g_said[63] = 0; g_said_until = GetTickCount() + 4000; platform::log("panel: %s %d, %s", clothes ? "clothes" : "equipment", t.id, t.worn ? "off" : "on"); } return; }
     if (click >= side::ITEM && click < side::ITEM + s.items && s.item[click - side::ITEM].use) { const side::Item& t = s.item[click - side::ITEM]; const u32 k = *G<u8>(row(0x134, (u32)t.id) + 0x19); const int to = helps(save, s.members, k); if (fn_call(0x17a560, ptr(order), k, (u32)g_place[to])) { fn_call(0x1e0a60, save, (u32)t.id, 1, 0); say(nullptr, t.name); } platform::log("panel: item %d (skill %u) for %d", t.id, k, to); }
 }
 // what the lower screen is needed for: nothing while the world moves; a fight's orders; else (a shop, a name) after a moment
@@ -103,7 +109,7 @@ void side_watch() {
     for (int i = 0; i < s.members; ++i) {
         if (s.battle) { const u32 r = fight + 0x1f00 + (u32)i * 0x420 + 0x330; if (*G<u8>(r)) member(s.m[n++], r); continue; }
         memset(record, 0, sizeof record); if (!fn_call(0x1f2834, 0, (u32)i, ptr(record), 0) || !record[0]) continue;      // (an empty place has level 0)
-        fn_call(0x1bb3b0, save, (u32)i, ptr(record), 0, 0.0f, 0.0f, 1); memcpy(g_record[n], record, 256); g_place[n] = -1; for (u32 k = 0; k < 8; ++k) if (fn_call(0x1f3f60, save, k) == (u32)i) g_place[n] = (int)k; member(s.m[n++], ptr(record));
+        fn_call(0x1bb3b0, save, (u32)i, ptr(record), 0, 0.0f, 0.0f, 1); memcpy(g_record[n], record, 256); g_whom[n] = i; g_place[n] = -1; for (u32 k = 0; k < 8; ++k) if (fn_call(0x1f3f60, save, k) == (u32)i) g_place[n] = (int)k; member(s.m[n++], ptr(record));
     }
     s.members = n; if (one_screen()) one_screen_step(s, save);
     // the scenery: the party and, in the free places, others from the house: another choice at every start

@@ -131,19 +131,19 @@ void spot(float x, float y, float w, float h, int code) { g_hits.push_back({(int
 const float ACROSS = 283, LINE_ITEM = 27, DECK = HEAD + 2 * 38 + 30;      // a card's place in a row; a line of the items; the lower board's height
 void top_row(Graphics& g, const side::State& s, float u) {
     const int across = std::min(4, s.members), down = (s.members + 3) / 4; board(g, (down * ROW + 2 * EDGE - 3) * u, u, nullptr, across * ACROSS + 17);
-    for (int i = 0; i < s.members; ++i) { Matrix was; g.GetTransform(&was); g.TranslateTransform(floorf(i % 4 * ACROSS * u), 0); about(g, s.m[i], (EDGE - 1 + i / 4 * ROW) * u, u); const float y = (EDGE - 1 + i / 4 * ROW) * u; if (s.menu == 1 || s.menu == 3) { spot(floorf(i % 4 * ACROSS * u) + 12 * u, y, 276 * u, 67 * u, side::CARD + i); if (s.over == side::CARD + i) glow(g, 12 * u, y, 276 * u, 67 * u, u); } g.SetTransform(&was); }
+    for (int i = 0; i < s.members; ++i) { Matrix was; g.GetTransform(&was); g.TranslateTransform(floorf(i % 4 * ACROSS * u), 0); about(g, s.m[i], (EDGE - 1 + i / 4 * ROW) * u, u); const float y = (EDGE - 1 + i / 4 * ROW) * u; if (s.menu == 1 || s.menu == 3 || !s.battle) { if (s.dress == i + 1) glow(g, 12 * u, y, 276 * u, 67 * u, u); spot(floorf(i % 4 * ACROSS * u) + 12 * u, y, 276 * u, 67 * u, side::CARD + i); if (s.over == side::CARD + i) glow(g, 12 * u, y, 276 * u, 67 * u, u); } g.SetTransform(&was); }
 }
 void items(Graphics& g, const side::State& s, float u) {
-    const int rows = std::max(1, s.items) + (s.pages > 1); board(g, (HEAD + rows * LINE_ITEM + 24 + EDGE) * u, u, L"Items"); wchar_t t[64]; if (!s.items) text(g, L"No items", 15 * u, SOFT, 20 * u, (HEAD + 5) * u, 260 * u, StringAlignmentCenter);
+    const int rows = std::max(1, s.items) + (s.pages > 1); board(g, (HEAD + rows * LINE_ITEM + 24 + EDGE) * u, u, s.dress ? L"Wardrobe" : L"Items"); wchar_t t[64]; if (!s.items) text(g, s.dress ? L"Nothing to put on" : L"No items", 15 * u, SOFT, 20 * u, (HEAD + 5) * u, 260 * u, StringAlignmentCenter);
     for (int i = 0; i < s.items; ++i) {
-        const side::Item& m = s.item[i]; const float y = (HEAD + i * LINE_ITEM) * u; card(g, y, 24 * u, u, !m.use); text(g, m.name, 15 * u, m.use ? INK : SOFT, 21 * u, y + 4.5f * u, 205 * u); swprintf(t, 64, L"x%d", m.count); text(g, t, 14 * u, GOLD, 236 * u, y + 5 * u, 44 * u, StringAlignmentFar);
+        const side::Item& m = s.item[i]; const float y = (HEAD + i * LINE_ITEM) * u; card(g, y, 24 * u, u, !m.use); text(g, m.name, 15 * u, m.use ? INK : SOFT, 21 * u, y + 4.5f * u, 205 * u); if (m.worn) wcscpy(t, L"on"); else swprintf(t, 64, L"x%d", m.count); text(g, t, 14 * u, GOLD, 236 * u, y + 5 * u, 44 * u, StringAlignmentFar);
         if (m.use) { spot(12 * u, y, 276 * u, 24 * u, side::ITEM + i); if (s.over == side::ITEM + i) glow(g, 12 * u, y, 276 * u, 24 * u, u); }
     }
     if (s.pages > 1) { const float y = (HEAD + s.items * LINE_ITEM) * u; swprintf(t, 64, L"More: page %d of %d", s.page + 1, s.pages); box(g, Color(255, 214, 122, 48), 60 * u, y + 1 * u, 180 * u, 22 * u, 11 * u); text(g, t, 13.5f * u, INK, 66 * u, y + 5 * u, 168 * u, StringAlignmentCenter); spot(60 * u, y, 180 * u, 24 * u, side::PAGE); if (s.over == side::PAGE) glow(g, 60 * u, y + 1 * u, 180 * u, 22 * u, u); }
     swprintf(t, 64, L"%d G", s.gold); text(g, t, 16 * u, GOLD, 20 * u, (HEAD + rows * LINE_ITEM + 4) * u, 260 * u, StringAlignmentFar);
 }
 void deck(Graphics& g, const side::State& s, float u, float W) {
-    board(g, DECK * u, u, !s.battle ? L"Skills" : s.menu > 1 && s.who < s.members ? s.m[s.who].name : L"Orders", W); const float step = (W - 22) / 4;
+    board(g, DECK * u, u, s.dress && !s.battle ? s.m[(s.dress - 1) & 7].name : !s.battle ? L"Skills" : s.menu > 1 && s.who < s.members ? s.m[s.who].name : L"Orders", W); const float step = (W - 22) / 4;
     auto button = [&](float x, float y, float w, float h, bool on, int code) { box(g, DARK, x, y, w, h, 8 * u); box(g, on ? Color(255, 48, 134, 58) : Color(255, 84, 84, 78), x + 1.6f * u, y + 1.6f * u, w - 3.2f * u, h - 3.2f * u, 7 * u); if (on) { spot(x, y, w, h, code); if (s.over == code) glow(g, x, y, w, h, u); } };
     if (s.battle) {
         struct { const wchar_t* t; int code; bool on; } b[4]; int n = 0; const wchar_t* hint = L""; auto add = [&](const wchar_t* t, int code, bool on = true) { b[n].t = t; b[n].code = code; b[n++].on = on; };
@@ -151,6 +151,11 @@ void deck(Graphics& g, const side::State& s, float u, float W) {
         else { const side::Member& m = s.m[s.who & 7]; if (s.menu == 2) { add(L"Attack", side::ATTACK); if (m.skill[0]) add(m.skill, side::OWN_SKILL, m.ap >= m.cost); add(L"Use item", side::USE_ITEM); } add(L"Back", side::BACK); hint = s.menu == 3 ? L"For whom? Choose on top" : s.menu == 4 ? L"Which enemy? Choose on the right" : s.menu == 5 ? L"Which item? Choose on the left" : L""; }
         const float w = (W - 22) / std::max(n, 3), from = 11 + (W - 22 - n * w) / 2; for (int i = 0; i < n; ++i) { const float x = (from + i * w) * u; button(x + 3 * u, (HEAD + 8) * u, (w - 6) * u, 56 * u, b[i].on, b[i].code); text(g, b[i].t, 22 * u, b[i].on ? INK : SOFT, x + 8 * u, (HEAD + 25) * u, (w - 16) * u, StringAlignmentCenter); }
         if (hint[0]) text(g, hint, 14 * u, INK, 20 * u, (HEAD + 2 * 38 + 3) * u, (W - 40) * u, StringAlignmentCenter); return;
+    }
+    else if (s.dress) {
+        const wchar_t* what[] = {L"Max HP", L"Max AP", L"Attack", L"Defense", L"Speed", L"Evade"}; const float w = (W - 22) / 6; wchar_t t[16];
+        for (int i = 0; i < 6; ++i) { const float x = (11 + i * w) * u; box(g, DARK, x + 3 * u, (HEAD + 8) * u, (w - 6) * u, 56 * u, 8 * u); text(g, what[i], 14 * u, SOFT, x, (HEAD + 15) * u, w * u, StringAlignmentCenter); swprintf(t, 16, L"%d", s.value[i]); text(g, t, 22 * u, INK, x, (HEAD + 34) * u, w * u, StringAlignmentCenter); }
+        if (!s.said[0]) text(g, L"Choose clothes and equipment on the left. The card on top again: back to the items", 14 * u, INK, 20 * u, (HEAD + 2 * 38 + 3) * u, (W - 40) * u, StringAlignmentCenter);
     }
     else {
         int n = 0;
@@ -237,7 +242,7 @@ DWORD WINAPI painter(void*) {
         const float room = (float)std::min(bx, w - bx - bw), pw = std::min(room * 0.92f, h * 0.49f), u = pw / 300; const bool wide = now > 1 && pw >= 150;
         if (sized) { put(0, paint(0, 0, w, h, [&](Graphics& g) { background(g, w, h, bx, bw, wide && cards, s); })); platform::log("side pictures: window %d x %d, panels %d wide, background in %.0f ms", w, h, wide ? (int)pw : 0, (platform::time_seconds() - start) * 1000); }
         const bool face = faces(s), members = memcmp(s.m, was.m, sizeof s.m) != 0 || s.members != was.members, foes = memcmp(s.e, was.e, sizeof s.e) != 0 || s.enemies != was.enemies || s.battle != was.battle || s.map != was.map;
-        const bool turned = s.battle != was.battle || s.menu != was.menu || s.who != was.who, pointed = s.over != was.over || wcscmp(s.said, was.said) != 0, goods = memcmp(s.item, was.item, sizeof s.item) != 0 || s.items != was.items || s.page != was.page || s.pages != was.pages || s.gold != was.gold;
+        const bool turned = s.battle != was.battle || s.menu != was.menu || s.who != was.who || s.dress != was.dress || memcmp(s.value, was.value, sizeof s.value), pointed = s.over != was.over || wcscmp(s.said, was.said) != 0, goods = memcmp(s.item, was.item, sizeof s.item) != 0 || s.items != was.items || s.page != was.page || s.pages != was.pages || s.gold != was.gold;
         if (one) {
             if (sized || face || members || pointed || turned) { const int across = std::min(4, s.members), down = (s.members + 3) / 4; const float W = across * ACROSS + 17, H = down * ROW + 2 * EDGE - 3, v = std::min({by * 0.97f / H, w * 0.98f / W, h / 720.0f}); const int pw2 = s.members ? (int)(W * v) + 1 : 0, ph = (int)(H * v) + 1; put(1, paint((w - pw2) / 2, (by - ph) / 2, pw2, ph, [&](Graphics& g) { top_row(g, s, v); })); }
             if (sized || goods || pointed || turned) { const int rows = std::max(1, s.items) + (s.pages > 1); const float v = std::min(u, (h - by) * 0.98f / (HEAD + 15 * LINE_ITEM + 24 + EDGE)); put(3, paint((int)((bx - 300 * v) / 2), by, wide && s.members ? (int)(300 * v) + 1 : 0, (int)((HEAD + rows * LINE_ITEM + 24 + EDGE) * v) + 1, [&](Graphics& g) { items(g, s, v); })); }
