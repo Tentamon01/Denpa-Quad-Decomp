@@ -1,4 +1,5 @@
 #ifndef DENPA_ORACLE
+#include "../game.h"
 #include "../platform/dev.h"
 #include "render.h"
 #include "gl.h"
@@ -26,7 +27,7 @@ enum : u32 { MARK = 0x9C4D0000, TARGET = 1, VIEWPORT, SCISSOR, PROGRAM, TEXTURE,
 // A place in a list owns its data until something else is recorded there, so lists that the game keeps and draws again stay valid.
 static std::unordered_map<u32, std::vector<u8>> g_data; static SRWLOCK g_data_lock = SRWLOCK_INIT; enum : u32 { OUTSIDE = 0x80000000 };
 static void put(u32 kind, const void* a, u32 na, const void* b = nullptr, u32 nb = 0) {
-    u32& at = *G<u32>(0x2f01a8); if (!at) return; const u32 n = (na + nb + 7) & ~7u, need = n > 8 ? 16 : 8 + n; const u32 end = *G<u32>(0x2f01ac);
+    u32& at = *G<u32>(game::LIST); if (!at) return; const u32 n = (na + nb + 7) & ~7u, need = n > 8 ? 16 : 8 + n; const u32 end = *G<u32>(game::LIST_END);
     if (end && at <= end && at + need > end) { static int told = 0; if (told++ < 5) platform::log("a drawing list is full (%u bytes more)", need); return; }
     u32* p = G<u32>(at); p[0] = MARK | kind; p[1] = n; u8* d = (u8*)(p + 2);
     if (n > 8) { p[1] = n | OUTSIDE; p[2] = at; p[3] = 0; AcquireSRWLockExclusive(&g_data_lock); std::vector<u8>& v = g_data[at]; v.assign(n, 0); d = v.data(); } else if (n) p[2] = p[3] = 0;

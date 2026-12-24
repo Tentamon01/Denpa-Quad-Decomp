@@ -1,5 +1,6 @@
 #ifndef DENPA_ORACLE
 #include "image.h"
+#include "../game.h"
 #include "../ctr/guest.h"
 #include <windows.h>
 #include <dbghelp.h>
@@ -9,8 +10,8 @@
 #include <cstring>
 #include <vector>
 #pragma comment(lib, "dbghelp.lib")
-// Original layout: program 0x100000, constant data 0x2d0000, variables 0x2e8000, then 0x4aae4 bytes that start as zero.
-static const u32 LO = 0x100000, FILE_SIZE = 0x1fe000, ALL = 0x250000, CODE_END = 0x2d0000;
+// Original layout (game 1): program 0x100000, constant data 0x2d0000, variables 0x2e8000, then 0x4aae4 bytes that start as zero.
+static const u32 LO = 0x100000; using game::FILE_SIZE; using game::ALL; using game::CODE_END;
 static GuestFn g_fn[(CODE_END - LO) / 4]; static const char* g_name[(CODE_END - LO) / 4];
 FnReg::FnReg(u32 addr, GuestFn fn, const char* name) { if (addr >= LO && addr < CODE_END) { g_fn[(addr - LO) / 4] = fn; g_name[(addr - LO) / 4] = name; } }
 const char* image::name_of(u32 a) { return a >= LO && a < CODE_END ? g_name[(a - LO) / 4] : nullptr; }
@@ -102,7 +103,7 @@ static DWORD WINAPI watch_threads(void*) {
 }
 void image::watch(u32 address) { const bool first = !g_watch; g_watch = address; if (first) { AddVectoredExceptionHandler(1, on_write); CloseHandle(CreateThread(nullptr, 0, watch_threads, nullptr, 0, nullptr)); } }
 void image::install_crash_report() { SetUnhandledExceptionFilter(on_crash); if (const char* w = getenv("DENPA_WATCH")) watch(strtoul(w, nullptr, 16)); }
-void guest_unimplemented(u32 addr) { char b[96]; snprintf(b, sizeof b, "not decompiled yet: function %06x", addr); if (*(u32*)0x3157e4) fprintf(stderr, "the game reported error %08x at %08x\n", *(u32*)0x3157e4, *(u32*)0x3157e8); image::report(b, nullptr); TerminateProcess(GetCurrentProcess(), 3); }
+void guest_unimplemented(u32 addr) { char b[96]; snprintf(b, sizeof b, "not decompiled yet: function %06x", addr); if (game::ERROR_AT && *(u32*)(uintptr_t)game::ERROR_AT) fprintf(stderr, "the game reported error %08x at %08x\n", *(u32*)(uintptr_t)game::ERROR_AT, *(u32*)(uintptr_t)(game::ERROR_AT + 4)); image::report(b, nullptr); TerminateProcess(GetCurrentProcess(), 3); }
 GuestFn fn_lookup(u32 a) {
     if (a >= LO && a < CODE_END && !(a & 3) && g_fn[(a - LO) / 4]) return g_fn[(a - LO) / 4];
     guest_unimplemented(a); return nullptr;
