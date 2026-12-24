@@ -6,7 +6,7 @@ namespace DenpaLauncher;
 class Portraits : IDisposable
 {
     readonly string dir = Path.Combine(Path.GetTempPath(), "DenpaMenPC_" + Environment.ProcessId);
-    readonly System.Windows.Forms.Timer timer = new() { Interval = 30 };
+    readonly System.Windows.Forms.Timer timer = new() { Interval = 10 };
     readonly Func<(string exe, string data, string rom)?> game;
     Process process; Task<Process> starting; Task work = Task.CompletedTask; string wanted, asked; int failures; public bool Possible => failures <= 2 && game() != null;
     public event Action<Bitmap> Ready;
@@ -24,7 +24,7 @@ class Portraits : IDisposable
         starting = work.ContinueWith(_ =>      // (starting and ending a program takes a moment: not while the page waits)
         {
             Directory.CreateDirectory(dir); foreach (var n in new[] { "look.txt", "look.bmp" }) File.Delete(Path.Combine(dir, n));
-            return Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe), UseShellExecute = false, CreateNoWindow = true, ArgumentList = { data, rom, "--portraits", dir, parent.ToString() } });
+            var start = new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe), UseShellExecute = false, CreateNoWindow = true, ArgumentList = { data, rom, "--portraits", dir, parent.ToString() } }; start.Environment["DENPA_SPEED"] = "4"; return Process.Start(start);      // (it only works when asked for a picture)
         }, TaskScheduler.Default); work = starting;
     }
     public void Stop()

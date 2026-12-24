@@ -19,6 +19,13 @@ static class Program
             for (int i = 0; i < 200 && args[3] == "1" && !f.HasPortrait; ++i) { Thread.Sleep(50); Application.DoEvents(); }
             using var bmp = new Bitmap(f.Width, f.Height); f.DrawToBitmap(bmp, new Rectangle(0, 0, f.Width, f.Height)); bmp.Save(args[2]); f.Close(); return;
         }
+        if (args.Length == 3 && args[1] == "--turn")                // how smoothly the Denpa Man turns
+        {
+            var f = new MainForm(); f.Show(); f.SelectTab(1); var w = Stopwatch.StartNew(); while (!f.HasPortrait && w.ElapsedMilliseconds < 15000) { Thread.Sleep(5); Application.DoEvents(); }
+            int n = 0; double paint = 0; f.portraits.Ready += _ => ++n; w.Restart(); var one = new Stopwatch();
+            while (w.ElapsedMilliseconds < 4000) { f.preview.Turn = w.ElapsedMilliseconds / 12f % 360; f.AskPortrait(); one.Restart(); Application.DoEvents(); paint = Math.Max(paint, one.Elapsed.TotalMilliseconds); Thread.Sleep(8); }
+            File.WriteAllText(args[2], $"{n / 4.0:0.0} pictures a second, longest pause {paint:0} ms"); f.Close(); return;
+        }
         if (args.Length == 3 && args[1] == "--pages")               // how long the pages take to appear
         {
             var f = new MainForm(); f.Show(); Application.DoEvents(); var lines = new List<string>(); var w = Stopwatch.StartNew(); while (w.ElapsedMilliseconds < 2500) { Thread.Sleep(10); Application.DoEvents(); }
@@ -265,8 +272,8 @@ class MainForm : Form
     readonly TextBox nameBox = new() { MaxLength = 12, Width = 230, BorderStyle = BorderStyle.FixedSingle };
     readonly Dictionary<string, ComboBox> pick = new();
     readonly Label status = new() { AutoSize = false, Height = 40, ForeColor = Theme.Ink, BackColor = Color.Transparent };
-    readonly DenpaPreview preview = new();
-    Portraits portraits; public bool HasPortrait => preview.Real != null;
+    internal readonly DenpaPreview preview = new();
+    internal Portraits portraits; public bool HasPortrait => preview.Real != null;
     readonly Label previewName = new() { TextAlign = ContentAlignment.MiddleCenter, BackColor = Color.Transparent };
     string currentFile;
     bool showing;
@@ -393,7 +400,7 @@ class MainForm : Form
         g.DrawString($"Game {li.Game}", Font, gb, new RectangleF(e.Bounds.X, e.Bounds.Y + 9, e.Bounds.Width - 6, 20), sf);
     }
 
-    void AskPortrait() => portraits.Ask(preview.Model.Genome(), Theme.Card, preview.Turn);
+    internal void AskPortrait() => portraits.Ask(preview.Model.Genome(), Theme.Card, preview.Turn);
     void UpdatePreview()
     {
         if (showing) return;
