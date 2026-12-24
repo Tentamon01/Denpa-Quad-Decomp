@@ -6,6 +6,7 @@
 #include "render/render.h"
 #include "platform/options.h"
 #include "ctr/guest.h"
+#include "game1/portrait.h"
 #include <cstring>
 #include <cstdio>
 #include <cstdlib>
@@ -32,6 +33,9 @@ int main(int argc, char** argv) {
     if (argc > 2 && !strcmp(argv[1], "--dump-banks")) return dump_banks(argv[2]);
     if (argc > 3 && !strcmp(argv[1], "--dump-sound")) return dump_sound(argv[2], argv[3]);
     if (argc > 2 && !strcmp(argv[1], "--verify-packs")) return verify_packs(argv[2], argc > 3 && !strcmp(argv[3], "--crc"));
+    if (argc > 4 && !strcmp(argv[3], "--portraits")) {      // see sys_portrait.cpp; ends together with the launcher that started it
+        _putenv_s("DENPA_PORTRAITS", argv[4]); portrait::folder = argv[4]; portrait::on = true; if (argc > 5) if (HANDLE h = OpenProcess(SYNCHRONIZE, FALSE, (DWORD)atoi(argv[5]))) CreateThread(nullptr, 0, [](void* p) -> DWORD { WaitForSingleObject(p, INFINITE); TerminateProcess(GetCurrentProcess(), 0); return 0; }, h, 0, nullptr);
+    }
     // the game: denpa_decomp1.exe [folder with code.bin] [the game's .cxi]
     if (!image::reserve()) {                        // Windows put something where the game's data must be: another start gets another layout
         const char* t = getenv("DENPA_START"); const int n = t ? atoi(t) : 0; if (n > 30) { platform::log("the address range of the game's data is not free"); return 1; }

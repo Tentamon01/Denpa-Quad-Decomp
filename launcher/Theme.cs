@@ -164,10 +164,18 @@ public class CardPanel : Panel
     }
 }
 
-// A cute drawn Denpa Man in the chosen colours (a sketch, not game art)
+// The chosen Denpa Man: the game's own picture of it when there is one (see Portraits.cs; drag to turn it), otherwise a drawn sketch in the chosen colours
 public class DenpaPreview : Control
 {
     public Denpa Model = new();
+    public Bitmap Real;                          // 400x240, the figure in the middle
+    public float Turn; public event Action Turned; int dragX; float dragTurn;
+    protected override void OnMouseDown(MouseEventArgs e) { base.OnMouseDown(e); dragX = e.X; dragTurn = Turn; }
+    protected override void OnMouseMove(MouseEventArgs e)
+    {
+        base.OnMouseMove(e); Cursor = Real != null ? Cursors.SizeWE : Cursors.Default;
+        if (e.Button == MouseButtons.Left && Real != null) { Turn = (dragTurn - (e.X - dragX) * 0.7f) % 360; Turned?.Invoke(); }
+    }
     public static string Root;                   // project folder, for the game's part atlases
     public static Color HairColor(int i) => Hair[Math.Clamp(i, 0, Hair.Length - 1)];
     public DenpaPreview() { SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.UserPaint | ControlStyles.SupportsTransparentBackColor | ControlStyles.ResizeRedraw, true); BackColor = Color.Transparent; }
@@ -203,6 +211,11 @@ public class DenpaPreview : Control
     protected override void OnPaint(PaintEventArgs e)
     {
         var g = e.Graphics; Theme.Smooth(g);
+        if (Real != null)
+        {
+            float k = Math.Min(Width / 150f, Height / 240f); g.InterpolationMode = InterpolationMode.HighQualityBicubic; g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+            g.DrawImage(Real, new RectangleF((Width - 150 * k) / 2, (Height - 240 * k) / 2, 150 * k, 240 * k), new RectangleF(125, 0, 150, 240), GraphicsUnit.Pixel); return;
+        }
         float s = Math.Min(Width / 160f, Height / 260f), ox = (Width - 160 * s) / 2, oy = (Height - 260 * s) / 2 + 30 * s;
         g.TranslateTransform(ox, oy); g.ScaleTransform(s, s);
         var (ca, cb) = Body(Model.Color);

@@ -129,7 +129,6 @@ AUTO_FN(u32, sub_10435C, 0x10435c, (u32 r0 = 0, u32 r1 = 0, u32 r2 = 0, u32 r3 =
 AUTO_FN(u32, sub_104378, 0x104378, (u32 r0 = 0, u32 r1 = 0, u32 r2 = 0, u32 r3 = 0, float f0 = 0.0f, float f1 = 0.0f, u32 a4 = 0, u32 a5 = 0, float f2 = 0.0f, float f3 = 0.0f), (r0, r1, r2, r3, f0, f1, a4, a5, f2, f3))
 AUTO_FN(u32, sub_104440, 0x104440, (u32 r0 = 0, u32 r1 = 0, u32 r2 = 0, u32 r3 = 0, float f0 = 0.0f), (r0, r1, r2, r3, f0))
 AUTO_FN(u32, sub_1044B0, 0x1044b0, (u32 r0 = 0, u32 r1 = 0, u32 r2 = 0, u32 r3 = 0, float f0 = 0.0f), (r0, r1, r2, r3, f0))
-AUTO_FN(u32, sub_1044FC, 0x1044fc, (u32 r0 = 0, u32 r1 = 0, u32 r2 = 0, u32 r3 = 0, float f0 = 0.0f), (r0, r1, r2, r3, f0))
 AUTO_FN(u32, sub_104518, 0x104518, (u32 r0 = 0, u32 r1 = 0, u32 r2 = 0, u32 r3 = 0, float f0 = 0.0f), (r0, r1, r2, r3, f0))
 AUTO_FN(u32, sub_1045A0, 0x1045a0, (u32 r0 = 0, u32 r1 = 0, u32 r2 = 0, u32 r3 = 0, float f0 = 0.0f), (r0, r1, r2, r3, f0))
 AUTO_FN(u32, sub_104660, 0x104660, (u32 r0 = 0, u32 r1 = 0, u32 r2 = 0, u32 r3 = 0, float f0 = 0.0f), (r0, r1, r2, r3, f0))

@@ -6,6 +6,7 @@
 #include "../platform/platform.h"
 #include <cmath>
 #include <vector>
+#include <string>
 #include <unordered_map>
 #include <windows.h>
 #include <cstring>
@@ -31,7 +32,8 @@ static void put(u32 kind, const void* a, u32 na, const void* b = nullptr, u32 nb
 void target(const Target& t) { put(TARGET, &t, sizeof t); }
 void viewport(int x, int y, int w, int h) { const s32 v[4] = {x, y, w, h}; put(VIEWPORT, v, sizeof v); }
 void scissor(const Rect& r) { put(SCISSOR, &r, sizeof r); }
-void program(u32 id, u32 bools, u32 loops) { const u32 v[4] = {id, bools, loops, 0}; put(PROGRAM, v, sizeof v); }
+u32 only_background; static u32 g_recording;
+void program(u32 id, u32 bools, u32 loops) { g_recording = id; const u32 v[4] = {id, bools, loops, 0}; put(PROGRAM, v, sizeof v); }
 void texture(const Texture& t) { put(TEXTURE, &t, sizeof t); }
 void stages(int first, int count, const Stage* s) { const s32 v[2] = {first, count}; put(STAGES, v, 8, s, count * sizeof *s); }
 void combiner_buffer(u32 update, u32 colour) { const u32 v[2] = {update, colour}; put(BUFFER, v, 8); }
@@ -47,8 +49,8 @@ void cull(u32 m) { const u32 v[2] = {m, 0}; put(CULL, v, 8); }
 void light(bool on) { const u32 v[2] = {on, 0}; put(LIGHT, v, 8); }
 void constants(int first, int count, const void* d) { if (count <= 0) return; const s32 v[2] = {first, count}; put(CONSTANTS, v, 8, d, count * 16); }     // the game stores each constant's w first
 void constants_xyzw(int first, int count, const float* d) { std::vector<float> t(count * 4); for (int i = 0; i < count; ++i) for (int k = 0; k < 4; ++k) t[i * 4 + k] = d[i * 4 + 3 - k]; constants(first, count, t.data()); }
-void quads(int count, u32 loops) { const u32 v[2] = {(u32)count, loops}; put(QUADS, v, 8); }
-void mesh(const Mesh& m) { put(MESH, &m, sizeof m); }
+void quads(int count, u32 loops) { if (only_background) return; const u32 v[2] = {(u32)count, loops}; put(QUADS, v, 8); }
+void mesh(const Mesh& m) { if (only_background && g_recording != MODEL) return; put(MESH, &m, sizeof m); }
 
 // ---------------------------------------------------------------- playing
 static struct State {
@@ -299,13 +301,13 @@ void run(const u8* p, u32 bytes) {
     static int errors = 0; if (const GLenum e = glGetError()) if (errors++ < 8) platform::log("OpenGL error %04x", e);
 }
 static void clear(Surface& s, GLbitfield what) { glBindFramebuffer(GL_FRAMEBUFFER_, s.fbo); glDisable(GL_SCISSOR_TEST); glColorMask(1, 1, 1, 1); glDepthMask(GL_TRUE); glStencilMask(255); glClear(what); }
-void clear_colour(u32 at, u32 c) { if (!g_ready) return; glClearColor((c >> 24) / 255.0f, (c >> 16 & 255) / 255.0f, (c >> 8 & 255) / 255.0f, (c & 255) / 255.0f); for (Surface& s : g_surface) if (s.colour == at) clear(s, GL_COLOR_BUFFER_BIT); }
+void clear_colour(u32 at, u32 c) { if (!g_ready) return; if (only_background) c = only_background; glClearColor((c >> 24) / 255.0f, (c >> 16 & 255) / 255.0f, (c >> 8 & 255) / 255.0f, (c & 255) / 255.0f); for (Surface& s : g_surface) if (s.colour == at) clear(s, GL_COLOR_BUFFER_BIT); }
 void clear_depth(u32 at, float v, u32 mask) { if (!g_ready) return; glClearDepth(v); glClearStencil((GLint)mask); for (Surface& s : g_surface) if (s.depth == at) clear(s, GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT); }
 static u32 lit_pixels(u32 w, u32 h) {      // for the trace: how much of the picture bound for reading is not black
     static u32 px[400 * 400]; glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, px); u32 n = 0; for (u32 i = 0; i < w * h; ++i) n += (px[i] & 0xffffff) != 0;
     static u32 last[400 * 400]; u32 c = 0; for (u32 i = 0; i < w * h; ++i) c += px[i] != last[i]; memcpy(last, px, w * h * 4); platform::log("   changed %u", c); return n;
 }
-void show(u32 at, int n) {      // a finished picture goes to screen 0 (top, 400 long) or 1 (bottom, 320 long)
+void show(u32 at, int n) {
     if (!g_ready) return; const u32 h = n ? 320 : 400; if (!g_screen[n].fbo) make(g_screen[n], 240, h);
     const Surface* s = nullptr; for (const Surface& x : g_surface) if (x.colour == at && x.w >= 240 && x.h >= h && (!s || x.h < s->h)) s = &x; if (!s) return;
     glDisable(GL_SCISSOR_TEST); glColorMask(1, 1, 1, 1); glBindFramebuffer(GL_READ_FRAMEBUFFER_, s->fbo); if (trace) platform::log("  shown on screen %d: %u of %u points lit, surface %ux%u", n, lit_pixels(240, h), 240 * h, s->w, s->h); glBindFramebuffer(GL_DRAW_FRAMEBUFFER_, g_screen[n].fbo); glBlitFramebuffer(0, 0, 240, h, 0, 0, 240, h, GL_COLOR_BUFFER_BIT, GL_NEAREST);
@@ -314,6 +316,16 @@ void present(int w, int h) {
     if (!g_ready) return; glBindFramebuffer(GL_FRAMEBUFFER_, 0); glViewport(0, 0, w, h); glDisable(GL_SCISSOR_TEST); glDisable(GL_STENCIL_TEST); glDisable(GL_BLEND); glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glColorMask(1, 1, 1, 1); glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT);
     glUseProgram(g_present); glUniform1i(glGetUniformLocation(g_present, "t"), 0); glActiveTexture(GL_TEXTURE0_); const GLint box = glGetUniformLocation(g_present, "box");
     for (int n = 0; n < 2; ++n) if (g_screen[n].fbo) { glBindTexture(GL_TEXTURE_2D, g_screen[n].tex); if (n) glUniform4f(box, -0.8f, -1, 1.6f, 1); else glUniform4f(box, -1, 0, 2, 1); glDrawArrays(GL_TRIANGLE_STRIP, 0, 4); }
+}
+bool top_is_empty() {      // nothing but background?
+    const Surface& s = g_screen[0]; if (!s.fbo) return true; std::vector<u32> t(240 * 400); glBindTexture(GL_TEXTURE_2D, s.tex); glPixelStorei(GL_PACK_ALIGNMENT, 1); glGetTexImage(GL_TEXTURE_2D, 0, 0x80E1, GL_UNSIGNED_BYTE, t.data());
+    for (u32 v : t) if (v != t[0]) return false; return true;
+}
+bool save_top(const char* path) {
+    const Surface& s = g_screen[0]; if (!s.fbo) return false; std::vector<u8> t(240 * 400 * 4), px(t.size()); glBindTexture(GL_TEXTURE_2D, s.tex); glPixelStorei(GL_PACK_ALIGNMENT, 1); glGetTexImage(GL_TEXTURE_2D, 0, 0x80E1, GL_UNSIGNED_BYTE, t.data());
+    for (u32 x = 0; x < 400; ++x) for (u32 y = 0; y < 240; ++y) memcpy(&px[(y * 400 + 399 - x) * 4], &t[(x * 240 + y) * 4], 4);      // (the screens lie on their side)
+    const std::string part = std::string(path) + ".part"; FILE* f = fopen(part.c_str(), "wb"); if (!f) return false; BITMAPFILEHEADER a{}; BITMAPINFOHEADER b{}; a.bfType = 0x4D42; a.bfOffBits = sizeof a + sizeof b; a.bfSize = a.bfOffBits + (DWORD)px.size();
+    b.biSize = sizeof b; b.biWidth = 400; b.biHeight = 240; b.biPlanes = 1; b.biBitCount = 32; fwrite(&a, sizeof a, 1, f); fwrite(&b, sizeof b, 1, f); fwrite(px.data(), 1, px.size(), f); fclose(f); return MoveFileExA(part.c_str(), path, MOVEFILE_REPLACE_EXISTING) != 0;
 }
 bool save_picture(const char* path) {      // for tests: the window's 400x480 picture as a .bmp
     std::vector<u8> px(400 * 480 * 4); present(400, 480); glReadBuffer(GL_BACK); glPixelStorei(GL_PACK_ALIGNMENT, 1); glReadPixels(0, 0, 400, 480, 0x80E1, GL_UNSIGNED_BYTE, px.data()); FILE* f = fopen(path, "wb"); if (!f) return false;

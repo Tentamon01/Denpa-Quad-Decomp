@@ -10,6 +10,7 @@
 
 #include <cstdlib>
 #include <cstdio>
+#include <string>
 #include <windows.h>
 extern u32 g_gfx_memory, g_gfx_event; u32 shared_addr(u32 h);
 enum { SIG_FILL0 = 0, SIG_FILL1 = 1, SIG_TOP = 2, SIG_BOTTOM = 3, SIG_COPY = 4, SIG_DRAWN = 5, SIG_DMA = 6 };
@@ -22,6 +23,8 @@ static u32 g_count[5]; static double g_time[2], g_longest;      // seconds spent
 // Like the console's graphics unit this runs beside the program: a thread that draws while the game goes on, and reports what is finished. The game leaves the memory it gave alone until then.
 extern char g_picture[300];
 static const HANDLE g_work = CreateEventA(nullptr, FALSE, FALSE, nullptr); static volatile LONG g_refresh, g_save; static char g_save_as[300];      // (a picture asked for: written by the screen's thread, done by the drawing thread)
+static volatile LONG g_portrait; static char g_portrait_as[600];
+void portrait_shot(const char* path) { snprintf(g_portrait_as, sizeof g_portrait_as, "%s", path); InterlockedExchange(&g_portrait, 1); }
 static void carry_out(const u32* e) {
     switch (e[0] & 0xff) {
     case 0: memcpy(G<u8>(e[2]), G<u8>(e[1]), e[3]); render::textures_changed(); break;
@@ -37,6 +40,7 @@ static void refresh() {                                         // shows both sc
     int w, h; platform::window_size(&w, &h); render::present(w, h); platform::present(); static u32 frame = 0; ++frame;
     static const char* pic = getenv("DENPA_PICTURE"); static const u32 every = getenv("DENPA_EVERY") ? (u32)atoi(getenv("DENPA_EVERY")) : 60;      // for tests: pictures of the window
     if (pic && frame % every == 0) { char n[300]; snprintf(n, sizeof n, "%s_%05u.bmp", pic, frame); render::save_picture(n); }
+    if (g_portrait && !render::top_is_empty()) { render::save_top(g_portrait_as); InterlockedExchange(&g_portrait, 0); }      // (every second picture of the title screen is a stored copy of the one before, which portrait mode leaves out)
     if (InterlockedExchange(&g_save, 0)) render::save_picture(g_save_as);
 }
 static DWORD WINAPI graphics_thread(void*) {

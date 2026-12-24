@@ -1,0 +1,53 @@
+using System.Diagnostics;
+namespace DenpaLauncher;
+
+// Real pictures of a Denpa Man: the game's own program draws them out of sight (its "--portraits" mode) and hands them over as files in a temporary folder.
+// It runs only while the Denpa Men page is open. Without the program or the player's game file there are no pictures, and the page shows its drawn sketch.
+class Portraits : IDisposable
+{
+    readonly string dir = Path.Combine(Path.GetTempPath(), "DenpaMenPC_" + Environment.ProcessId);
+    readonly System.Windows.Forms.Timer timer = new() { Interval = 30 };
+    readonly Func<(string exe, string data, string rom)?> game;
+    Process process; string wanted, asked; int failures;
+    public event Action<Bitmap> Ready;
+    public Portraits(Func<(string, string, string)?> game) { this.game = game; timer.Tick += (_, _) => Step(); }
+
+    public void Ask(byte[] genome, Color back, float turn)
+    {
+        wanted = FormattableString.Invariant($"{Convert.ToHexString(genome).ToLowerInvariant()} {back.R:x2}{back.G:x2}{back.B:x2} {turn:0}\n");
+        if (timer.Enabled) Step();
+    }
+    public void Start()
+    {
+        if (timer.Enabled || failures > 2 || game() is not var (exe, data, rom)) return;
+        try
+        {
+            Directory.CreateDirectory(dir); foreach (var n in new[] { "look.txt", "look.bmp" }) File.Delete(Path.Combine(dir, n));
+            process = Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe), UseShellExecute = false, CreateNoWindow = true, ArgumentList = { data, rom, "--portraits", dir, Environment.ProcessId.ToString() } });
+            asked = null; timer.Start();
+        }
+        catch { failures = 99; }
+    }
+    public void Stop()
+    {
+        if (!timer.Enabled) return; timer.Stop();
+        try { process.Kill(true); process.WaitForExit(2000); } catch { }
+        process.Dispose(); process = null;
+    }
+    void Step()
+    {
+        if (process.HasExited) { ++failures; Stop(); return; }
+        string bmp = Path.Combine(dir, "look.bmp");
+        try
+        {
+            if (File.Exists(bmp))
+            {
+                Bitmap b; using (var m = new MemoryStream(File.ReadAllBytes(bmp))) using (var i = Image.FromStream(m)) b = new Bitmap(i);
+                File.Delete(bmp); failures = 0; Ready?.Invoke(b);
+            }
+            if (wanted != null && wanted != asked) { string t = Path.Combine(dir, "new.tmp"); File.WriteAllText(t, wanted); File.Move(t, Path.Combine(dir, "look.txt"), true); asked = wanted; }
+        }
+        catch (IOException) { } catch (UnauthorizedAccessException) { }      // the other side has the file open: next time
+    }
+    public void Dispose() { Stop(); timer.Dispose(); try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch { } }
+}

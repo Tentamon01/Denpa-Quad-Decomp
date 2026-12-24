@@ -15,7 +15,8 @@ static class Program
         if (args.Length == 4 && args[1] == "--shot")          // renders a tab to a PNG (for checking the layout)
         {
             var f = new MainForm(); f.Show(); f.SelectTab(int.Parse(args[3])); Application.DoEvents();
-            using var bmp = new Bitmap(f.Width, f.Height); f.DrawToBitmap(bmp, new Rectangle(0, 0, f.Width, f.Height)); bmp.Save(args[2]); return;
+            for (int i = 0; i < 200 && args[3] == "1" && !f.HasPortrait; ++i) { Thread.Sleep(50); Application.DoEvents(); }
+            using var bmp = new Bitmap(f.Width, f.Height); f.DrawToBitmap(bmp, new Rectangle(0, 0, f.Width, f.Height)); bmp.Save(args[2]); f.Close(); return;
         }
         Application.Run(new MainForm());
     }
@@ -64,6 +65,13 @@ class MainForm : Form
         navGames.Click += (_, _) => SelectTab(0); navDenpa.Click += (_, _) => SelectTab(1); navOptions.Click += (_, _) => SelectTab(2);
         bg.Controls.Add(navGames); bg.Controls.Add(navDenpa); bg.Controls.Add(navOptions);
 
+        portraits = new Portraits(() =>
+        {
+            string exe = P(Games[0].Exe), data = P("data", "1"), rom = RomPath(Games[0]);
+            return rom != null && File.Exists(rom) && File.Exists(exe) && File.Exists(Path.Combine(data, "code.bin")) ? (exe, data, rom) : null;
+        });
+        portraits.Ready += b => { preview.Real?.Dispose(); preview.Real = b; preview.Invalidate(); };
+        preview.Turned += AskPortrait; FormClosed += (_, _) => portraits.Dispose();
         gamesPage = BuildGamesPage(); denpaPage = BuildDenpaPage(); optionsPage = BuildOptionsPage();
         foreach (var p in new[] { gamesPage, denpaPage, optionsPage }) { p.SetBounds(16, 124, ClientSize.Width - 32, ClientSize.Height - 136); p.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right; bg.Controls.Add(p); }
         SelectTab(0);
@@ -84,6 +92,7 @@ class MainForm : Form
         navDenpa.Base = i == 1 ? Theme.Rainbow[5] : Color.FromArgb(150, 170, 200);
         navOptions.Base = i == 2 ? Theme.Rainbow[3] : Color.FromArgb(150, 170, 200);
         navGames.Invalidate(); navDenpa.Invalidate(); navOptions.Invalidate();
+        if (i == 1) portraits.Start(); else portraits.Stop();
     }
     string P(params string[] parts) => Path.Combine(new[] { root }.Concat(parts).ToArray());
 
@@ -216,6 +225,7 @@ class MainForm : Form
     readonly Dictionary<string, ComboBox> pick = new();
     readonly Label status = new() { AutoSize = false, Height = 40, ForeColor = Theme.Ink, BackColor = Color.Transparent };
     readonly DenpaPreview preview = new();
+    Portraits portraits; public bool HasPortrait => preview.Real != null;
     readonly Label previewName = new() { TextAlign = ContentAlignment.MiddleCenter, BackColor = Color.Transparent };
     string currentFile;
     bool showing;
@@ -342,10 +352,11 @@ class MainForm : Form
         g.DrawString($"Game {li.Game}", Font, gb, new RectangleF(e.Bounds.X, e.Bounds.Y + 9, e.Bounds.Width - 6, 20), sf);
     }
 
+    void AskPortrait() => portraits.Ask(preview.Model.Genome(), Theme.Card, preview.Turn);
     void UpdatePreview()
     {
         if (showing) return;
-        preview.Model = Current(); preview.Invalidate();
+        preview.Model = Current(); preview.Invalidate(); AskPortrait();
         previewName.Text = preview.Model.Name; previewName.ForeColor = Theme.Ink;
     }
 

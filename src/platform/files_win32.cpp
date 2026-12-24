@@ -31,7 +31,7 @@ u32 files::read(u32 n, u64 off, void* to, u32 size) { n -= FIRST;
 u64 files::size(u32 n) { n -= FIRST; return n && n < g_files.size() ? g_files[n].saved ? size_of(g_files[n].f) : g_files[n].size : 0; }
 namespace {
 namespace fs = std::filesystem; std::vector<fs::path> g_archives(1);
-fs::path root() { wchar_t b[MAX_PATH]; GetModuleFileNameW(nullptr, b, MAX_PATH); return fs::path(b).parent_path() / "save"; }
+fs::path root() { if (const wchar_t* p = _wgetenv(L"DENPA_PORTRAITS")) return fs::path(p) / "save"; wchar_t b[MAX_PATH]; GetModuleFileNameW(nullptr, b, MAX_PATH); return fs::path(b).parent_path() / "save"; }
 // the four ways the game writes a path (1 nothing, 2 bytes, 3 text, 4 wide text), as one relative path; nothing that could leave the save folder
 fs::path rel(u32 type, const void* p, u32 n) {
     std::wstring w; const u8* b = (const u8*)p;

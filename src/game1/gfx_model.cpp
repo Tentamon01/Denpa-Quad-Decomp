@@ -5,6 +5,7 @@
 #include "../render/render.h"
 #include "../render/settings.h"
 #include "../platform/platform.h"
+#include "portrait.h"
 static u32& W(u32 a) { return *G<u32>(a); } static u8& B(u32 a) { return *G<u8>(a); }
 static u32 rel(u32 a) { const u32 d = W(a); return d ? a + d : 0; }      // model files store distances instead of addresses
 static u32 g_shape; static u32 g_side[0x10000]; static u32 g_at, g_end;
@@ -36,13 +37,13 @@ static void particles(u32 r0, u32 element, u32 model, u32 shape) {
 }
 // r1: element of the drawing queue (+18 shape, +1c material, +28 which index list), r2: model
 SYS(2459C0) {
-    UNUSED; const u32 shape = rel(rel(W(r2 + 8) + 0xc8) + W(r1 + 0x18) * 4); if (shape && W(shape) == 0x10000002) { particles(r0, r1, r2, shape); return 0; } if (!shape || W(shape) != 0x10000001) return 0;
+    UNUSED; if (portrait::on && !portrait::is_mine(r2)) return 0; const u32 shape = rel(rel(W(r2 + 8) + 0xc8) + W(r1 + 0x18) * 4); if (shape && W(shape) == 0x10000002) { particles(r0, r1, r2, shape); return 0; } if (!shape || W(shape) != 0x10000001) return 0;
     const u32 ctx = W(r0 + 8); g_shape = shape; W(ctx + 0x20) = W(W(r2 + 0x164) + W(r1 + 0x1c) * 4);
     aside(); fn_call(0x1E2E54, ctx); fn_call(0x248BBC, ctx, r1); fn_call(0x245F8C, r0, r2, shape, W(r1 + 0x28)); back(); return 0;
 }
 // the camera: r1 + 148: turning and moving the world in front of it (3 rows of 4 numbers), + 1a8: the projection (4 rows)
 SYS(247DD0) {
-    UNUSED; if (W(r0 + 0x28) == r1 && !r2) return 0; W(r0 + 0x28) = r1; render::constants_xyzw(90, 3, G<float>(r1 + 0x148)); render::constants_xyzw(86, 4, G<float>(r1 + 0x1a8)); return 0;
+    UNUSED; if (W(r0 + 0x28) == r1 && !r2) return 0; W(r0 + 0x28) = r1; if (portrait::on) portrait::view(G<float>(r1 + 0x148)); render::constants_xyzw(90, 3, G<float>(r1 + 0x148)); render::constants_xyzw(86, 4, G<float>(r1 + 0x1a8)); return 0;
 }
 // draws the index lists of one group of triangles; the bones it needs have just been set
 SYS(247CE0) {

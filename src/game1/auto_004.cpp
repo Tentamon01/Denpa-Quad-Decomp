@@ -672,18 +672,6 @@ GFUNC(0x2a9404, u32, sub_2A9404, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     return t3;
 }
 
-// 0x1044fc: machine-generated draft
-// not decompiled yet: sub_10C7B8
-GFUNC(0x1044fc, u32, sub_1044FC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    u32 t1{};
-    t1 = *G<u32>(0x2efab8);
-    r0 = t1;
-    if (t1 != 0) {
-        return sub_10C7B8(r0);
-    }
-    return r0;
-}
-
 // 0x11164c: machine-generated draft
 // not decompiled yet: sub_11F20C, sub_20D6E8
 GFUNC(0x11164c, u32, sub_11164C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {

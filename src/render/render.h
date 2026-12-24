@@ -22,6 +22,8 @@ void constants(int first, int count, const void* wzyx); void constants_xyzw(int 
 // playing (only on the thread that owns the window)
 bool init(); void run(const u8* list, u32 bytes); void clear_colour(u32 address, u32 rgba); void clear_depth(u32 address, float value, u32 mask); void show(u32 address, int screen); void save(u32 from, u32 to, u32 bytes, u32 line, u32 gap); void present(int w, int h);
 bool save_picture(const char* path);
+extern u32 only_background;     // not 0: the picture shows models only, on this colour (portrait mode)
+bool top_is_empty(); bool save_top(const char* path);     // the upper screen as a .bmp
 extern bool trace;     // for tests: writes every step down
 extern u32 drawn;      // draws since the start
 // textures.cpp
