@@ -1,4 +1,5 @@
 #ifndef DENPA_ORACLE
+#include "../platform/dev.h"
 #include "render.h"
 #include "gl.h"
 #include "shaders.h"
@@ -295,6 +296,7 @@ static void draw_mesh(const Mesh& m) {
     for (int a = 0; a < 9; ++a) {
         const Attribute& A = m.a[a]; float* d = &v[a * 4]; const u32 count = std::min(A.count, 4u);
         if (!A.address) { for (u32 i = 0; i < n; ++i, d += 36) memcpy(d, A.fixed, 16); continue; }
+        if (dev::drawn) dev::drawn(A.address + lo * A.stride, n * A.stride, (int)(A.type & 3));
         auto copy = [&](auto kind) { typedef decltype(kind) K; const u8* s = G<u8>(A.address + lo * A.stride); for (u32 i = 0; i < n; ++i, d += 36, s += A.stride) { d[0] = d[1] = d[2] = 0; d[3] = 1; for (u32 k = 0; k < count; ++k) d[k] = (float)((const K*)s)[k]; } };
         switch (A.type & 3) { case 0: copy(s8()); break; case 1: copy(u8()); break; case 2: copy(s16()); break; default: copy(float()); }
     }
@@ -328,7 +330,7 @@ void run(const u8* p, u32 bytes) {
         case VIEWPORT: memcpy(S.view, d, 16); break;
         case SCISSOR: memcpy(&S.scissor, d, sizeof S.scissor); break;
         case PROGRAM: S.program = d[0]; S.bools = d[1]; S.loops = d[2]; break;
-        case TEXTURE: if (trace && d[2]) { u32 n = 0; const u8* t = (const u8*)(uintptr_t)d[2]; for (u32 i = 0; i < 1024; ++i) n += t[i] != 0; platform::log("   texture %08x: %u of the first 1024 bytes set", d[2], n); } if (d[0] < 3) memcpy(&S.tex[d[0]], d, sizeof S.tex[0]); fetch_saved(*(const Texture*)d); break;
+        case TEXTURE: if (trace && d[2]) { u32 n = 0; const u8* t = (const u8*)(uintptr_t)d[2]; for (u32 i = 0; i < 1024; ++i) n += t[i] != 0; platform::log("   texture %08x: %u of the first 1024 bytes set", d[2], n); } if (d[0] < 3) memcpy(&S.tex[d[0]], d, sizeof S.tex[0]); fetch_saved(*(const Texture*)d); if (dev::drawn && d[1] && d[2] && d[3] <= 1024 && d[4] <= 1024) dev::drawn(d[2], d[3] * d[4] / 2, -1); break;
         case STAGES: if (d[0] + d[1] <= 6) memcpy(&S.stage[d[0]], d + 2, d[1] * sizeof(Stage)); break;
         case LIGHTS: memcpy(S.lights, d, sizeof S.lights); if (trace) for (u32 i = 0; i < 160; i += 8) { u32 any = 0; for (u32 k = 0; k < 8; ++k) any |= d[i + k]; if (any) platform::log("   %x: %x %x %x %x %x %x %x %x", 0x140 + i, d[i], d[i + 1], d[i + 2], d[i + 3], d[i + 4], d[i + 5], d[i + 6], d[i + 7]); } break;
         case TABLE: if (d[0] < 24) for (int i = 0; i < 256; ++i) { const u32 v = d[2 + i]; g_table[d[0]][i][0] = (v & 0xfff) / 4095.0f; g_table[d[0]][i][1] = (v >> 23 & 1 ? -1 : 1) * (float)(v >> 12 & 0x7ff) / 2047.0f; } g_table_new = true; break;

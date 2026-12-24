@@ -1,0 +1,2 @@
+#include "dev.h"
+namespace dev { bool corrupting = false; void (*start)() = nullptr; void (*step)() = nullptr; void (*heard)(const s16*, u32, u32) = nullptr; void (*drawn)(u32, u32, int) = nullptr; bool (*command)(int, char**, int*) = nullptr; }

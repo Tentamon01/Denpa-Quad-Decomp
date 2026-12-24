@@ -15,7 +15,9 @@ static class Program
         if (args.Length is 4 or 5 && args[1] == "--shot")          // renders a tab to a PNG (for checking the layout)
         {
             var f = new MainForm(); f.Show(); f.SelectTab(int.Parse(args[3])); Application.DoEvents();
-            if (args.Length == 5) { Button Find(Control c) { foreach (Control k in c.Controls) { if (k is Button b && b.Text.StartsWith(args[4])) return b; if (Find(k) is { } x) return x; } return null; } Find(f)?.PerformClick(); Application.DoEvents(); }      // presses a button first
+            void Wait(int ms) { var w = Stopwatch.StartNew(); while (w.ElapsedMilliseconds < ms) { Application.DoEvents(); Thread.Sleep(5); } }
+            if (args[3] == "3" && f.more.Count > 0) { f.more[0].Button.Press(); Wait(1500); }
+            if (args.Length == 5) foreach (var name in args[4].Split('|')) { Control Find(Control c) { foreach (Control k in c.Controls) { if (k is ButtonBase && k.Text.StartsWith(name)) return k; if (Find(k) is { } x) return x; } return null; } var hit = Find(f); if (hit is Button b) b.PerformClick(); else if (hit is CheckBox x) x.Checked = !x.Checked; Wait(args[3] == "3" ? 2500 : 0); }      // presses buttons first
             for (int i = 0; i < 200 && args[3] == "1" && !f.HasPortrait; ++i) { Thread.Sleep(50); Application.DoEvents(); }
             using var bmp = new Bitmap(f.Width, f.Height); f.DrawToBitmap(bmp, new Rectangle(0, 0, f.Width, f.Height)); bmp.Save(args[2]); f.Close(); return;
         }
@@ -50,8 +52,8 @@ class MainForm : Form
     };
     readonly string root = AppContext.BaseDirectory;      // everything lies next to the launcher: the games' programs, data\, save\, art\, library\, roms.ini, settings.ini
     readonly WaveBackground bg = new() { Dock = DockStyle.Fill };
-    Panel gamesPage, denpaPage, optionsPage, corruptPage;
-    readonly PillButton navGames = new() { Text = "Games" }, navDenpa = new() { Text = "Denpa Men" }, navOptions = new() { Text = "Options" }, navCorrupt = new() { Text = "Corruptor" };
+    Panel gamesPage, denpaPage, optionsPage; internal readonly List<(PillButton Button, Panel Page)> more = new();      // more: pages only the developer's builds have
+    readonly PillButton navGames = new() { Text = "Games" }, navDenpa = new() { Text = "Denpa Men" }, navOptions = new() { Text = "Options" };
 
     public MainForm()
     {
@@ -76,7 +78,7 @@ class MainForm : Form
         };
         Controls.Add(bg);
 
-        navGames.SetBounds(392, 34, 120, 46); navDenpa.SetBounds(520, 34, 150, 46); navOptions.SetBounds(678, 34, 120, 46); navCorrupt.SetBounds(806, 34, 140, 46); navCorrupt.Click += (_, _) => SelectTab(3); bg.Controls.Add(navCorrupt);
+        navGames.SetBounds(392, 34, 120, 46); navDenpa.SetBounds(520, 34, 150, 46); navOptions.SetBounds(678, 34, 120, 46);
         navGames.Click += (_, _) => SelectTab(0); navDenpa.Click += (_, _) => SelectTab(1); navOptions.Click += (_, _) => SelectTab(2);
         bg.Controls.Add(navGames); bg.Controls.Add(navDenpa); bg.Controls.Add(navOptions);
 
@@ -85,11 +87,14 @@ class MainForm : Form
             string exe = P(Games[0].Exe), data = P("data", "1"), rom = RomPath(Games[0]);
             return rom != null && File.Exists(rom) && File.Exists(exe) && File.Exists(Path.Combine(data, "code.bin")) ? (exe, data, rom) : null;
         }
-        portraits = new Portraits(Game1); corruptPage = new CorruptorPage(root, Game1);
+        portraits = new Portraits(Game1);
+#if DEV
+        { var page = new CorruptorPage(root, Game1); var nav = new PillButton { Text = "Corruptor" }; nav.SetBounds(806, 34, 140, 46); nav.Click += (_, _) => { SelectTab(3); page.Opened(); }; bg.Controls.Add(nav); more.Add((nav, page)); }
+#endif
         portraits.Ready += b => { preview.Real?.Dispose(); preview.Real = b; preview.Invalidate(); };
         preview.Turned += AskPortrait; FormClosed += (_, _) => portraits.Dispose();
         gamesPage = BuildGamesPage(); denpaPage = BuildDenpaPage(); optionsPage = BuildOptionsPage();
-        foreach (var p in new[] { gamesPage, denpaPage, optionsPage, corruptPage }) { p.SetBounds(16, 124, ClientSize.Width - 32, ClientSize.Height - 136); p.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right; bg.Controls.Add(p); }
+        foreach (var p in new[] { gamesPage, denpaPage, optionsPage }.Concat(more.Select(x => x.Page))) { p.SetBounds(16, 124, ClientSize.Width - 32, ClientSize.Height - 136); p.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right; bg.Controls.Add(p); }
         SelectTab(0);
     }
 
@@ -103,17 +108,17 @@ class MainForm : Form
 
     public void SelectTab(int i)
     {
-        gamesPage.Visible = i == 0; denpaPage.Visible = i == 1; optionsPage.Visible = i == 2; corruptPage.Visible = i == 3;
+        gamesPage.Visible = i == 0; denpaPage.Visible = i == 1; optionsPage.Visible = i == 2; for (int k = 0; k < more.Count; ++k) more[k].Page.Visible = i == 3 + k;
         navGames.Base = i == 0 ? Theme.Rainbow[1] : Color.FromArgb(150, 170, 200);
         navDenpa.Base = i == 1 ? Theme.Rainbow[5] : Color.FromArgb(150, 170, 200);
         navOptions.Base = i == 2 ? Theme.Rainbow[3] : Color.FromArgb(150, 170, 200);
-        navCorrupt.Base = i == 3 ? Theme.Rainbow[0] : Color.FromArgb(150, 170, 200); navCorrupt.Invalidate(); navGames.Invalidate(); navDenpa.Invalidate(); navOptions.Invalidate();
+        for (int k = 0; k < more.Count; ++k) { more[k].Button.Base = i == 3 + k ? Theme.Rainbow[0] : Color.FromArgb(150, 170, 200); more[k].Button.Invalidate(); } navGames.Invalidate(); navDenpa.Invalidate(); navOptions.Invalidate();
         if (i == 1) { portraits.Start(); preview.Note = portraits.Possible ? "One moment…" : "The picture needs game 1:\nchoose its file on the Games page."; } else portraits.Stop();
     }
     // the pages not shown yet are made ready once the window stands, so that the first visit is as quick as the next
     protected override void OnShown(EventArgs e)
     {
-        base.OnShown(e); var t = new System.Windows.Forms.Timer { Interval = 60 }; var left = new Queue<Panel>(new[] { optionsPage, denpaPage, corruptPage });
+        base.OnShown(e); var t = new System.Windows.Forms.Timer { Interval = 60 }; var left = new Queue<Panel>(new[] { optionsPage, denpaPage }.Concat(more.Select(x => x.Page)));
         t.Tick += (_, _) => { if (left.Count == 0) { t.Dispose(); return; } var p = left.Dequeue(); if (p.Visible) return; using var b = new Bitmap(Math.Max(1, p.Width), Math.Max(1, p.Height)); p.DrawToBitmap(b, new Rectangle(Point.Empty, b.Size)); }; t.Start();
     }
     string P(params string[] parts) => Path.Combine(new[] { root }.Concat(parts).ToArray());

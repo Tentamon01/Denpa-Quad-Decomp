@@ -8,9 +8,11 @@
 #include "csar.h"
 #include "mixer.h"
 struct Sequencer;
+// for the jukebox of the corruptor: the song is changed after it was read, in a way that depends on `seed` alone. Strength 0 to 100; 0 changes nothing.
+struct SeqMess { u32 seed = 0; int strength = 0; bool notes = true, instruments = true, samples = true; };
 Sequencer* seq_create(const Csar* archive, Mixer* mixer);
 void  seq_destroy(Sequencer*);
-bool  seq_start_sound(Sequencer*, u32 sound_id, float volume);     // starts a sequence sound (from the archive's INFO); false if it is not one or a file cannot be read
+bool  seq_start_sound(Sequencer*, u32 sound_id, float volume, const SeqMess* mess = nullptr);     // starts a sequence sound (from the archive's INFO); false if it is not one or a file cannot be read
 void  seq_stop_all(Sequencer*);
 bool  seq_playing(Sequencer*);
 float seq_seconds(Sequencer*);                                      // time since the first start

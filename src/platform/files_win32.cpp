@@ -1,6 +1,6 @@
 #ifndef DENPA_ORACLE
 #include "files.h"
-#include "corrupt.h"
+#include "dev.h"
 #include "os.h"
 #include "options.h"
 #include "platform.h"
@@ -48,6 +48,15 @@ bool files::open_game(const char* path) {
     _fseeki64(g_rom, (s64)rom, SEEK_SET); if (fread(h, 1, sizeof h, g_rom) != sizeof h || memcmp(h, "IVFC", 4)) return false;      // (still encrypted)
     g_base = rom + 0x1000; g_size = all - 0x1000; find_replacements(); return true;                            // the file tree itself; the first page holds the check sums' header
 }
+bool files::whole(const wchar_t* path, std::vector<u8>& out) {
+    u32 h[10]; if (!g_rom || !part(0, h, sizeof h) || h[4] > 1 << 24 || h[8] > 1 << 24) return false; std::vector<u8> dirs(h[4]), t(h[8]); if (!part(h[3], dirs.data(), h[4]) || !part(h[7], t.data(), h[8])) return false; if (!g_table.empty()) t = g_table;
+    auto w = [](const std::vector<u8>& v, u32 o) { u32 x = 0; if (o + 4 <= v.size()) memcpy(&x, &v[o], 4); return x; }; auto name = [&](const std::vector<u8>& v, u32 o) { const u32 n = w(v, o); return o + 4 + (u64)n <= v.size() ? std::wstring((const wchar_t*)&v[o + 4], n / 2) : std::wstring(); };
+    for (u32 f = 0; f + 0x20 <= t.size(); f += 0x20 + ((w(t, f + 0x1c) + 3) & ~3u)) {
+        std::wstring n = name(t, f + 0x1c); for (u32 d = w(t, f), deep = 0; d && d + 0x18 <= dirs.size() && deep < 16; d = w(dirs, d), ++deep) n = name(dirs, d + 0x14) + L"/" + n; if (n != path) continue;
+        const u64 at = h[9] + (w(t, f + 8) | (u64)w(t, f + 12) << 32); const u32 size = w(t, f + 16); if (w(t, f + 20) || size > 1u << 28) return false; out.assign(size, 0); part(at, out.data(), size); replace(at, out.data(), size); return true;
+    }
+    return false;
+}
 u32 files::open_container() { if (!g_rom || !g_size) return 0; g_files.push_back({g_rom, g_base, g_size, false}); return FIRST + (u32)g_files.size() - 1; }
 volatile double files::last_read;
 static SRWLOCK g_reading = SRWLOCK_INIT;
@@ -61,7 +70,7 @@ u32 files::read(u32 n, u64 off, void* to, u32 size) { n -= FIRST;
 u64 files::size(u32 n) { n -= FIRST; return n && n < g_files.size() ? g_files[n].saved ? size_of(g_files[n].f) : g_files[n].size : 0; }
 namespace {
 namespace fs = std::filesystem; std::vector<fs::path> g_archives(1);
-fs::path root() { if (const wchar_t* p = _wgetenv(L"DENPA_PORTRAITS")) return fs::path(p) / "save"; wchar_t b[MAX_PATH]; GetModuleFileNameW(nullptr, b, MAX_PATH); return fs::path(b).parent_path() / (corrupt::on() ? "save_corrupted" : "save"); }
+fs::path root() { if (const wchar_t* p = _wgetenv(L"DENPA_PORTRAITS")) return fs::path(p) / "save"; wchar_t b[MAX_PATH]; GetModuleFileNameW(nullptr, b, MAX_PATH); return fs::path(b).parent_path() / (dev::corrupting ? "save_corrupted" : "save"); }
 // the four ways the game writes a path (1 nothing, 2 bytes, 3 text, 4 wide text), as one relative path; nothing that could leave the save folder
 fs::path rel(u32 type, const void* p, u32 n) {
     std::wstring w; const u8* b = (const u8*)p;

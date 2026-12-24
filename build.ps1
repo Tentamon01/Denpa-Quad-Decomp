@@ -9,7 +9,7 @@ $vc = "$vs\VC\Auxiliary\Build\vcvars32.bat"
 $od = if ($env:DENPA_FAST) { 'build\obj' } else { 'build\objo' }
 New-Item -ItemType Directory -Force $od | Out-Null
 # only what changed is compiled again: a source file newer than its object file, or everything when a header changed
-$all = Get-ChildItem src -Recurse -Filter *.cpp | Where-Object { -not $env:DENPA_RELEASE -or $_.FullName -notlike '*\src\local\*' }; $hdr = (Get-ChildItem src -Recurse -Include *.h, *.inc | Measure-Object LastWriteTime -Maximum).Maximum; $me = (Get-Item $PSCommandPath).LastWriteTime
+$all = Get-ChildItem src -Recurse -Filter *.cpp | Where-Object { -not $env:DENPA_RELEASE -or ($_.FullName -notlike '*\src\local\*' -and $_.FullName -notlike '*\src\dev\*') }; $hdr = (Get-ChildItem src -Recurse -Include *.h, *.inc | Measure-Object LastWriteTime -Maximum).Maximum; $me = (Get-Item $PSCommandPath).LastWriteTime
 $src = ($all | Where-Object { $o = Get-Item "$od\$($_.BaseName).obj" -ErrorAction SilentlyContinue; -not $o -or $o.LastWriteTime -lt $_.LastWriteTime -or $o.LastWriteTime -lt $hdr -or $o.LastWriteTime -lt $me } | ForEach-Object { $_.FullName }) -join ' '
 $obj = ($all | ForEach-Object { "$od\$($_.BaseName).obj" }) -join ' '
 Set-Content $od\c.rsp $src; Set-Content $od\l.rsp $obj

@@ -21,3 +21,5 @@ __pycache__/
 src/local/
 corruptions/
 save_backups/
+recordings/
+*.ogg

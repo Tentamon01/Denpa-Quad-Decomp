@@ -1,6 +1,6 @@
 #include <cmath>
 // Standalone decompiled Denpa Men (game 1). No translated code, no 3DS emulation: this is plain C++ for the PC.
-#include "platform/corrupt.h"
+#include "platform/dev.h"
 #include "platform/platform.h"
 #include "platform/image.h"
 #include "platform/files.h"
@@ -35,6 +35,7 @@ int main(int argc, char** argv) {
     if (argc > 2 && !strcmp(argv[1], "--dump-banks")) return dump_banks(argv[2]);
     if (argc > 3 && !strcmp(argv[1], "--dump-sound")) return dump_sound(argv[2], argv[3]);
     if (argc > 2 && !strcmp(argv[1], "--verify-packs")) return verify_packs(argv[2], argc > 3 && !strcmp(argv[3], "--crc"));
+    if (int r = 0; dev::command && dev::command(argc, argv, &r)) return r;
     if (argc > 4 && !strcmp(argv[3], "--portraits")) {      // see sys_portrait.cpp; ends together with the launcher that started it
         _putenv_s("DENPA_PORTRAITS", argv[4]); portrait::folder = argv[4]; portrait::on = true; if (argc > 5) if (HANDLE h = OpenProcess(SYNCHRONIZE, FALSE, (DWORD)atoi(argv[5]))) CreateThread(nullptr, 0, [](void* p) -> DWORD { WaitForSingleObject(p, INFINITE); TerminateProcess(GetCurrentProcess(), 0); return 0; }, h, 0, nullptr);
     }
@@ -45,7 +46,7 @@ int main(int argc, char** argv) {
         STARTUPINFOA si{sizeof si}; PROCESS_INFORMATION pi; if (!CreateProcessA(exe, GetCommandLineA(), nullptr, nullptr, TRUE, 0, nullptr, nullptr, &si, &pi)) return 1;
         WaitForSingleObject(pi.hProcess, INFINITE); DWORD e = 0; GetExitCodeProcess(pi.hProcess, &e); return (int)e;
     }
-    SetPriorityClass(GetCurrentProcess(), portrait::on ? BELOW_NORMAL_PRIORITY_CLASS : ABOVE_NORMAL_PRIORITY_CLASS); image::install_crash_report(); corrupt::start();
+    SetPriorityClass(GetCurrentProcess(), portrait::on ? BELOW_NORMAL_PRIORITY_CLASS : ABOVE_NORMAL_PRIORITY_CLASS); image::install_crash_report(); if (dev::start) dev::start();
     const std::string dir = argc > 1 ? argv[1] : "data/1"; const std::string rom = argc > 2 ? argv[2] : "data/1/game.cxi";
     if (!image::load((dir + "/code.bin").c_str())) { platform::log("cannot read %s/code.bin", dir.c_str()); return 1; }
     if (!files::open_game(rom.c_str())) { platform::log("cannot read the game file %s (it must be a decrypted copy)", rom.c_str()); return 1; }

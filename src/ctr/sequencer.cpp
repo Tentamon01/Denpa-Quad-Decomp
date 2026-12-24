@@ -1,5 +1,6 @@
 #include "sequencer.h"
 #include "cbnk.h"
+#include <algorithm>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -34,12 +35,69 @@ struct Sequencer {
     struct Song : std::enable_shared_from_this<Song> { std::vector<u8> data; std::vector<Bank> banks; std::vector<u32> bank_files; std::vector<u32> start_tracks; Track tracks[16]; float tempo = 120, tpb = 48; double tick_acc = 0; bool running = false; float volume = 1; };
     std::vector<std::shared_ptr<Song>> songs; std::vector<NoteVoice> voices;
     std::map<u64, std::unique_ptr<Wave>> waves; std::map<u32, std::unique_ptr<Bank>> bankcache;
-    double elapsed = 0; u32 age = 0;
+    double elapsed = 0; u32 age = 0; SeqMess mess;
 };
+struct Dice {      // numbers that depend on the seed alone
+    u32 s; Dice(u32 seed, u32 what) { s = (seed * 0x9E3779B1u) ^ (what * 0x85EBCA6Bu + 0x5bd1e995u); if (!s) s = 1; for (int i = 0; i < 4; ++i) next(); }
+    u32 next() { s ^= s << 13; s ^= s >> 17; s ^= s << 5; return s; } int below(int n) { return n > 0 ? (int)(next() % (u32)n) : 0; } bool chance(double p) { return next() / 4294967296.0 < p; }
+};
+static u32 g_random = 1; static int random_number() { g_random = g_random * 1103515245u + 12345u; return (int)(g_random >> 16 & 0x7fff); }
+static void mess_wave(Wave& w, const SeqMess& m, u32 which) {
+    Dice d(m.seed, which); const double k = m.strength / 100.0; if (!d.chance(0.1 + 0.9 * k)) return; const int n = (int)w.loop_end; if (n < 64) return; const int how = d.below(6);
+    const int piece = 32 << d.below(7), bits = 1 + d.below(3 + (int)(k * 9)), mask = d.next() & 0x7fff; const double part = 0.1 + 0.8 * k; const u32 from = d.next();
+    for (int c = 0; c < w.channels; ++c) {
+        std::vector<s16>& p = w.pcm[c]; if ((int)p.size() < n) continue; Dice e(from, 7);
+        if (how == 0) for (int i = 0; i < n; ++i) p[i] = (s16)((p[i] >> bits) * (1 << bits));                                            // fewer bits
+        else if (how == 1) std::reverse(p.begin(), p.begin() + n);
+        else for (int a = 0; a + piece <= n; a += piece) { if (!e.chance(part)) { e.next(); continue; } const int b = e.below(n - piece + 1);
+            if (how == 2) for (int i = 0; i < piece; ++i) p[a + i] = p[b + i];                                                          // pieces from elsewhere
+            else if (how == 3) for (int i = 0; i < piece; ++i) p[a + i] = (s16)(p[a + i] ^ (mask >> (11 - bits)));                      // flipped bits
+            else if (how == 4) { const s16 h = p[a]; for (int i = 0; i < piece; ++i) p[a + i] = i % (bits + 2) ? p[a + i - i % (bits + 2)] : p[a + i]; (void)h; }      // steps
+            else std::reverse(p.begin() + a, p.begin() + a + piece); }
+    }
+    if (w.loop && d.chance(k * 0.6)) { const u32 len = 64u << d.below(6); if (w.loop_start + len < w.loop_end) w.loop_start = w.loop_end - len; }      // a short loop buzzes
+}
+static void mess_banks(std::vector<Bank>& banks, const SeqMess& m) {
+    Dice d(m.seed, 0x62616e6b); const double k = m.strength / 100.0;
+    for (Bank& b : banks) for (Region& r : b.regions) {
+        if (!d.chance(0.05 + 0.75 * k)) continue; switch (d.below(6)) {
+        case 0: case 1: if (!b.waves.empty()) r.wave_id = (u32)d.below((int)b.waves.size()); break; case 2: r.root_key = std::min(127, std::max(0, (int)r.root_key + (d.below(2) ? 1 : -1) * (d.below(3) ? 12 * (1 + d.below(2)) : 1 + d.below(11)))); break;
+        case 3: r.attack = d.below(128); break; case 4: r.release = d.below(128); r.decay = d.below(128); r.sustain = d.below(128); break; default: r.pitch *= 0.5f + d.below(1000) / 667.0f; break; }
+    }
+}
+// finds every command of the song and changes some: other notes, lengths, instruments, speeds, and with much strength other places to go on at. What a command is stays.
+static void mess_song(std::vector<u8>& d, u32 start, const SeqMess& m) {
+    std::vector<u32> todo{start}, notes, params, jumps, at; std::vector<bool> seen(d.size()); std::vector<u8> programs; const u32 n = (u32)d.size() - 16;
+    while (!todo.empty()) {
+        u32 p = todo.back(); todo.pop_back();
+        while (p < n && !seen[p]) {
+            seen[p] = true; at.push_back(p); const u32 s = p; const u8 op = d[p++]; auto number = [&] { while (p < n && d[p] & 0x80) ++p; ++p; }; auto place = [&](u32 q) { return (u32)(d[q] << 16 | d[q + 1] << 8 | d[q + 2]); };
+            if (op < 0x80) { ++p; number(); notes.push_back(s); }
+            else if (op == 0x80) { number(); params.push_back(s); } else if (op == 0x81) { if (d[p] < 0x80) { programs.push_back(d[p]); params.push_back(s); } number(); }
+            else if (op == 0x88) { todo.push_back(place(p + 1)); p += 4; } else if (op == 0x89) { todo.push_back(place(p)); jumps.push_back(s); break; } else if (op == 0x8a) { todo.push_back(place(p)); jumps.push_back(s); p += 3; }
+            else if (op >= 0xa0 && op <= 0xa3) { if (op == 0xa2) continue; const u8 c = d[p++]; p += op == 0xa0 ? 4 : op == 0xa1 ? 1 : (c >= 0xe0 && c <= 0xe3 ? 4 : 3); }
+            else if ((op >= 0xb0 && op <= 0xbf) || (op >= 0xc0 && op <= 0xdf)) { ++p; params.push_back(s); } else if (op >= 0xe0 && op <= 0xe3) { p += 2; if (op == 0xe1) params.push_back(s); }
+            else if (op == 0xf0) p += 4; else if (op == 0xfe) p += 2; else if (op == 0xff || op == 0xfd) break;
+        }
+    }
+    Dice r(m.seed, 0x6e6f7465); const double k = m.strength / 100.0, some = 0.01 + 0.7 * k * k + 0.1 * k; const int way = r.below(4);
+    for (u32 p : notes) {
+        if (!r.chance(some)) continue; const int how = r.below(way == 0 ? 2 : 5); static const int STEPS[] = {12, -12, 7, -5, 3, -3, 1, -1};
+        if (how <= 1) d[p] = (u8)std::min(127, std::max(0, d[p] + (how ? STEPS[r.below(8)] : r.below(way == 1 ? 49 : 13) - (way == 1 ? 24 : 6)))); else if (how == 2) d[p + 1] = (u8)(1 + r.below(127));
+        else if (d[p + 2] < 0x80) d[p + 2] = (u8)std::min(127, std::max(1, how == 3 ? d[p + 2] * 2 : d[p + 2] / 2));
+    }
+    for (u32 p : params) {
+        if (!r.chance(some * 0.7)) continue; const u8 op = d[p]; u8& v = d[p + 1];
+        if (op == 0x81 && !programs.empty()) v = programs[r.below((int)programs.size())]; else if (op == 0x80) { if (v < 0x80) v = (u8)std::min(127, std::max(1, r.below(2) ? v * 2 : v / 2)); } else if (op == 0xe1) { const int t = std::min(400, std::max(30, (d[p + 1] << 8 | d[p + 2]) * (50 + r.below(150)) / 100)); d[p + 1] = (u8)(t >> 8); d[p + 2] = (u8)t; }
+        else if (op == 0xc3) v = (u8)(s8)(r.below(25) - 12); else if (op == 0xc4) v = (u8)r.below(256); else if (op == 0xc0 || (op >= 0xd0 && op <= 0xd3)) v = (u8)r.below(128); else if (op == 0xc1 || op == 0xd5) v = (u8)(50 + r.below(78)); else if (op == 0xc5) v = (u8)r.below(25); else if (op == 0xb0) v = (u8)std::max(12, v / 2 + r.below(v + 1));
+    }
+    if (k > 0.5) for (u32 p : jumps) if (r.chance((k - 0.5) * 0.5) && !at.empty()) { const u32 t = at[r.below((int)at.size())]; d[p + 1] = (u8)(t >> 16); d[p + 2] = (u8)(t >> 8); d[p + 3] = (u8)t; }
+}
 static const Wave* get_wave(Sequencer* s, u32 archive_item, u32 index) {
     u32 file; if (!csar_archive_file(*s->arc, archive_item, &file)) return nullptr;
     const u64 key = ((u64)file << 32) | index; auto it = s->waves.find(key); if (it != s->waves.end()) return it->second.get();
     std::unique_ptr<Wave> w(new Wave); if (!csar_wave(*s->arc, file, index, *w)) { s->waves[key] = nullptr; return nullptr; }
+    if (s->mess.strength && s->mess.samples) mess_wave(*w, s->mess, file << 12 ^ index);
     return (s->waves[key] = std::move(w)).get();
 }
 Sequencer* seq_create(const Csar* a, Mixer* m) { Sequencer* s = new Sequencer; s->arc = a; s->mixer = m; return s; }
@@ -81,7 +139,7 @@ static void step_ramps(Track& t) {
 static void run_track(Sequencer* s, Sequencer::Song& song, int ti, u32 rate) {
     Track& t = song.tracks[ti]; const std::vector<u8>& d = song.data;
     for (int guard = 0; guard < 100000 && t.active && t.wait <= 0; ++guard) {
-        if (t.pc >= d.size()) { t.active = false; return; }
+        if (t.pc + 16 > d.size()) { t.active = false; return; }
         u8 op = d[t.pc++]; int prefix = 0; int ramp_time = 0;
         if (op >= 0xa0 && op <= 0xa3) {                                        // prefixes
             prefix = op;
@@ -96,7 +154,7 @@ static void run_track(Sequencer* s, Sequencer::Song& song, int ti, u32 rate) {
         auto be16 = [&](u32 at) { return (int)(s16)((d[at] << 8) | d[at + 1]); };
         auto value8 = [&](bool sgn) -> int {
             int v;
-            if (prefix == 0xa0) { const int lo = be16(t.pc), hi = be16(t.pc + 2); t.pc += 4; v = lo + (hi > lo ? rand() % (hi - lo + 1) : 0); }
+            if (prefix == 0xa0) { const int lo = be16(t.pc), hi = be16(t.pc + 2); t.pc += 4; v = lo + (hi > lo ? random_number() % (hi - lo + 1) : 0); }
             else if (prefix == 0xa1) { v = t.vars[d[t.pc++] & 15]; }
             else if (prefix == 0xa3) { v = sgn ? (int)(s8)d[t.pc] : d[t.pc]; t.pc += 1; ramp_time = (int)(u16)((d[t.pc] << 8) | d[t.pc + 1]); t.pc += 2; }       // value, then a ramp time in ticks
             else { v = sgn ? (int)(s8)d[t.pc] : d[t.pc]; t.pc += 1; }
@@ -115,9 +173,9 @@ static void run_track(Sequencer* s, Sequencer::Song& song, int ti, u32 rate) {
                      if (getenv("DENPA_DEBUG_SEQ")) printf("track %d opens track %d at %u (%.2f s)\n", ti, tr, off, s->elapsed);
                      if (tr < 16 && run) { Track& n = song.tracks[tr]; n = Track(); n.active = true; n.pc = off; n.prg = 0; } break; }
         case 0x89: { const u32 off = (d[t.pc] << 16) | (d[t.pc + 1] << 8) | d[t.pc + 2]; t.pc += 3; if (run) t.pc = off; break; }
-        case 0x8a: { const u32 off = (d[t.pc] << 16) | (d[t.pc + 1] << 8) | d[t.pc + 2]; t.pc += 3; if (run) { t.calls.push_back(t.pc); t.pc = off; } break; }
+        case 0x8a: { const u32 off = (d[t.pc] << 16) | (d[t.pc + 1] << 8) | d[t.pc + 2]; t.pc += 3; if (run && t.calls.size() < 64) { t.calls.push_back(t.pc); t.pc = off; } break; }
         case 0xfd: if (t.calls.empty()) t.active = false; else { t.pc = t.calls.back(); t.calls.pop_back(); } break;
-        case 0xd4: { const int n = d[t.pc++]; t.loops.push_back({ t.pc, n }); break; }
+        case 0xd4: { const int n = d[t.pc++]; if (t.loops.size() < 64) t.loops.push_back({ t.pc, n }); break; }
         case 0xfc: if (!t.loops.empty()) { Track::Loop& l = t.loops.back(); if (l.count == 0 || --l.count > 0) t.pc = l.pc; else t.loops.pop_back(); } break;
         case 0xfe: t.pc += 2; break;
         case 0xff: t.active = false; if (getenv("DENPA_DEBUG_SEQ")) printf("track %d ended at %.2f s (%d notes)\n", ti, s->elapsed, t.notes); break;
@@ -141,8 +199,8 @@ static void run_track(Sequencer* s, Sequencer::Song& song, int ti, u32 rate) {
         case 0xd5: { const int v = value8(false); if (run) set_param(t, 1, t.expr, v, ramp_time); break; }
         case 0xf0: { const int sub = d[t.pc++]; const int var = d[t.pc++] & 15; const int val = be16(t.pc); t.pc += 2; int& x = t.vars[var];
             switch (sub) { case 0x80: x = val; break; case 0x81: x += val; break; case 0x82: x -= val; break; case 0x83: x *= val; break;
-                case 0x84: if (val) x /= val; break; case 0x85: x = val >= 0 ? x << val : x >> -val; break; case 0x86: x = val > 0 ? rand() % (val + 1) : 0; break;
-                case 0x87: x &= val; break; case 0x88: x |= val; break; case 0x89: x ^= val; break; case 0x8a: x = ~val; break; case 0x8b: if (val) x %= val; break;
+                case 0x84: if (val) x = (int)((s64)x / val); break; case 0x85: x = val >= 0 ? x << (val & 31) : x >> (-val & 31); break; case 0x86: x = val > 0 ? random_number() % (val + 1) : 0; break;
+                case 0x87: x &= val; break; case 0x88: x |= val; break; case 0x89: x ^= val; break; case 0x8a: x = ~val; break; case 0x8b: if (val) x = (int)((s64)x % val); break;
                 case 0x90: t.cond = x == val; break; case 0x91: t.cond = x >= val; break; case 0x92: t.cond = x > val; break;
                 case 0x93: t.cond = x <= val; break; case 0x94: t.cond = x < val; break; case 0x95: t.cond = x != val; break; }
             break; }
@@ -151,15 +209,17 @@ static void run_track(Sequencer* s, Sequencer::Song& song, int ti, u32 rate) {
             break;
         }
     }
+    if (t.wait <= 0) t.active = false;                                           // it only goes round in a circle (a corrupted song)
 }
-bool seq_start_sound(Sequencer* s, u32 sound_id, float volume) {
+bool seq_start_sound(Sequencer* s, u32 sound_id, float volume, const SeqMess* mess) {
     SeqSoundInfo si; if (!csar_sequence_sound(*s->arc, sound_id, si)) return false;
     u32 size; const u8* f = csar_file(*s->arc, si.file_id, &size); if (!f || memcmp(f, "CSEQ", 4)) return false;
     const u8* data = nullptr; u32 dsz = 0;
     for (u32 i = 0, n = rd16(f + 0x10); i < n; ++i) { const u8* e = f + 0x14 + 12 * i; if (rd16(e) == 0x5000) { data = f + rd32(e + 4) + 8; dsz = rd32(e + 8) - 8; } }
     if (!data) return false;
-    std::shared_ptr<Sequencer::Song> song = std::make_shared<Sequencer::Song>(); song->data.assign(data, data + dsz); song->volume = volume;
+    std::shared_ptr<Sequencer::Song> song = std::make_shared<Sequencer::Song>(); song->data.assign(data, data + dsz); song->data.resize(dsz + 16, 0xff); song->volume = volume;
     for (u32 bf : si.bank_files) { u32 bs; const u8* bd = csar_file(*s->arc, bf, &bs); Bank b; if (!bd || !bank_parse(bd, bs, b)) return false; song->banks.push_back(std::move(b)); }
+    s->mess = mess ? *mess : SeqMess(); g_random = s->mess.seed | 1; if (s->mess.strength > 0) { if (s->mess.notes) mess_song(song->data, si.start_offset, s->mess); if (s->mess.instruments) mess_banks(song->banks, s->mess); }
     Track& t0 = song->tracks[0]; t0.active = true; t0.pc = si.start_offset;
     std::lock_guard<std::mutex> g(s->lock);
     const bool first = s->songs.empty() && s->voices.empty(); s->songs.push_back(song);
@@ -193,7 +253,7 @@ static void seq_source(void* user, float* acc, u32 frames, u32 rate) {
             case 4: v.env -= v.r_rate; if (v.env <= 0) { v.dead = true; } break;
             }
             u32 p = (u32)v.pos; const u32 len = v.wave->loop_end;
-            if (p >= len) { if (v.loop && v.wave->loop_start < len) { v.pos = v.wave->loop_start + (v.pos - len); p = (u32)v.pos; } else v.dead = true; }
+            if (p >= len) { if (v.loop && v.wave->loop_start < len) { v.pos = v.wave->loop_start + std::fmod(v.pos - len, (double)(len - v.wave->loop_start)); p = (u32)v.pos; } else v.dead = true; }
             if (!v.dead) {
                 const u32 q = p + 1 < len ? p + 1 : (v.loop ? v.wave->loop_start : p); const float f = (float)(v.pos - p);
                 float sl, sr;

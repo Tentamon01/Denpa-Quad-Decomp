@@ -123,6 +123,7 @@ public class PagePanel : Panel
 // Chunky rounded button with a glossy gradient and a "press" offset
 public class PillButton : Control
 {
+    public void Press() => OnClick(EventArgs.Empty);
     public Color Base = Theme.Rainbow[3];
     public bool Small;
     bool hover, down;

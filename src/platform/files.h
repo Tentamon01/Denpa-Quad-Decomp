@@ -1,8 +1,10 @@
 // The player's own copy of the game, and the save folder.
 #pragma once
 #include "../ctr/types.h"
+#include <vector>
 namespace files {
 bool open_game(const char* cxi_path);                    // finds the game's file container inside a decrypted .cxi / .3ds
+bool whole(const wchar_t* path, std::vector<u8>& out);        // one file of the game by its path ("sound/sound.bcsar"), for tools that run without the game
 u32  open_container();                                   // -> file number, 0 if there is none
 extern volatile double last_read;      // when something was last read from the game file (platform::time_seconds)
 u32  read(u32 file, u64 offset, void* to, u32 size);     // bytes read

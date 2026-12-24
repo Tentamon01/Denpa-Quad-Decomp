@@ -19,9 +19,9 @@ static std::vector<u32> info_table(const Csar& c, u32 info_base, u32 slot) {    
     for (u32 i = 0; i < n; ++i) out.push_back(t + rd32(d + t + 8 + 8 * i));
     return out;
 }
-bool csar_open(Csar& c) {
-    void* p; u32 size; if (!platform::read_file("romfs/sound/sound.bcsar", &p, &size)) return false;
-    c.data.assign((u8*)p, (u8*)p + size); const u8* d = c.data.data();
+bool csar_open(Csar& c) { void* p; u32 size; return platform::read_file("romfs/sound/sound.bcsar", &p, &size) && csar_open_data(c, std::vector<u8>((u8*)p, (u8*)p + size)); }
+bool csar_open_data(Csar& c, std::vector<u8> data) {
+    c.data = std::move(data); const u8* d = c.data.data(); const u32 size = (u32)c.data.size();
     if (size < 0x40 || memcmp(d, "CSAR", 4)) return false;
     u32 info = 0, file = 0; const u32 n = rd16(d + 0x10);
     for (u32 i = 0; i < n; ++i) { const u8* e = d + 0x14 + 12 * i; if (!memcmp(d + rd32(e + 4), "INFO", 4)) info = rd32(e + 4); if (!memcmp(d + rd32(e + 4), "FILE", 4)) file = rd32(e + 4); }

@@ -22,6 +22,7 @@ struct Csar {
     std::vector<std::string> names;                                          // STRG: names in item order (the sounds come first, then sets, banks, ...)
     u32 file_block = 0;                                                      // offset of the FILE block's data
 };
+bool csar_open_data(Csar& c, std::vector<u8> data);
 bool csar_open(Csar& c);                                                     // reads romfs/sound/sound.bcsar
 // the name of a sound (e.g. "BGM_ILD_ROOT", "SE_SYS_ENTER"), or "" if unknown; and the reverse lookup
 const char* csar_sound_name(const Csar& c, u32 sound);
