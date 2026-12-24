@@ -49,12 +49,13 @@ bool files::open_game(const char* path) {
     g_base = rom + 0x1000; g_size = all - 0x1000; find_replacements(); return true;                            // the file tree itself; the first page holds the check sums' header
 }
 u32 files::open_container() { if (!g_rom || !g_size) return 0; g_files.push_back({g_rom, g_base, g_size, false}); return FIRST + (u32)g_files.size() - 1; }
+volatile double files::last_read;
 static SRWLOCK g_reading = SRWLOCK_INIT;
 u32 files::read(u32 n, u64 off, void* to, u32 size) { n -= FIRST;
     if (n && n < g_files.size() && g_files[n].saved) g_files[n].size = size_of(g_files[n].f);
     if (!n || n >= g_files.size() || off >= g_files[n].size) return 0; F& f = g_files[n]; if (size > f.size - off) size = (u32)(f.size - off);
     FILE* const from = f.f; const s64 at = (s64)(f.base + off); if (f.saved) { _fseeki64(from, at, SEEK_SET); return (u32)fread(to, 1, size, from); }
-    os::leave(); AcquireSRWLockExclusive(&g_reading); _fseeki64(from, at, SEEK_SET); const u32 got = (u32)fread(to, 1, size, from); ReleaseSRWLockExclusive(&g_reading); os::enter();
+    os::leave(); AcquireSRWLockExclusive(&g_reading); _fseeki64(from, at, SEEK_SET); const u32 got = (u32)fread(to, 1, size, from); ReleaseSRWLockExclusive(&g_reading); os::enter(); last_read = platform::time_seconds();
     if (g_swaps.empty()) return got; if (got < size) memset((u8*)to + got, 0, size - got); replace(off, (u8*)to, size); return size;      // the game file stays open: other threads go on meanwhile
 }
 u64 files::size(u32 n) { n -= FIRST; return n && n < g_files.size() ? g_files[n].saved ? size_of(g_files[n].f) : g_files[n].size : 0; }

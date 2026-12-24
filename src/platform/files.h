@@ -4,6 +4,7 @@
 namespace files {
 bool open_game(const char* cxi_path);                    // finds the game's file container inside a decrypted .cxi / .3ds
 u32  open_container();                                   // -> file number, 0 if there is none
+extern volatile double last_read;      // when something was last read from the game file (platform::time_seconds)
 u32  read(u32 file, u64 offset, void* to, u32 size);     // bytes read
 u64  size(u32 file);
 // Saved data: the console's archives are plain folders in "save" next to the program.
