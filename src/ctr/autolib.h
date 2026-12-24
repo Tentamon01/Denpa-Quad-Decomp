@@ -9,6 +9,30 @@ inline float u2f(u32 u) { float f; memcpy(&f, &u, 4); return f; }
 inline u32 ror32(u32 v, u32 n) { n &= 31; return n ? (v >> n) | (v << (32 - n)) : v; }
 inline u32 clz32(u32 v) { u32 n = 0; if (!v) return 32; while (!(v & 0x80000000u)) { v <<= 1; n++; } return n; }
 #endif
+// two or four small numbers in one word
+inline u32 rev16(u32 v) { return (v & 0xff00ff) << 8 | (v >> 8 & 0xff00ff); }
+#ifndef DENPA_ORACLE
+inline u32 rev32(u32 v) { return rev16(v) << 16 | rev16(v) >> 16; }
+#endif
+inline u32 uqsub8(u32 a, u32 b) { u32 r = 0; for (int k = 0; k < 32; k += 8) { const u32 x = a >> k & 255, y = b >> k & 255; if (x > y) r |= (x - y) << k; } return r; }
+inline u32 uqadd8(u32 a, u32 b) { u32 r = 0; for (int k = 0; k < 32; k += 8) { const u32 x = (a >> k & 255) + (b >> k & 255); r |= (x > 255 ? 255 : x) << k; } return r; }
+inline u32 sadd16(u32 a, u32 b) { return ((a + b) & 0xffff) | (((a >> 16) + (b >> 16)) << 16); }
+inline u32 ssub16(u32 a, u32 b) { return ((a - b) & 0xffff) | (((a >> 16) - (b >> 16)) << 16); }
+inline u32 ssax(u32 a, u32 b) { return ((a + (b >> 16)) & 0xffff) | (((a >> 16) - b) << 16); }
+inline u32 sasx(u32 a, u32 b) { return ((a - (b >> 16)) & 0xffff) | (((a >> 16) + b) << 16); }
+inline u32 uxtb16(u32 v) { return v & 0xff00ff; }
+inline u32 uxtab16(u32 a, u32 b) { return sadd16(a, b & 0xff00ff); }
+inline u32 qadd16(u32 a, u32 b) { auto f = [](s32 x) { return (u32)(x > 32767 ? 32767 : x < -32768 ? -32768 : x) & 0xffff; }; return f((s16)a + (s16)b) | f((s16)(a >> 16) + (s16)(b >> 16)) << 16; }
+inline u32 qsub16(u32 a, u32 b) { auto f = [](s32 x) { return (u32)(x > 32767 ? 32767 : x < -32768 ? -32768 : x) & 0xffff; }; return f((s16)a - (s16)b) | f((s16)(a >> 16) - (s16)(b >> 16)) << 16; }
+inline u32 half(u32 a, u32 b) { return (u32)((s32)(s16)a * (s32)(s16)b); }
+inline u32 smuad(u32 a, u32 b) { return half(a, b) + half(a >> 16, b >> 16); }
+inline u32 smusd(u32 a, u32 b) { return half(a, b) - half(a >> 16, b >> 16); }
+inline u32 smuadx(u32 a, u32 b) { return smuad(a, b >> 16 | b << 16); }
+inline u32 smusdx(u32 a, u32 b) { return smusd(a, b >> 16 | b << 16); }
+inline u32 smlad(u32 a, u32 b, u32 c) { return smuad(a, b) + c; }
+inline u32 smlsd(u32 a, u32 b, u32 c) { return smusd(a, b) + c; }
+inline u32 smladx(u32 a, u32 b, u32 c) { return smuadx(a, b) + c; }
+inline u32 usat16(u32 v, u32 n) { auto f = [n](s16 x) { const s32 m = (1 << n) - 1; return (u32)(x < 0 ? 0 : x > m ? m : x); }; return f((s16)v) | f((s16)(v >> 16)) << 16; }
 // ARM register shifts: the amount is the low byte, 32 and more shift everything out
 inline u32 lslr(u32 v, u32 n) { n &= 255; return n < 32 ? v << n : 0; }
 inline u32 lsrr(u32 v, u32 n) { n &= 255; return n < 32 ? v >> n : 0; }

@@ -16,9 +16,16 @@ static GuestFn g_fn[(CODE_END - LO) / 4]; static const char* g_name[(CODE_END - 
 FnReg::FnReg(u32 addr, GuestFn fn, const char* name) { if (addr >= LO && addr < CODE_END) { g_fn[(addr - LO) / 4] = fn; g_name[(addr - LO) / 4] = name; } }
 const char* image::name_of(u32 a) { return a >= LO && a < CODE_END ? g_name[(a - LO) / 4] : nullptr; }
 // the game puts its heaps from 0x08000000 on: that range is kept free for it, too
+static bool settings_pages() {
+    u8* p = (u8*)VirtualAlloc((void*)(uintptr_t)0x1FF80000, 0x2000, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE); if (!p) return false;
+    p[0x1004] = 1;       // which machine: a normal one (2 would be a developer's)
+    p[0x1086] = 1;       // "these values are ready": game 2 waits for it
+    return true;
+}
 bool image::reserve() { return VirtualAlloc((void*)(uintptr_t)LO, ALL, MEM_RESERVE, PAGE_READWRITE) != nullptr && VirtualAlloc((void*)(uintptr_t)0x08000000, 0x04000000, MEM_RESERVE, PAGE_READWRITE) != nullptr
+    && (GAME == 1 || VirtualAlloc((void*)(uintptr_t)0x0E000000, 0x02000000, MEM_RESERVE, PAGE_READWRITE) != nullptr)      // stacks of threads (game 2)
     && VirtualAlloc((void*)(uintptr_t)0x1F000000, 0x600000, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE) != nullptr      // (the game keeps some textures at these addresses)
-    && VirtualAlloc((void*)(uintptr_t)0x1FF80000, 0x2000, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE) != nullptr; }      // (the last: two pages where the console shows its settings; all zero: no 3D, sound in mono)
+    && settings_pages(); }      // (the last: two pages where the console shows its settings; all zero: no 3D, sound in mono)
 bool image::load(const char* path) {
     if (!VirtualAlloc((void*)(uintptr_t)LO, ALL, MEM_COMMIT, PAGE_READWRITE)) return false;
     FILE* f = fopen(path, "rb"); if (!f) return false;
@@ -105,6 +112,7 @@ void image::watch(u32 address) { const bool first = !g_watch; g_watch = address;
 void image::install_crash_report() { SetUnhandledExceptionFilter(on_crash); if (const char* w = getenv("DENPA_WATCH")) watch(strtoul(w, nullptr, 16)); }
 void guest_unimplemented(u32 addr) { char b[96]; snprintf(b, sizeof b, "not decompiled yet: function %06x", addr); if (game::ERROR_AT && *(u32*)(uintptr_t)game::ERROR_AT) fprintf(stderr, "the game reported error %08x at %08x\n", *(u32*)(uintptr_t)game::ERROR_AT, *(u32*)(uintptr_t)(game::ERROR_AT + 4)); image::report(b, nullptr); TerminateProcess(GetCurrentProcess(), 3); }
 GuestFn fn_lookup(u32 a) {
+    if (a & 1) a &= ~3u;                                                       // (Thumb code of the original: registered under the multiple of four)
     if (a >= LO && a < CODE_END && !(a & 3) && g_fn[(a - LO) / 4]) return g_fn[(a - LO) / 4];
     guest_unimplemented(a); return nullptr;
 }

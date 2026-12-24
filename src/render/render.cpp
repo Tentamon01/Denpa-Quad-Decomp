@@ -360,10 +360,11 @@ static u32 lit_pixels(u32 w, u32 h) {      // for the trace: how much of the pic
     static u32 last[400 * 400]; u32 c = 0; for (u32 i = 0; i < w * h; ++i) c += px[i] != last[i]; memcpy(last, px, w * h * 4); platform::log("   changed %u", c); return n;
 }
 static std::string g_rhythm; void tick() { static const bool on = getenv("DENPA_SHOWS"); g_rhythm += g_why; g_why.clear(); if (!on) { g_rhythm.clear(); return; } g_rhythm += " |"; if (g_rhythm.size() > 500) { platform::log("shows%s", g_rhythm.c_str()); g_rhythm.clear(); } }      // for tests: DENPA_SHOWS lists the pictures (screen:draws) between two refreshes
-void show(u32 at, int n) {
+// width: of the picture it is taken from, if two at one place differ in it (0: any). One of 480 is made half as high: smoother edges
+void show(u32 at, int n, u32 width) {
     { static u32 last = 0; char b[40]; snprintf(b, sizeof b, " %d:%u", n, drawn - last); last = drawn; if (g_rhythm.size() < 600) g_rhythm += b; }
     if (!g_ready) return; const u32 h = n ? 320 : 400; if (!g_screen[n].fbo) make(g_screen[n], 240, h, false);
-    const Surface* s = nullptr; for (const Surface& x : g_surface) if (x.colour == at && x.w >= 240 && x.h >= h && (!s || x.h < s->h)) s = &x; if (!s) return;
+    const Surface* s = nullptr; for (const Surface& x : g_surface) if (x.colour == at && (width ? x.w == width : x.w >= 240) && x.h >= h && (!s || x.h < s->h)) s = &x; if (!s) return;
     if (trace) { glBindFramebuffer(GL_READ_FRAMEBUFFER_, s->fbo); platform::log("  shown on screen %d: %u of %u points lit, surface %ux%u", n, lit_pixels(240, h), 240 * h, s->w, s->h); }
     show_step(at, n, *s, h);
 }

@@ -26,7 +26,7 @@ template <class T> struct Ptr { u32 v; T* get() const { return G<T>(v); } T* ope
 void guest_unimplemented(u32 addr);
 #ifndef DENPA_ORACLE
 // Results a function has besides the one it returns (the other floats of a vector, the upper half of a 64-bit number): the function stores them right before it returns, its caller reads them right after
-struct ExtraResults { u32 r0, r1; float s0, s1, s2, s3; };
+struct ExtraResults { u32 r0, r1; float s0, s1, s2, s3; u32 r2; };
 inline thread_local ExtraResults xr{};
 // Function pointers in the game's data are addresses of the original program; they stand for the PC functions registered under them (GFUNC, SYS).
 // Every function is reachable with the same list of parameters, whatever its own are: whole numbers and floats in the order of the generated functions.
@@ -45,7 +45,8 @@ template <class T> inline T fn_arg(const u32* i, const float* f, int& ni, int& n
 template <auto F> struct FnThunk;
 template <class R, class... A, R (*F)(A...)> struct FnThunk<F> {
     static u32 call(u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3, u32 a6, u32 a7, float f4, float f5, u32 a8, u32 a9, float f6, float f7, u32 a10, u32 a11, u32 a12) {
-        const u32 i[13] = {r0, r1, r2, r3, a4, a5, a6, a7, a8, a9, a10, a11, a12}; const float f[8] = {f0, f1, f2, f3, f4, f5, f6, f7}; int ni = 0, nf = 0; (void)i; (void)f; (void)ni; (void)nf;
+        const u32 i[16] = {r0, r1, r2, r3, a4, a5, a6, a7, a8, a9, a10, a11, a12};      // (the few functions with more are only called directly)
+        const float f[8] = {f0, f1, f2, f3, f4, f5, f6, f7}; int ni = 0, nf = 0; (void)i; (void)f; (void)ni; (void)nf;
         std::tuple<A...> args{fn_arg<A>(i, f, ni, nf)...};
         if constexpr (std::is_void_v<R>) { std::apply(F, args); return 0; }
         else if constexpr (std::is_floating_point_v<R>) { xr.s0 = (float)std::apply(F, args); return 0; }

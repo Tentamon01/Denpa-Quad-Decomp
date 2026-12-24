@@ -21,7 +21,7 @@ void target(const Target&); void viewport(int x, int y, int w, int h); void scis
 void stages(int first, int count, const Stage*); void combiner_buffer(u32 update, u32 colour); void fog(u32 colour, const u32* table /* 128 entries */); void blend(const Blend&); void alpha(const Alpha&); void depth(const Depth&); void stencil(u32 test, u32 actions); void lights(const u32* settings /* 160, from number 0x140 */); void light_table(u32 number, const u32* values /* 256 */); void cull(u32 mode);
 void constants(int first, int count, const void* wzyx); void constants_xyzw(int first, int count, const float* xyzw); void light(bool on); void quads(int count, u32 loops); void mesh(const Mesh&);
 // playing (only on the thread that owns the window)
-bool init(); void run(const u8* list, u32 bytes); void clear_colour(u32 address, u32 rgba); void clear_depth(u32 address, float value, u32 mask); void show(u32 address, int screen); void save(u32 from, u32 to, u32 bytes, u32 line, u32 gap); void present(int w, int h);
+bool init(); void run(const u8* list, u32 bytes); void clear_colour(u32 address, u32 rgba); void clear_depth(u32 address, float value, u32 mask); void show(u32 address, int screen, u32 width = 0); void save(u32 from, u32 to, u32 bytes, u32 line, u32 gap); void present(int w, int h);
 bool save_picture(const char* path);
 extern u32 only_background;     // not 0: the picture shows models only, on this colour (portrait mode)
 extern bool sharp_textures;     // sharpen.inc: larger copies of the game's textures
