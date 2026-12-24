@@ -87,7 +87,7 @@ void side_input(platform::Input& in, unsigned& keys) {
         if (click >= side::CARD && click < side::CARD + 8) { const int i = click - side::CARD; if (menu == 1) { g_who = i; at(i < 4 ? 80 : 240, 55 + 52 * (i % 4)); } if (menu == 3) at(222, 19 + 26 * i); }
         if (menu == 2) { if (click == side::ATTACK) at(113, 31), wcscpy(g_doing, L"Attack"); if (click == side::OWN_SKILL) at(113, 53), wcscpy(g_doing, g_skill_name[g_who & 7]); if (click == side::USE_ITEM) at(113, skill ? 75 : 53), g_doing[0] = 0; }
         if (menu == 5 && click >= side::ITEM && click < side::ITEM + 14) { const int k = g_item_row[click - side::ITEM]; if (k < 8) at(200, 31 + 22 * k); else downs = k, beat = 0; wcscpy(g_doing, g_item_name[click - side::ITEM]); }
-        if (menu == 4 && click >= side::FOE && click < side::FOE + 8) downs = g_foe_row[click - side::FOE], beat = 0;
+        if (menu == 4 && click >= side::FOE && click < side::FOE + 8) { const int k = g_foe_row[click - side::FOE]; if (k) at(177, 31 + 22 * k); else press = 6, pressed = 1; }      // (one row for each kind; the first is under the cursor)
         platform::log("panel: menu %d, clicked %d", menu, click);
     }
     if (tap > 0) { --tap; in.touch = true; in.touch_x = tx; in.touch_y = ty; } if (press > 0) { --press; keys |= pressed; }
