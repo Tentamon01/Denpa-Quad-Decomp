@@ -4,6 +4,7 @@
 #include "shaders.h"
 #include "../ctr/guest.h"
 #include "../platform/platform.h"
+#include "../platform/side.h"
 #include <cmath>
 #include <vector>
 #include <memory>
@@ -364,13 +365,28 @@ void show(u32 at, int n) {
     show_step(at, n, *s, h);
 }
 static GLuint g_window;      // where present() draws: 0 the window
+// the drawn background and the panels beside the screens (platform/side.h)
+static int g_sides = -1;      // -1: yes, but in tests only in pictures of a wide window
+static void sides(int w, int h, int bx, int by, int bw, int bh) {
+    static GLuint prog = 0, tex[3]; static u32 has[3]; static int size[3][2]; side::Layer l[3]; if (g_sides < 0 ? platform::test_run() : !g_sides) return; if (w <= 0 || h <= 0 || !side::take(w, h, bx, by, bw, bh, l)) return;
+    if (!prog) { prog = build("#version 330 core\nout vec2 uv; uniform vec4 box; void main() { vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1); gl_Position = vec4(box.xy + p * box.zw, 0, 1); uv = p; }", "", "#version 330 core\nin vec2 uv; out vec4 c; uniform sampler2D t; void main() { c = texture(t, uv); }", "sides"); glGenTextures(3, tex); }
+    glUseProgram(prog); glUniform1i(glGetUniformLocation(prog, "t"), 0); glActiveTexture(GL_TEXTURE0_); glViewport(0, 0, w, h); glEnable(GL_BLEND); glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA); glBlendEquationSeparate(0x8006, 0x8006);
+    for (int i = 0; i < 3; ++i) if (l[i].w > 0) {
+        glBindTexture(GL_TEXTURE_2D, tex[i]);
+        if (has[i] != l[i].number) { has[i] = l[i].number; glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+            if (size[i][0] == l[i].w && size[i][1] == l[i].h) glTexSubImage2D(GL_TEXTURE_2D, 0, 0, 0, l[i].w, l[i].h, 0x80E1, GL_UNSIGNED_BYTE, l[i].bgra);
+            else { glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8_, l[i].w, l[i].h, 0, 0x80E1, GL_UNSIGNED_BYTE, l[i].bgra); for (GLenum p : {GL_TEXTURE_MAG_FILTER, GL_TEXTURE_MIN_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_NEAREST); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE_); size[i][0] = l[i].w; size[i][1] = l[i].h; } }
+        glUniform4f(glGetUniformLocation(prog, "box"), 2.0f * l[i].x / w - 1, 1 - 2.0f * l[i].y / h, 2.0f * l[i].w / w, -2.0f * l[i].h / h); glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+    }
+    side::give_back(); glDisable(GL_BLEND); glViewport(bx, h - by - bh, bw, bh);
+}
 void present(int w, int h) {
-    if (!g_ready) return; int bx, by, bw, bh; platform::picture_box(w, h, &bx, &by, &bw, &bh); by = h - by - bh; const bool small_ = (int)(480 * g_scale) > bh, exact = !small_ && bh % (int)(480 * g_scale) == 0;
+    if (!g_ready) return; int bx, by, bw, bh; platform::picture_box(w, h, &bx, &by, &bw, &bh); const int from_top = by; by = h - by - bh; const bool small_ = (int)(480 * g_scale) > bh, exact = !small_ && bh % (int)(480 * g_scale) == 0;
     for (int n = 0; n < 2; ++n) if (g_screen[n].tex) {      // more points than the window has: averaged; fewer: the nearest one when it fits evenly
         glBindTexture(GL_TEXTURE_2D, g_screen[n].tex); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, exact ? GL_NEAREST : GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE_); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE_);
     }
-    glBindFramebuffer(GL_FRAMEBUFFER_, g_window); glViewport(bx, by, bw, bh); glDisable(GL_SCISSOR_TEST); glDisable(GL_STENCIL_TEST); glDisable(GL_BLEND); glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glColorMask(1, 1, 1, 1); glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT);
+    glBindFramebuffer(GL_FRAMEBUFFER_, g_window); glViewport(bx, by, bw, bh); glDisable(GL_SCISSOR_TEST); glDisable(GL_STENCIL_TEST); glDisable(GL_BLEND); glDisable(GL_DEPTH_TEST); glDisable(GL_CULL_FACE); glColorMask(1, 1, 1, 1); glClearColor(0, 0, 0, 1); glClear(GL_COLOR_BUFFER_BIT); sides(w, h, bx, from_top, bw, bh);
     glUseProgram(g_present); glUniform1i(glGetUniformLocation(g_present, "t"), 0); glUniform1f(glGetUniformLocation(g_present, "shrink"), small_ ? 480.0f * g_scale / bh : 0.0f); glActiveTexture(GL_TEXTURE0_); const GLint box = glGetUniformLocation(g_present, "box");
     for (int n = 0; n < 2; ++n) if (g_screen[n].fbo) { glBindTexture(GL_TEXTURE_2D, g_screen[n].tex); if (n) glUniform4f(box, -0.8f, -1, 1.6f, 1); else glUniform4f(box, -1, 0, 2, 1); glDrawArrays(GL_TRIANGLE_STRIP, 0, 4); }
 }
@@ -385,18 +401,19 @@ void set_scale(u32 k) {
     platform::log("pictures: %u times the original size (%ux%u for the upper screen)", k, 400 * k, 240 * k);
 }
 bool top_is_empty() {      // nothing but background?
-    const Surface& s = g_screen[0]; if (!s.fbo) return true; std::vector<u32> t(240 * 400); glBindTexture(GL_TEXTURE_2D, s.tex); glPixelStorei(GL_PACK_ALIGNMENT, 1); glGetTexImage(GL_TEXTURE_2D, 0, 0x80E1, GL_UNSIGNED_BYTE, t.data());
+    const Surface& s = g_screen[0]; if (!s.fbo) return true; std::vector<u32> t(240 * 400 * g_scale * g_scale); glBindTexture(GL_TEXTURE_2D, s.tex); glPixelStorei(GL_PACK_ALIGNMENT, 1); glGetTexImage(GL_TEXTURE_2D, 0, 0x80E1, GL_UNSIGNED_BYTE, t.data());
     for (u32 v : t) if (v != t[0]) return false; return true;
 }
 bool save_top(const char* path) {
-    const Surface& s = g_screen[0]; if (!s.fbo) return false; std::vector<u8> t(240 * 400 * 4), px(t.size()); glBindTexture(GL_TEXTURE_2D, s.tex); glPixelStorei(GL_PACK_ALIGNMENT, 1); glGetTexImage(GL_TEXTURE_2D, 0, 0x80E1, GL_UNSIGNED_BYTE, t.data());
-    for (u32 x = 0; x < 400; ++x) for (u32 y = 0; y < 240; ++y) memcpy(&px[(y * 400 + 399 - x) * 4], &t[(x * 240 + y) * 4], 4);      // (the screens lie on their side)
+    const Surface& s = g_screen[0]; if (!s.fbo) return false; const u32 W = 400 * g_scale, H = 240 * g_scale; std::vector<u8> t((size_t)W * H * 4), px(t.size()); glBindTexture(GL_TEXTURE_2D, s.tex); glPixelStorei(GL_PACK_ALIGNMENT, 1); glGetTexImage(GL_TEXTURE_2D, 0, 0x80E1, GL_UNSIGNED_BYTE, t.data());
+    for (u32 x = 0; x < W; ++x) for (u32 y = 0; y < H; ++y) memcpy(&px[((size_t)y * W + W - 1 - x) * 4], &t[((size_t)x * H + y) * 4], 4);      // (the screens lie on their side)
     const std::string part = std::string(path) + ".part"; FILE* f = fopen(part.c_str(), "wb"); if (!f) return false; BITMAPFILEHEADER a{}; BITMAPINFOHEADER b{}; a.bfType = 0x4D42; a.bfOffBits = sizeof a + sizeof b; a.bfSize = a.bfOffBits + (DWORD)px.size();
-    b.biSize = sizeof b; b.biWidth = 400; b.biHeight = 240; b.biPlanes = 1; b.biBitCount = 32; fwrite(&a, sizeof a, 1, f); fwrite(&b, sizeof b, 1, f); fwrite(px.data(), 1, px.size(), f); fclose(f); return MoveFileExA(part.c_str(), path, MOVEFILE_REPLACE_EXISTING) != 0;
+    b.biSize = sizeof b; b.biWidth = (LONG)W; b.biHeight = (LONG)H; b.biPlanes = 1; b.biBitCount = 32; fwrite(&a, sizeof a, 1, f); fwrite(&b, sizeof b, 1, f); fwrite(px.data(), 1, px.size(), f); fclose(f); return MoveFileExA(part.c_str(), path, MOVEFILE_REPLACE_EXISTING) != 0;
 }
 bool save_picture(const char* path) {      // for tests: the window's picture as a .bmp, 400x480 or DENPA_SHOT times that
-    static const int z = getenv("DENPA_SHOT") ? atoi(getenv("DENPA_SHOT")) : 1; const int w = 400 * z, h = 480 * z; static GLuint tex = 0, fbo = 0; if (!fbo) { const u32 k = g_scale; g_scale = z; sheet(tex, fbo, 400, 480); g_scale = k; }
-    std::vector<u8> px((size_t)w * h * 4); g_window = fbo; present(w, h); g_window = 0; glBindFramebuffer(GL_FRAMEBUFFER_, fbo); glPixelStorei(GL_PACK_ALIGNMENT, 1); glReadPixels(0, 0, w, h, 0x80E1, GL_UNSIGNED_BYTE, px.data()); FILE* f = fopen(path, "wb"); if (!f) return false;
+    static const int z = getenv("DENPA_SHOT") ? atoi(getenv("DENPA_SHOT")) : 1; static int w = 400 * z, h = 480 * z; static GLuint tex = 0, fbo = 0; static const char* const wide = getenv("DENPA_SHOT_SIZE");      // DENPA_SHOT_SIZE=2560x1417: a window of that size with what is beside the screens
+    if (!fbo) { const u32 k = g_scale; if (wide && sscanf(wide, "%dx%d", &w, &h) == 2) g_scale = 1; else { w = 400 * z; h = 480 * z; g_scale = z; } sheet(tex, fbo, wide ? w : 400, wide ? h : 480); g_scale = k; }
+    std::vector<u8> px((size_t)w * h * 4); g_window = fbo; g_sides = wide != nullptr; present(w, h); g_sides = -1; g_window = 0; glBindFramebuffer(GL_FRAMEBUFFER_, fbo); glPixelStorei(GL_PACK_ALIGNMENT, 1); glReadPixels(0, 0, w, h, 0x80E1, GL_UNSIGNED_BYTE, px.data()); FILE* f = fopen(path, "wb"); if (!f) return false;
     BITMAPFILEHEADER a{}; BITMAPINFOHEADER b{}; a.bfType = 0x4D42; a.bfOffBits = sizeof a + sizeof b; a.bfSize = a.bfOffBits + (DWORD)px.size(); b.biSize = sizeof b; b.biWidth = w; b.biHeight = h; b.biPlanes = 1; b.biBitCount = 32;
     fwrite(&a, sizeof a, 1, f); fwrite(&b, sizeof b, 1, f); fwrite(px.data(), 1, px.size(), f); fclose(f); return true;
 }

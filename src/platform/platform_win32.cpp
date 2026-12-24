@@ -2,12 +2,14 @@
 #include "platform.h"
 #include "options.h"
 #include <windows.h>
+#include <dwmapi.h>
 #include <GL/gl.h>
 #include <cstdio>
 #include <cstdarg>
 #include <string>
 #include <xinput.h>
 #pragma comment(lib, "opengl32.lib")
+#pragma comment(lib, "dwmapi.lib")
 #pragma comment(lib, "user32.lib")
 #pragma comment(lib, "gdi32.lib")
 
@@ -19,7 +21,7 @@ static LRESULT CALLBACK wndproc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
     return DefWindowProcW(w, m, wp, lp);
 }
 // a test run plays by itself (DENPA_KEYS, DENPA_REMOTE): its window does not come to the front and takes nothing from the keyboard, mouse or pad
-bool platform::test_run() { static const bool t = getenv("DENPA_KEYS") || getenv("DENPA_REMOTE") || getenv("DENPA_SECONDS") || getenv("DENPA_PORTRAITS"); return t; }
+bool platform::test_run() { const bool t = getenv("DENPA_KEYS") || getenv("DENPA_REMOTE") || getenv("DENPA_SECONDS") || getenv("DENPA_PORTRAITS"); return t; }
 bool platform::init(const char* title, int width, int height) {
     WNDCLASSW wc{}; wc.lpfnWndProc = wndproc; wc.hInstance = GetModuleHandleW(nullptr); wc.lpszClassName = L"DenpaStandalone"; wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
     RegisterClassW(&wc);
@@ -91,6 +93,21 @@ bool platform::pump() {
 void platform::present() { SwapBuffers(g_dc); }
 platform::Input platform::input() { return g_in; }
 double platform::time_seconds() { LARGE_INTEGER f, c; QueryPerformanceFrequency(&f); QueryPerformanceCounter(&c); return (double)c.QuadPart / (double)f.QuadPart; }
+// (DwmFlush returns right after each picture of the monitor; the time stamps Windows offers for it are only renewed now and then)
+static CRITICAL_SECTION g_monitor_lock; static platform::Display g_monitor;
+static DWORD WINAPI monitor_thread(void*) {
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL); double last = platform::time_seconds(), mean = 0;
+    for (;;) {
+        if (FAILED(DwmFlush())) { Sleep(500); mean = 0; continue; }
+        const double now = platform::time_seconds(), d = now - last; if (d < 0.003) { Sleep(1); continue; }      // (returned at once: not a picture)
+        last = now; static int odd = 0; if (mean == 0 || odd > 20) mean = d, odd = 0; else if (d > mean * 0.8 && d < mean * 1.2) mean += (d - mean) * 0.02, odd = 0; else ++odd;
+        EnterCriticalSection(&g_monitor_lock); g_monitor.last = now; g_monitor.period = mean; ++g_monitor.count; LeaveCriticalSection(&g_monitor_lock);
+    }
+}
+bool platform::display_clock(Display* d) {
+    static const bool on = [] { InitializeCriticalSection(&g_monitor_lock); CloseHandle(CreateThread(nullptr, 0, monitor_thread, nullptr, 0, nullptr)); return true; }(); (void)on;
+    EnterCriticalSection(&g_monitor_lock); *d = g_monitor; LeaveCriticalSection(&g_monitor_lock); return d->count > 60 && time_seconds() - d->last < 0.1;
+}
 void platform::set_data_root(const char* dir) { g_root = dir; }
 bool platform::read_file(const char* rel, void** data, u32* size) {
     std::string p = g_root + "/" + rel; FILE* f = fopen(p.c_str(), "rb"); if (!f) return false;

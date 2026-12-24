@@ -1,3 +1,4 @@
+#include <cmath>
 // Standalone decompiled Denpa Men (game 1). No translated code, no 3DS emulation: this is plain C++ for the PC.
 #include "platform/platform.h"
 #include "platform/image.h"
@@ -15,7 +16,7 @@
 #include <mmsystem.h>
 #pragma comment(lib, "winmm.lib")
 
-void pc_vblank();
+void pc_refresh(); void pc_vblank(); static double g_off = 9;
 int dump_sound(const char* root, const char* outdir);
 int verify_packs(const char* root, bool print_crc);
 int dump_banks(const char* root);
@@ -43,7 +44,7 @@ int main(int argc, char** argv) {
         STARTUPINFOA si{sizeof si}; PROCESS_INFORMATION pi; if (!CreateProcessA(exe, GetCommandLineA(), nullptr, nullptr, TRUE, 0, nullptr, nullptr, &si, &pi)) return 1;
         WaitForSingleObject(pi.hProcess, INFINITE); DWORD e = 0; GetExitCodeProcess(pi.hProcess, &e); return (int)e;
     }
-    SetPriorityClass(GetCurrentProcess(), ABOVE_NORMAL_PRIORITY_CLASS); image::install_crash_report();
+    SetPriorityClass(GetCurrentProcess(), portrait::on ? BELOW_NORMAL_PRIORITY_CLASS : ABOVE_NORMAL_PRIORITY_CLASS); image::install_crash_report();
     const std::string dir = argc > 1 ? argv[1] : "data/1"; const std::string rom = argc > 2 ? argv[2] : "data/1/game.cxi";
     if (!image::load((dir + "/code.bin").c_str())) { platform::log("cannot read %s/code.bin", dir.c_str()); return 1; }
     if (!files::open_game(rom.c_str())) { platform::log("cannot read the game file %s (it must be a decrypted copy)", rom.c_str()); return 1; }
@@ -54,9 +55,19 @@ int main(int argc, char** argv) {
         platform::log("the program ended"); os::leave(); ExitProcess(0);
     }, nullptr, STACK_SIZE_PARAM_IS_A_RESERVATION, nullptr);
     CreateThread(nullptr, 0, [](void*) -> DWORD {      // the screen: 59.83 pictures a second
-        os::urgent_thread(); timeBeginPeriod(1); const char* fast = getenv("DENPA_SPEED"); const double step = 1 / 59.831 / (fast ? atof(fast) : 1);      // (for tests: DENPA_SPEED=2 runs twice as fast)
+        os::urgent_thread(); timeBeginPeriod(1);
+        const HANDLE timer = CreateWaitableTimerExW(nullptr, nullptr, 0x2 /* high resolution */, TIMER_ALL_ACCESS);
+        { PROCESS_POWER_THROTTLING_STATE t{1, 0x4 /* keep exact timing while the window is minimised or covered */, 0}; SetProcessInformation(GetCurrentProcess(), ProcessPowerThrottling, &t, sizeof t); } const char* fast = getenv("DENPA_SPEED"); const double step = 1 / 59.831 / (fast ? atof(fast) : 1);      // (for tests: DENPA_SPEED=2 runs twice as fast)
         double next = platform::time_seconds();
-        for (;;) { next += step; const double d = next - platform::time_seconds(); if (d > 0) Sleep((DWORD)(d * 1000)); else if (d < -0.25) next = platform::time_seconds(); os::enter(); pc_vblank(); os::leave(); }
+        // On a monitor of about 60 pictures a second the game keeps the monitor's own time, a little after each of its pictures begins. With two unrelated clocks two pictures
+        // now and then fall into one of the monitor's for seconds on end: every second one is never seen.
+        static const bool align = (!fast || atof(fast) == 1) && !getenv("DENPA_NO_ALIGN");
+        for (;;) {
+            platform::Display s; double pace = step;
+            if (align && platform::display_clock(&s) && s.period > step * 0.98 && s.period < step * 1.02) {
+                pace = s.period; double off = (next + pace - s.last - 0.002) / s.period; off -= floor(off + 0.5); g_off = off; const double most = 0.0004; const double by = -off * s.period * 0.1; next += by > most ? most : by < -most ? -most : by;
+            }
+            next += pace; const double d = next - platform::time_seconds(); if (d > 0) { LARGE_INTEGER w; w.QuadPart = -(LONGLONG)(d * 1e7); if (timer && SetWaitableTimer(timer, &w, 0, nullptr, nullptr, FALSE)) WaitForSingleObject(timer, INFINITE); else Sleep((DWORD)(d * 1000)); } else if (d < -0.25) next = platform::time_seconds(); static double w[4]; const double t0 = platform::time_seconds(); pc_refresh(); os::enter(); const double t1 = platform::time_seconds(); pc_vblank(); os::leave(); const double t2 = platform::time_seconds(); w[0] += t0 - next; w[1] += t1 - t0; w[2] += t2 - t1; if (t1 - t0 > w[3]) w[3] = t1 - t0; static int n = 0; if (++n % 300 == 0) { static const bool tell = getenv("DENPA_SHOWS"); if (tell) platform::log("screen: late %.2f lock %.2f (longest %.2f) work %.2f ms; off %.3f", w[0] / 0.3, w[1] / 0.3, w[3] * 1000, w[2] / 0.3, g_off); w[0] = w[1] = w[2] = w[3] = 0; } }
     }, nullptr, 0, nullptr);
     const char* limit = getenv("DENPA_SECONDS"); const double end = limit ? platform::time_seconds() + atof(limit) : 0;      // for tests: stop by itself
     while (platform::pump() && (!limit || platform::time_seconds() < end)) { static int n = 0; if (++n % 100 == 0) options::look(); Sleep(5); }

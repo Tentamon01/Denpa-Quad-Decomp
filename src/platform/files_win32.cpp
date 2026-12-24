@@ -1,6 +1,8 @@
 #ifndef DENPA_ORACLE
 #include "files.h"
 #include "os.h"
+#include "options.h"
+#include "platform.h"
 #include <cstdio>
 #include <cstring>
 #include <vector>
@@ -10,6 +12,31 @@
 namespace { struct F { FILE* f; u64 base, size; bool saved; }; std::vector<F> g_files(1); FILE* g_rom; u64 g_base, g_size; }
 static const u32 FIRST = 0x46000000;      // file numbers start here, so that they are never mistaken for a thread's or an event's
 static u64 size_of(FILE* f) { _fseeki64(f, 0, SEEK_END); return (u64)_ftelli64(f); }
+// Replacements: a file in the folder `replacements` next to the program is read in place of the game's file of the same path (replacements\sound\sound.bcsar for the sound archive).
+// The game looks files up in the tables of its file tree and then reads by position, so the tables get changed in memory: a replaced file seems to lie behind the end of the tree.
+namespace {
+struct Swap { u64 at; std::vector<u8> data; }; std::vector<Swap> g_swaps; std::vector<u8> g_table; u64 g_table_at;
+bool part(u64 at, void* to, u32 n) { _fseeki64(g_rom, (s64)(g_base + at), SEEK_SET); return fread(to, 1, n, g_rom) == n; }
+void find_replacements() {
+    wchar_t b[MAX_PATH]; GetModuleFileNameW(nullptr, b, MAX_PATH); namespace fs = std::filesystem; const fs::path top = fs::path(b).parent_path() / "replacements"; std::error_code ec;
+    if (!options::replacements() || !fs::is_directory(top, ec)) return; u32 h[10]; if (!part(0, h, sizeof h) || h[0] != 0x28 || h[4] > 1 << 24 || h[8] > 1 << 24) return;
+    std::vector<u8> dirs(h[4]); g_table.resize(h[8]); g_table_at = h[7]; if (!part(h[3], dirs.data(), h[4]) || !part(h[7], g_table.data(), h[8])) { g_table.clear(); return; }
+    auto w = [](const std::vector<u8>& t, u32 o) { u32 v = 0xffffffff; if (o + 4 <= t.size()) memcpy(&v, &t[o], 4); return v; };
+    auto name = [&](const std::vector<u8>& t, u32 o) { const u32 n = w(t, o); return o + 4 + (u64)n <= t.size() ? std::wstring((const wchar_t*)&t[o + 4], n / 2) : std::wstring(); };
+    for (u32 f = 0; f + 0x20 <= g_table.size(); f += 0x20 + ((w(g_table, f + 0x1c) + 3) & ~3u)) {
+        fs::path rel = name(g_table, f + 0x1c); for (u32 d = w(g_table, f), deep = 0; d && d + 0x18 <= dirs.size() && deep < 16; d = w(dirs, d), ++deep) rel = fs::path(name(dirs, d + 0x14)) / rel;
+        FILE* const n = rel.empty() ? nullptr : _wfopen((top / rel).c_str(), L"rb"); if (!n) continue; Swap s; s.at = (g_size + 0xfff) & ~0xfffull; s.data.resize((size_t)size_of(n)); _fseeki64(n, 0, SEEK_SET);
+        const bool all = fread(s.data.data(), 1, s.data.size(), n) == s.data.size(); fclose(n); if (!all) continue;
+        const u64 where = s.at - h[9], length = s.data.size(); memcpy(&g_table[f + 8], &where, 8); memcpy(&g_table[f + 16], &length, 8); g_size = s.at + length;
+        platform::log("replaced: %s (%u bytes)", rel.string().c_str(), (u32)length); g_swaps.push_back(std::move(s));
+    }
+}
+// lays the replaced parts over what was read from the game file
+void replace(u64 off, u8* to, u32 size) {
+    auto lay = [&](u64 at, const std::vector<u8>& d) { const u64 a = off > at ? off : at, e = off + size < at + d.size() ? off + size : at + d.size(); if (a < e) memcpy(to + (a - off), &d[(size_t)(a - at)], (size_t)(e - a)); };
+    lay(g_table_at, g_table); for (const Swap& s : g_swaps) lay(s.at, s.data);
+}
+}
 bool files::open_game(const char* path) {
     g_rom = fopen(path, "rb"); if (!g_rom) return false;
     u8 h[0x200]; u64 ncch = 0; if (fread(h, 1, sizeof h, g_rom) != sizeof h) return false;
@@ -18,7 +45,7 @@ bool files::open_game(const char* path) {
     if (memcmp(h + 0x100, "NCCH", 4) || !w(0x1b0)) return false;
     const u64 rom = ncch + (u64)w(0x1b0) * 0x200, all = (u64)w(0x1b4) * 0x200;
     _fseeki64(g_rom, (s64)rom, SEEK_SET); if (fread(h, 1, sizeof h, g_rom) != sizeof h || memcmp(h, "IVFC", 4)) return false;      // (still encrypted)
-    g_base = rom + 0x1000; g_size = all - 0x1000; return true;                            // the file tree itself; the first page holds the check sums' header
+    g_base = rom + 0x1000; g_size = all - 0x1000; find_replacements(); return true;                            // the file tree itself; the first page holds the check sums' header
 }
 u32 files::open_container() { if (!g_rom || !g_size) return 0; g_files.push_back({g_rom, g_base, g_size, false}); return FIRST + (u32)g_files.size() - 1; }
 static SRWLOCK g_reading = SRWLOCK_INIT;
@@ -26,7 +53,8 @@ u32 files::read(u32 n, u64 off, void* to, u32 size) { n -= FIRST;
     if (n && n < g_files.size() && g_files[n].saved) g_files[n].size = size_of(g_files[n].f);
     if (!n || n >= g_files.size() || off >= g_files[n].size) return 0; F& f = g_files[n]; if (size > f.size - off) size = (u32)(f.size - off);
     FILE* const from = f.f; const s64 at = (s64)(f.base + off); if (f.saved) { _fseeki64(from, at, SEEK_SET); return (u32)fread(to, 1, size, from); }
-    os::leave(); AcquireSRWLockExclusive(&g_reading); _fseeki64(from, at, SEEK_SET); const u32 got = (u32)fread(to, 1, size, from); ReleaseSRWLockExclusive(&g_reading); os::enter(); return got;      // the game file stays open: other threads go on meanwhile
+    os::leave(); AcquireSRWLockExclusive(&g_reading); _fseeki64(from, at, SEEK_SET); const u32 got = (u32)fread(to, 1, size, from); ReleaseSRWLockExclusive(&g_reading); os::enter();
+    if (g_swaps.empty()) return got; if (got < size) memset((u8*)to + got, 0, size - got); replace(off, (u8*)to, size); return size;      // the game file stays open: other threads go on meanwhile
 }
 u64 files::size(u32 n) { n -= FIRST; return n && n < g_files.size() ? g_files[n].saved ? size_of(g_files[n].f) : g_files[n].size : 0; }
 namespace {

@@ -73,8 +73,10 @@ static DWORD WINAPI step_thread(void*) {
         if (!device) { const u32 due = (u32)((platform::time_seconds() - start) * voices::RATE); if ((s32)(due - g_taken) > 0) g_taken = (s32)(due - g_made) > 0 ? g_made.load() : due; }
         static u32 ahead = AHEAD, missed = 0; if (g_missed != missed) { if (g_made > voices::RATE && ahead < AHEAD_MOST) ahead += voices::STEP * 2; missed = g_missed; }
         if (g_made - g_taken >= ahead) { Sleep(1); continue; }
-        const double t = platform::time_seconds(); os::enter(); const u16 before = *G<u16>(DRIVER + 0x131a); step(); os::leave(); to_file(g_last); if (getenv("DENPA_LOSE_TURNS")) continue;
-        while (*(volatile u16*)G<u16>(DRIVER + 0x131a) == before && platform::time_seconds() - t < 0.02) Sleep(0);                          // the library's turn
+        const double t = platform::time_seconds(); os::enter(); const u8 before = *G<u8>(DRIVER + 0x1319); step(); os::leave(); to_file(g_last); if (getenv("DENPA_LOSE_TURNS")) continue;
+        // The library's turn. It counts here twice: when the step wakes it and when it is done. The next step must not come before that: two steps would wake it only once, and
+        // the songs, which go on by one step at every turn, would play too slowly. (The number at 131a will not do: it changes on waking too.)
+        while ((u8)(*(volatile u8*)G<u8>(DRIVER + 0x1319) - before) < 2 && platform::time_seconds() - t < 0.02) Sleep(0);
         const double d = platform::time_seconds() - t; sum += d; if (d > worst) worst = d; ++steps; late += d >= 0.02;
         if (report && t - said > 10) { platform::log("sound: %u steps, %.2f ms each, worst %.1f ms, %u without an answer, %u samples missing", steps, sum / steps * 1000, worst * 1000, late, (u32)g_missed); said = t; steps = late = 0; sum = worst = 0; }
     }

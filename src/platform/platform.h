@@ -12,6 +12,8 @@ void present();                                        // swap buffers
 Input input();
 bool test_run();                                       // started by a test: no keyboard, no sound device
 double time_seconds();                                 // monotonic clock
+struct Display { double last, period; unsigned long long count; };      // when the monitor last began a picture (time_seconds), seconds between two, how many so far
+bool display_clock(Display* d);
 bool read_file(const char* relative_path, void** data, u32* size);   // a file from the game's data folder (decomp\data\<game>\romfs\...)
 void set_data_root(const char* dir);
 void log(const char* fmt, ...);

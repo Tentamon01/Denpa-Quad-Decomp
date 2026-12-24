@@ -232,3 +232,9 @@ The island and the title draw their 2D at 60 already and only the 3D at 30; ther
 ## Portrait mode
 `denpa_decomp1.exe <data> <game file> --portraits <folder> [process]` runs hidden and silent behind the title screen. `<folder>/look.txt` ("<40 hex digits of looks> <background rrggbb> <degrees>") is answered with `<folder>/look.bmp`, 400x240.
 The figure is built with the game's functions 1ed98c (looks from the 20 bytes) and 1f3520 (model), placed in front of the title screen's camera and drawn alone through a camera of its own.
+
+## 2026-12-24: beside the screens, music speed, the monitor's clock
+- **Beside the screens** (`game1/sys_side.cpp` reads, `platform/side_win32.cpp` draws; `[picture] sides`): scenery with the party and residents of the Denpa house, party status on the left, enemies on the right. HP values only for kinds that were beaten once (`save/monsters_beaten.txt`), before that a black bar with ???.
+- **Replaced files**: a file under `replacements/` next to the program is read in place of the ROM's (`[game] replacements=0` switches it off).
+- **Music from sequences ran at 0.7 of its speed**: the step thread took the sound library's "I woke up" for "I am done", so every second step was lost. It now waits for both signals (319 of 320 ticks a second).
+- **30 pictures a second for seconds on end**: every picture was made, but the game's clock and the monitor's were unrelated, so two pictures fell into one of the monitor's. The screen thread now follows the monitor's clock (`platform::display_clock`, monitors of about 60) with a precise timer, and shows a picture before it waits for the game's lock. The log counts "never seen" and "shown twice" pictures: 16-29 of 300 before, 0-6 after. Off for tests: `DENPA_NO_ALIGN`; details: `DENPA_SHOWS`.
