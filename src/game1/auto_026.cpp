@@ -1,5 +1,6 @@
 // Machine-generated first drafts (tools/draft.py, tools/autogen.py). Every function was verified against the original code with the shadow harness; names, types and
 // structure get cleaned up later and move to hand-written files.
+#include "../platform/cheats.h"
 #include "stubs.h"
 #include "small.h"
 #include "engine.h"
@@ -2369,6 +2370,7 @@ GFUNC(0x1f199c, u32, sub_1F199C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     u32 t1{}, t10{}, t11{}, t12{}, t13{}, t14{}, t15{}, t16{}, t17{}, t18{}, t19{}, t2{}, t21{}, t22{}, t24{}, t25{}, t26{}, t28{}, t29{}, t3{}, t30{}, t31{}, t32{}, t33{}, t34{}, t36{}, t37{}, t38{}, t39{}, t4{}, t40{}, t41{}, t43{}, t44{}, t45{}, t47{}, t48{}, t49{}, t5{}, t50{}, t51{}, t52{}, t53{}, t54{}, t55{}, t56{}, t57{}, t58{}, t59{}, t6{}, t8{}, t9{};
     bool cnd_1f1a44{}, cnd_1f1c2c{}, cnd_1f1cf4{};
     const Frame fr(40);   // 40 bytes of locals
+    if (cheats::blow) cheats::blow(r1, r2);      // (by hand)
     t1 = (u32)(s32)*G<s16>(r2 + 0x52);
     *G<u16>(r2 + 0x54) = t1;
     t2 = (u32)(s32)*G<s16>(r2 + 0x58);

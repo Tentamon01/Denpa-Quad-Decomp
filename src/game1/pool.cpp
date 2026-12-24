@@ -103,11 +103,14 @@ GFUNC(0x1d1c0c, void, HandlePool_UpdateSlot, (u32 pool, u32 e)) {
 #if !defined(DENPA_ORACLE) && !defined(DENPA_FUZZ)
 void library_step();      // (sys_library.cpp)
 #include "../platform/dev.h"
+#include "sys_cheats.h"
 #else
+static bool cheats_paused() { return false; }
 static void library_step() {}
 namespace dev { static void (*step)() = nullptr; }
 #endif
 GFUNC(0x1ed494, void, HandlePool_UpdateAll, (u32 pool, float dt)) {
+    if (cheats_paused()) return;
     if (pool == *G<u32>(0x2ed2a0)) { if (dev::edits) dev::edits(); if (dev::step) dev::step(); else library_step(); }
     for (u32 i = 0; i < 16; ++i) {
         const u32 e = pool + i * 20;

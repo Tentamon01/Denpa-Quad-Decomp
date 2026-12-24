@@ -2,6 +2,7 @@
 // files, the application manager) and does the same thing with Windows; none of the original code is behind them.
 #ifndef DENPA_ORACLE
 #include "sys.h"
+#include "sys_cheats.h"
 #include "../ctr/autolib.h"
 #include "../platform/os.h"
 #include "../platform/files.h"
@@ -131,10 +132,12 @@ void pc_pad() {
         if (sscanf(s, "%u:T%d.%d", &f, &x, &y) == 3) { if (frame >= f && frame < f + hold) in.touch = true, in.touch_x = x, in.touch_y = y; }
         else if (sscanf(s, "%u:L%d.%d", &f, &x, &y) == 3) { if (frame >= f && frame < f + hold) g_test_look[0] = x * 0.01f, g_test_look[1] = y * 0.01f; }
         else if (sscanf(s, "%u:S%d.%d", &f, &x, &y) == 3) { if (frame >= f && frame < f + hold) in.stick_x = x, in.stick_y = y; }
+        else if (sscanf(s, "%u:M%d.%d", &f, &x, &y) == 3) { if (frame >= f && frame < f + hold) in.mouse_x = x, in.mouse_y = y, in.click = frame > f; }      // the mouse: there, then its button
         else if (sscanf(s, "%u:%x", &f, &b) == 2 && frame >= f && frame < f + hold) keys |= b;
         end = end > f + hold ? end : f + hold; s = e ? e + 1 : nullptr;
     }
     if (last && frame > end + 1) { last = 0; char n[300]; snprintf(n, sizeof n, "%s.done", remote); if (FILE* q = fopen(n, "wb")) fclose(q); }
+    if (cheats_keys(in, keys)) { keys = 0; in.stick_x = in.stick_y = 0; in.touch = false; }
     if (in.stick_x > 40) keys |= 1u << 28; if (in.stick_x < -40) keys |= 1u << 29; if (in.stick_y > 40) keys |= 1u << 30; if (in.stick_y < -40) keys |= 1u << 31;
     if (in.touch) keys |= 1u << 20;
     const u32 k = n++ & 7, e = p + 0x28 + k * 16, t = p + 0xA8 + 0x20 + k * 8; LARGE_INTEGER now; QueryPerformanceCounter(&now);

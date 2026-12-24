@@ -1,5 +1,6 @@
 // Machine-generated first drafts (tools/draft.py, tools/autogen.py). Every function was verified against the original code with the shadow harness; names, types and
 // structure get cleaned up later and move to hand-written files.
+#include "../platform/cheats.h"
 #include "stubs.h"
 #include "small.h"
 #include "engine.h"
@@ -5435,12 +5436,12 @@ GFUNC(0x1ba1fc, u32, sub_1BA1FC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     float t7{};
     bool cnd_1ba3ac{}, cnd_1ba3b8{};
     const Frame fr(24);   // 24 bytes of locals
-    t1 = *G<u32>(r1 + 4);
+    t1 = (u32)(*G<u32>(r1 + 4) * cheats::exp_times + 0.5f);      // (by hand: cheats, 1 in the original)
     t2 = *G<u32>(r0 + 0x1000);
     *G<u32>(r0 + 0x1000) = t1 + t2;
     *G<u32>(r0 + 0x1000) = (((t1 + t2) > 0x98967f) ? 0x98967f : (t1 + t2));
     t3 = *G<u32>(0x2ef478);
-    t4 = *G<u16>(r1 + 0xe2);
+    t4 = (u32)(*G<u16>(r1 + 0xe2) * cheats::gold_times + 0.5f);      // (by hand)
     t5 = *G<u8>(t3 + 0x3f3);
     t6 = *G<u8>(t3 + 0x3f4);
     t7 = ((t6 == 1) ? (((t5 == 1) ? ((float)t4 * 2.0f) : (float)t4) * 1.5f) : ((t5 == 1) ? ((float)t4 * 2.0f) : (float)t4));
@@ -5480,10 +5481,10 @@ GFUNC(0x1ba1fc, u32, sub_1BA1FC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         r0 = *G<u16>((r1 + ((*G<u8>(r5 + 0xe0) & 0xf) << 1)) + 0x98);
     }
     t16 = *G<u16>((r1 + ((*G<u8>(r5 + 0xe0) >> 4) << 1)) + 0x98);
-    t17 = (u32)sub_1F0888(r0);
+    t17 = (u32)sub_1F0888(r0) | (u32)cheats::always_drops;      // (by hand)
     if (t17 != 0) { t18 = *G<u16>(r5 + 0x46); }
     if (t17 != 0) { *G<u16>(fr + 0) = ((t17 != 0) ? t18 : t17); }
-    t19 = (u32)sub_1F0888(t16);
+    t19 = (u32)sub_1F0888(t16) | (u32)cheats::always_drops;      // (by hand)
     if (t19 != 0) { t20 = *G<u16>(r5 + 0x44); }
     if (t19 != 0) { *G<u16>(fr + 2) = ((t19 != 0) ? t20 : t19); }
     t21 = *G<u16>(r5 + 0x88);

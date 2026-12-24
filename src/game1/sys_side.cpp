@@ -35,7 +35,7 @@ static void fonts() {
     if (found) left = 0;
 }
 void side_watch() {
-    static int wait = 0; if (options::sides() < 2 || ++wait < 8) return; wait = 0; static side::State s; memset(&s, 0, sizeof s); fonts();
+    static int wait = 0; if (++wait < 8) return; wait = 0; static side::State s; memset(&s, 0, sizeof s); fonts(); if (options::sides() < 2 && !options::cheats()) return;
     const u32 save = W(0x2ef478), fight = W(0x2ec77c); if (!heap(save)) return; alignas(8) static u8 record[256]; alignas(8) static u32 v[2];
     v[0] = 0; Table_ReadBytes(save, 0x22, 0, ptr(v)); s.members = (int)(v[0] & 0xff); if (s.members > 8) s.members = 8; s.battle = heap(fight) && W(fight) == 0x2e06b4;
     s.map = Object_Lookup(save, 0x2f) != 0 && !s.battle; if (s.battle && *G<u8>(fight + 0x1f00 + 0x330) == 0) s.battle = 0;      // being set up

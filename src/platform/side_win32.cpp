@@ -9,6 +9,7 @@
 #include <windows.h>
 #include <objidl.h>
 #include <algorithm>
+#include <atomic>
 namespace Gdiplus { using std::min; using std::max; }
 #include <gdiplus.h>
 #undef far
@@ -134,6 +135,22 @@ void enemies(Graphics& g, const side::State& s, float u) {
         box(g, Color(255, 30, 26, 24), 20 * u, y + 27 * u, 264 * u, 14 * u, 7 * u); if (!e.known) { text(g, L"???", 12 * u, INK, 20 * u, y + 28 * u, 264 * u, StringAlignmentCenter); continue; } text(g, L"HP", 12 * u, INK, 27 * u, y + 28 * u, 26 * u, StringAlignmentNear, false); bar(g, 50 * u, y + 30.5f * u, 142 * u, 7 * u, e.max_hp > 0 ? (double)e.hp / e.max_hp : 0, hp_colour(e.hp, e.max_hp)); swprintf(t, 64, L"%d/%d", e.hp < 0 ? 0 : e.hp, e.max_hp); text(g, t, 12 * u, INK, 194 * u, y + 28 * u, 84 * u, StringAlignmentFar, false);
     }
 }
+// ---- the cheat menu, over the screens; the same units
+const float LINE = 31, SLIDE_X = 150, SLIDE_W = 92; cheats::Menu g_menu; int g_menu_size[2]; Paper g_menu_paper; std::atomic<bool> g_menu_there;
+float menu_unit(int w, int h, int rows) { return std::min(w * 0.94f / 300, h * 0.92f / (HEAD + rows * LINE + 25)); }
+void menu(Graphics& g, const cheats::Menu& m, float u) {
+    if (!m.open) { const float x = 4 * u, w = 292 * u; box(g, DARK, x, 2 * u, w, 26 * u, 13 * u); box(g, Color(255, 214, 122, 48), x + 2 * u, 4 * u, w - 4 * u, 22 * u, 11 * u); text(g, m.news, 15 * u, INK, x + 10 * u, 7 * u, w - 20 * u, StringAlignmentCenter); return; }
+    board(g, (HEAD + m.count * LINE + 24) * u, u, L"Cheats");
+    for (int i = 0; i < m.count; ++i) {
+        const cheats::Row& r = m.rows[i]; const float y = (HEAD + i * LINE) * u; card(g, y, (LINE - 4) * u, u, r.state == 0); if (i == m.at) { GraphicsPath p; rounded(p, EDGE * u + 3 * u, y, 276 * u, (LINE - 4) * u, 8 * u); Pen o(GOLD, 2.6f * u); g.DrawPath(&o, &p); }
+        text(g, r.state ? r.name : L"???", 13.5f * u, r.state ? INK : SOFT, 20 * u, y + 2 * u, 170 * u); text(g, r.note, 10.5f * u, r.state ? SOFT : INK, 20 * u, y + 15.5f * u, (r.state == 3 ? 120 : 205) * u, StringAlignmentNear, false);
+        if (r.state == 3) { wchar_t t[16]; const int v = (int)(r.part * cheats::SLIDE + 0.5f); swprintf(t, 16, v & 1 ? L"x%d.5" : L"x%d", v / 2); text(g, t, 13 * u, GOLD, 246 * u, y + 7 * u, 35 * u, StringAlignmentFar);
+            bar(g, SLIDE_X * u, y + 10 * u, SLIDE_W * u, 7 * u, r.part, Color(255, 250, 150, 40)); const float k = (SLIDE_X + SLIDE_W * r.part) * u; box(g, DARK, k - 5.5f * u, y + 5.5f * u, 11 * u, 16 * u, 4 * u); box(g, Color(255, 255, 240, 205), k - 4 * u, y + 7 * u, 8 * u, 13 * u, 3 * u); }
+        else if (r.state) { const bool on = r.state == 2; box(g, DARK, 244 * u, y + 5.5f * u, 36 * u, 16 * u, 8 * u); box(g, on ? Color(255, 250, 150, 40) : Color(255, 96, 96, 92), 245.3f * u, y + 6.8f * u, 33.4f * u, 13.4f * u, 6.7f * u); text(g, on ? L"ON" : L"OFF", 11.5f * u, INK, 246 * u, y + 7.8f * u, 32 * u, StringAlignmentCenter); }
+        else bar(g, 236 * u, y + 10 * u, 44 * u, 7 * u, r.part, Color(255, 240, 150, 60));
+    }
+    text(g, L"Z, A or click: on / off     Left, right: more, less     X or B: back", 11 * u, INK, 20 * u, (HEAD + m.count * LINE + 4) * u, 260 * u, StringAlignmentCenter);
+}
 template <class F> Paper paint(int x, int y, int w, int h, F f) { Paper p; p.x = x; p.y = y; p.w = w; p.h = h; if (w <= 0 || h <= 0) { p.w = p.h = 0; return p; } p.dots.assign((size_t)w * h, 0);
     Bitmap b(w, h, w * 4, PixelFormat32bppPARGB, (BYTE*)p.dots.data()); Graphics g(&b); g.SetSmoothingMode(SmoothingModeAntiAlias); g.SetTextRenderingHint(TextRenderingHintAntiAlias); g.SetInterpolationMode(InterpolationModeHighQualityBicubic); g.SetPixelOffsetMode(PixelOffsetModeHalf); f(g); g.Flush(FlushIntentionSync); return p; }
 void put(int n, Paper&& p) { static u32 number = 0; p.number = ++number; AcquireSRWLockExclusive(&g_shown); std::swap(g_paper[n], p); ReleaseSRWLockExclusive(&g_shown); }
@@ -171,8 +188,13 @@ bool faces(const side::State& s) {                              // true: a new o
 DWORD WINAPI painter(void*) {
     GdiplusStartupInput in; ULONG_PTR token; if (GdiplusStartup(&token, &in, nullptr) != Ok) return 0; SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL); side::State was{}; int size[6]{}, sides = -1; bool carded = false;
     for (;;) {
-        WaitForSingleObject(g_wake, g_helper.hProcess ? 40 : 1000); AcquireSRWLockShared(&g_lock); const side::State s = g_state; int z[6]; memcpy(z, g_size, sizeof z); ReleaseSRWLockShared(&g_lock); const int now = options::sides(); if (!now || z[0] <= 0) { helper_ends(); continue; }
-        const int w = z[0], h = z[1], bx = z[2], by = z[3], bw = z[4]; const bool cards = now > 1 && s.members > 4; if (g_font_new) { AcquireSRWLockExclusive(&g_lock); g_font_new = false; g_fonts.clear(); for (auto& f : g_font_files) { g_fonts.emplace_back(); g_fonts.back().file = f; } ReleaseSRWLockExclusive(&g_lock); g_letters.clear(); size[0] = 0; }
+        WaitForSingleObject(g_wake, g_helper.hProcess ? 40 : 1000);
+        if (g_font_new) { AcquireSRWLockExclusive(&g_lock); g_font_new = false; g_fonts.clear(); for (auto& f : g_font_files) { g_fonts.emplace_back(); g_fonts.back().file = f; } ReleaseSRWLockExclusive(&g_lock); g_letters.clear(); size[0] = 0; }
+        { static cheats::Menu drawn; static int at[2]; AcquireSRWLockShared(&g_lock); const cheats::Menu m = g_menu; const int z[2] = {g_menu_size[0], g_menu_size[1]}; ReleaseSRWLockShared(&g_lock); const bool any = m.open || m.news[0];
+          if (!any) g_menu_there = false; else if (z[0] > 0 && (!g_menu_there || memcmp(&m, &drawn, sizeof m) || memcmp(z, at, sizeof z))) { drawn = m; memcpy(at, z, sizeof z); const float u = menu_unit(z[0], z[1], cheats::COUNT), high = m.open ? (HEAD + m.count * LINE + 25) * u : 30 * u; const int pw = (int)(300 * u) + 1, ph = (int)high + 1;
+            Paper p = paint((z[0] - pw) / 2, m.open ? (z[1] - ph) / 2 : (int)(6 * u), pw, ph, [&](Graphics& g) { menu(g, m, u); }); static u32 number = 0; p.number = ++number; AcquireSRWLockExclusive(&g_shown); std::swap(g_menu_paper, p); ReleaseSRWLockExclusive(&g_shown); g_menu_there = true; } }
+        AcquireSRWLockShared(&g_lock); const side::State s = g_state; int z[6]; memcpy(z, g_size, sizeof z); ReleaseSRWLockShared(&g_lock); const int now = options::sides(); if (!now || z[0] <= 0) { helper_ends(); continue; }
+        const int w = z[0], h = z[1], bx = z[2], by = z[3], bw = z[4]; const bool cards = now > 1 && s.members > 4;
         static std::string stood; std::string stand; for (int i = 0; i < s.standing; ++i) if (seen(s.stand[i])) stand += key(s.stand[i]); if (stand != stood) { stood = stand; size[0] = 0; }      // someone else, or a new picture
         const bool sized = memcmp(z, size, sizeof z) != 0 || sides != now || carded != cards; const double start = platform::time_seconds();
         const float room = (float)std::min(bx, w - bx - bw), pw = std::min(room * 0.92f, h * 0.49f), u = pw / 300; const bool wide = now > 1 && pw >= 150;
@@ -190,9 +212,20 @@ bool side::beaten(int id) { read_beaten(); return g_beaten.count(id) != 0; }
 void side::beat(int id) { read_beaten(); if (!g_beaten.insert(id).second) return; if (FILE* f = fopen(beaten_file().c_str(), "a")) { fprintf(f, "%d\n", id); fclose(f); } }
 void side::font(const u8* file, u32 size) { AcquireSRWLockExclusive(&g_lock); g_font_files.emplace_back(file, file + size); g_font_new = true; ReleaseSRWLockExclusive(&g_lock); if (g_wake) SetEvent(g_wake); }
 void side::tell(const State& s) { AcquireSRWLockExclusive(&g_lock); const bool other = !g_told || memcmp(&g_state, &s, sizeof s) != 0; if (other) { g_state = s; g_told = true; } ReleaseSRWLockExclusive(&g_lock); if (other && g_wake) SetEvent(g_wake); }
+static void starts() { if (!g_wake) { g_wake = CreateEventA(nullptr, FALSE, FALSE, nullptr); CreateThread(nullptr, 0, painter, nullptr, 0, nullptr); } }
+void side::menu(const cheats::Menu& m) { AcquireSRWLockExclusive(&g_lock); const bool other = memcmp(&g_menu, &m, sizeof m) != 0; const bool shown = m.open || m.news[0] || g_menu.open || g_menu.news[0]; if (other) g_menu = m; ReleaseSRWLockExclusive(&g_lock); if (other && shown && g_wake) SetEvent(g_wake); }
+float side::menu_slide(int x) { AcquireSRWLockShared(&g_lock); const int w = g_menu_size[0], h = g_menu_size[1]; ReleaseSRWLockShared(&g_lock); if (w <= 0) return 0; const float u = menu_unit(w, h, cheats::COUNT), p = ((x - (w - 300 * u) / 2) / u - SLIDE_X) / SLIDE_W; return p < 0 ? 0 : p > 1 ? 1 : p; }
+int side::menu_row(int x, int y) {
+    AcquireSRWLockShared(&g_lock); const int w = g_menu_size[0], h = g_menu_size[1], n = g_menu.count; ReleaseSRWLockShared(&g_lock); if (w <= 0 || x < 0) return -1; const float u = menu_unit(w, h, cheats::COUNT), high = (HEAD + n * LINE + 25) * u, px = (x - (w - 300 * u) / 2) / u, py = (y - (h - high) / 2) / u;
+    if (px < 0 || px > 300 || py < 0 || py * u > high) return -2; const float r = (py - HEAD) / LINE; return r >= 0 && r < n && px > 12 && px < 288 ? (int)r : -1;
+}
+bool side::take_menu(int w, int h, Layer& o) {
+    AcquireSRWLockShared(&g_lock); const bool any = g_menu.open || g_menu.news[0], sized = g_menu_size[0] == w && g_menu_size[1] == h; ReleaseSRWLockShared(&g_lock); if (!any) return false; starts(); if (!sized) { AcquireSRWLockExclusive(&g_lock); g_menu_size[0] = w; g_menu_size[1] = h; ReleaseSRWLockExclusive(&g_lock); SetEvent(g_wake); }
+    if (!g_menu_there) { SetEvent(g_wake); return false; } AcquireSRWLockShared(&g_shown); const Paper& p = g_menu_paper; if (p.w <= 0) { ReleaseSRWLockShared(&g_shown); return false; } o = {p.dots.data(), p.x, p.y, p.w, p.h, p.number}; return true;
+}
 bool side::take(int w, int h, int bx, int by, int bw, int bh, Layer out[3]) {
     if (!options::sides()) { if (g_wake && g_size[0]) { AcquireSRWLockExclusive(&g_lock); g_size[0] = 0; ReleaseSRWLockExclusive(&g_lock); SetEvent(g_wake); } return false; }
-    const int z[6] = {w, h, bx, by, bw, bh}; if (!g_wake) { g_wake = CreateEventA(nullptr, FALSE, FALSE, nullptr); CreateThread(nullptr, 0, painter, nullptr, 0, nullptr); }
+    const int z[6] = {w, h, bx, by, bw, bh}; starts();
     if (memcmp(z, g_size, sizeof z)) { AcquireSRWLockExclusive(&g_lock); memcpy(g_size, z, sizeof z); ReleaseSRWLockExclusive(&g_lock); SetEvent(g_wake); }
     AcquireSRWLockShared(&g_shown); if (memcmp(g_paper_size, z, sizeof z)) { ReleaseSRWLockShared(&g_shown); return false; } for (int i = 0; i < 3; ++i) { const Paper& p = g_paper[i]; out[i] = {p.dots.data(), p.x, p.y, p.w, p.h, p.number}; } return true;
 }

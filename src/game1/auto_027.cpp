@@ -1,5 +1,6 @@
 // Machine-generated first drafts (tools/draft.py, tools/autogen.py). Every function was verified against the original code with the shadow harness; names, types and
 // structure get cleaned up later and move to hand-written files.
+#include "../platform/cheats.h"
 #include "stubs.h"
 #include "small.h"
 #include "engine.h"
@@ -12648,7 +12649,7 @@ L_27d26c:
         t12 = *G<u32>(r7 + 0x1000);
         r9 = r7 + 0x1000;
         r0 = t12;
-        if (t12 != 0) {
+        if (t12 != 0 || cheats::prize_without_exp(r7)) {      // (by hand: with EXP set to 0 there may still be gold and items)
             t13 = (u32)sub_27F020(r7, r1, 0, 0, 0.0f, f1, 0, 0, f2, f3);
             r0 = t13;
             r1 = 0;
@@ -12724,7 +12725,7 @@ L_27d26c:
     L_27d3c8:
         t28 = *G<u32>(r9);
         r0 = t28;
-        if (t28 != 0) {
+        if (t28 != 0 || cheats::prize_without_exp(r7)) {      // (by hand, as above)
             *G<u32>(r7 + 8) = 3;
             *G<u32>(r7 + 0xc) = 0;
             r0 = 3;

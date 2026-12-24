@@ -5,6 +5,7 @@
 #include "sys.h"
 #include "portrait.h"
 #include "side_watch.h"
+#include "sys_cheats.h"
 #include "small.h"
 #include "../ctr/autolib.h"
 #include "../render/render.h"
@@ -60,5 +61,5 @@ static void every_frame() {
     g_wait = 12; g_built = platform::time_seconds(); platform::log("portrait: model %08x at %.1f %.1f %.1f", g_model, g_place[0], g_place[1], g_place[2]);
 }
 // a small step of the main loop
-SYS(1044FC) { UNUSED; if (portrait::on) every_frame(); else side_watch(); const u32 x = W(0x2efab8); return x ? fn_call(0x10C7B8, x) : x; }
+SYS(1044FC) { UNUSED; if (portrait::on) every_frame(); else { cheats_step(); side_watch(); } const u32 x = W(0x2efab8); return x ? fn_call(0x10C7B8, x) : x; }
 #endif

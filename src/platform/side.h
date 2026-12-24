@@ -1,6 +1,7 @@
 // The areas beside the two screens: a drawn background and, on it, the party (left) and the enemies of a battle (right). Not part of the original game; option [picture] sides.
 #pragma once
 #include "../ctr/types.h"
+#include "cheats.h"
 namespace side {
 // skill: empty when there is no antenna or it has not learned anything yet; ailment: the game's number of a condition (1 poison, 2 fatal poison, 3 burn, ..), 0 none
 struct Look { int stage, level; u8 look[28]; };                                // how a Denpa Man looks; stage: what the antenna has learned
@@ -14,6 +15,10 @@ bool beaten(int id); void beat(int id);                         // which monster
 struct Layer { const void* bgra; int x, y, w, h; u32 number; }; // premultiplied, first line at the top; number changes with the contents
 bool take(int w, int h, int bx, int by, int bw, int bh, Layer out[3]);      // from the graphics thread: the newest finished pictures for a window of this size (background, left, right); must be followed by give_back
 void give_back();
+void menu(const cheats::Menu&);                                  // the cheat menu as it should look now
+float menu_slide(int x);                                         // where a slider of the menu is pulled to, 0 to 1
+int menu_row(int x, int y);                                      // what is at this point of the window: a row of the menu, -1 the menu between them, -2 beside it
+bool take_menu(int w, int h, Layer& out);                         // like take, for the menu or a message, over the screens; true: must be followed by give_back
 bool map_hole(float out[4]);                                    // while the right panel is the map: where in that layer it goes (parts of the layer: x, y, width, height)
 const float MAP[4] = {34, 37, 252, 201};                         // the part of the lower screen (320x240) that is the map of a dungeon
 }

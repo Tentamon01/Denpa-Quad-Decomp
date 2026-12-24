@@ -61,7 +61,7 @@ static void pad(platform::Input& in, u32& b) {
     static ULONGLONG again = 0; XINPUT_STATE s{}; if (!get || GetTickCount64() < again || GetForegroundWindow() != g_hwnd) return;
     if (get(0, &s) != ERROR_SUCCESS) { again = GetTickCount64() + 2000; return; }                    // asking for a missing pad is slow: every two seconds only
     static const struct { WORD x; u32 b; } map[] = {{XINPUT_GAMEPAD_B, 1}, {XINPUT_GAMEPAD_A, 2}, {XINPUT_GAMEPAD_BACK, 4}, {XINPUT_GAMEPAD_START, 8}, {XINPUT_GAMEPAD_DPAD_RIGHT, 0x10}, {XINPUT_GAMEPAD_DPAD_LEFT, 0x20},
-        {XINPUT_GAMEPAD_DPAD_UP, 0x40}, {XINPUT_GAMEPAD_DPAD_DOWN, 0x80}, {XINPUT_GAMEPAD_RIGHT_SHOULDER, 0x100}, {XINPUT_GAMEPAD_LEFT_SHOULDER, 0x200}, {XINPUT_GAMEPAD_Y, 0x400}, {XINPUT_GAMEPAD_X, 0x800}};
+        {XINPUT_GAMEPAD_DPAD_UP, 0x40}, {XINPUT_GAMEPAD_DPAD_DOWN, 0x80}, {XINPUT_GAMEPAD_RIGHT_SHOULDER, 0x100}, {XINPUT_GAMEPAD_LEFT_SHOULDER, 0x200}, {XINPUT_GAMEPAD_Y, 0x400}, {XINPUT_GAMEPAD_X, 0x800}, {XINPUT_GAMEPAD_LEFT_THUMB, 0x1000000}};
     for (auto& m : map) if (s.Gamepad.wButtons & m.x) b |= m.b;                                       // by position, as on the console: right A, bottom B, top X, left Y
     auto axis = [](SHORT v) { return abs((int)v) < XINPUT_GAMEPAD_LEFT_THUMB_DEADZONE ? 0 : (int)v * 156 / 32768; }; in.stick_x = axis(s.Gamepad.sThumbLX); in.stick_y = axis(s.Gamepad.sThumbLY);
     in.look_x = axis(s.Gamepad.sThumbRX) * 0.02f; in.look_y = axis(s.Gamepad.sThumbRY) * 0.02f;
@@ -71,7 +71,7 @@ bool platform::pump() {
     if (test_run()) return g_open;
     u32 b = 0; auto key = [&](int vk, u32 bit) { if (GetAsyncKeyState(vk) & 0x8000) b |= bit; };
     key('Z', 1); key('X', 2); key(VK_SHIFT, 4); key(VK_RETURN, 8); key(VK_RIGHT, 0x10); key(VK_LEFT, 0x20); key(VK_UP, 0x40); key(VK_DOWN, 0x80);
-    key('E', 0x100); key('Q', 0x200); key('A', 0x400); key('S', 0x800);
+    key(VK_F1, 0x1000000); key('E', 0x100); key('Q', 0x200); key('A', 0x400); key('S', 0x800);
     if (GetForegroundWindow() != g_hwnd) b = 0;                                                       // keys pressed in other programs are not for the game
     platform::Input in; pad(in, b); in.buttons = b;
     if (GetForegroundWindow() == g_hwnd && (GetAsyncKeyState(VK_LBUTTON) & 0x8000)) {               // the mouse is the pen: the lower screen is the middle 80% of the window's lower half
@@ -79,6 +79,7 @@ bool platform::pump() {
         int bx, by, bw, bh; picture_box(r.right, r.bottom, &bx, &by, &bw, &bh); p.x -= bx; p.y -= by;
         if (bw > 0 && bh > 0) { const int x = p.x * 400 / bw - 40, y = p.y * 480 / bh - 240; if (p.x >= 0 && p.y >= 0 && x >= 0 && x < 320 && y >= 0 && y < 240) { in.touch = true; in.touch_x = x; in.touch_y = y; } }
     }
+    if (GetForegroundWindow() == g_hwnd) { POINT p; GetCursorPos(&p); ScreenToClient(g_hwnd, &p); in.mouse_x = p.x; in.mouse_y = p.y; in.click = (GetAsyncKeyState(VK_LBUTTON) & 0x8000) != 0; }
     static bool held = false; static POINT last;                                                     // the right button held and the mouse moved: the player turns
     if (GetForegroundWindow() == g_hwnd && (GetAsyncKeyState(VK_RBUTTON) & 0x8000)) { POINT p; GetCursorPos(&p); if (held) { in.look_x += (p.x - last.x) * 0.25f; in.look_y += (last.y - p.y) * 0.25f; } last = p; held = true; } else held = false;
     static bool f11 = false; const bool now11 = GetForegroundWindow() == g_hwnd && (GetAsyncKeyState(VK_F11) & 0x8000); if (now11 && !f11) whole_screen(); f11 = now11;

@@ -367,6 +367,7 @@ void show(u32 at, int n) {
     show_step(at, n, *s, h);
 }
 static GLuint g_window;      // where present() draws: 0 the window
+static void over(int w, int h);
 // the drawn background and the panels beside the screens (platform/side.h)
 static int g_sides = -1;      // -1: yes, but in tests only in pictures of a wide window
 static float g_hole[4];      // where the small map goes (window points, from the top); width 0: nowhere
@@ -397,6 +398,15 @@ void present(int w, int h) {
         const float k = g_hole[2] / side::MAP[2], x = g_hole[0] - side::MAP[0] * k, y = g_hole[1] - side::MAP[1] * k; glViewport(0, 0, w, h); glEnable(GL_SCISSOR_TEST); glScissor((int)g_hole[0], (int)(h - g_hole[1] - g_hole[3]), (int)g_hole[2], (int)g_hole[3]);
         glBindTexture(GL_TEXTURE_2D, g_screen[1].tex); glUniform1f(glGetUniformLocation(g_present, "shrink"), g_scale > k ? g_scale / k : 0.0f); glUniform4f(box, 2 * x / w - 1, 1 - 2 * (y + 240 * k) / h, 640 * k / w, 480 * k / h); glDrawArrays(GL_TRIANGLE_STRIP, 0, 4); glDisable(GL_SCISSOR_TEST);
     }
+    over(w, h);
+}
+// the cheat menu over everything
+static void over(int w, int h) {
+    static GLuint prog = 0, tex = 0; static u32 has = 0; side::Layer l; if ((g_sides < 0 ? platform::test_run() : !g_sides) || w <= 0 || h <= 0 || !side::take_menu(w, h, l)) return;
+    if (!prog) { prog = build("#version 330 core\nout vec2 uv; uniform vec4 box; void main() { vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1); gl_Position = vec4(box.xy + p * box.zw, 0, 1); uv = p; }", "", "#version 330 core\nin vec2 uv; out vec4 c; uniform sampler2D t; void main() { c = texture(t, uv); }", "menu"); glGenTextures(1, &tex); }
+    glUseProgram(prog); glUniform1i(glGetUniformLocation(prog, "t"), 0); glActiveTexture(GL_TEXTURE0_); glViewport(0, 0, w, h); glEnable(GL_BLEND); glBlendFuncSeparate(GL_ONE, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA); glBlendEquationSeparate(0x8006, 0x8006); glBindTexture(GL_TEXTURE_2D, tex);
+    if (has != l.number) { has = l.number; glPixelStorei(GL_UNPACK_ALIGNMENT, 4); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8_, l.w, l.h, 0, 0x80E1, GL_UNSIGNED_BYTE, l.bgra); for (GLenum p : {GL_TEXTURE_MAG_FILTER, GL_TEXTURE_MIN_FILTER}) glTexParameteri(GL_TEXTURE_2D, p, GL_NEAREST); for (GLenum p : {GL_TEXTURE_WRAP_S, GL_TEXTURE_WRAP_T}) glTexParameteri(GL_TEXTURE_2D, p, GL_CLAMP_TO_EDGE_); }
+    glUniform4f(glGetUniformLocation(prog, "box"), 2.0f * l.x / w - 1, 1 - 2.0f * l.y / h, 2.0f * l.w / w, -2.0f * l.h / h); glDrawArrays(GL_TRIANGLE_STRIP, 0, 4); side::give_back(); glDisable(GL_BLEND);
 }
 // another number of points: every picture is made anew and keeps what it shows
 void set_scale(u32 k) {

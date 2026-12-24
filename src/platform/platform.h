@@ -2,7 +2,7 @@
 #pragma once
 #include "../ctr/types.h"
 namespace platform {
-struct Input { u32 buttons = 0; bool touch = false; int touch_x = 0, touch_y = 0; int stick_x = 0, stick_y = 0; float look_x = 0, look_y = 0; };   // look: degrees the player turned right and up since the last time; buttons: 3DS pad bit order (A=1, B=2, Select=4, Start=8, Right=0x10 ...); stick: -156..156, up and right positive
+struct Input { u32 buttons = 0; bool touch = false; int touch_x = 0, touch_y = 0; int stick_x = 0, stick_y = 0; float look_x = 0, look_y = 0; int mouse_x = -1, mouse_y = -1; bool click = false; };      // mouse: in points of the window   // look: degrees the player turned right and up since the last time; buttons: 3DS pad bit order (A=1, B=2, Select=4, Start=8, Right=0x10 ...); stick: -156..156, up and right positive
 bool init(const char* title, int width, int height);   // window + OpenGL context
 bool pump();                                           // handle window messages; false when the window was closed
 void gl_take(); void gl_release();                     // OpenGL belongs to one thread at a time
