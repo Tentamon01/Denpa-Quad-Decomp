@@ -37,8 +37,8 @@ class MainForm : Form
     };
     readonly string root = AppContext.BaseDirectory;      // everything lies next to the launcher: the games' programs, data\, save\, art\, library\, roms.ini, settings.ini
     readonly WaveBackground bg = new() { Dock = DockStyle.Fill };
-    Panel gamesPage, denpaPage, optionsPage;
-    readonly PillButton navGames = new() { Text = "Games" }, navDenpa = new() { Text = "Denpa Men" }, navOptions = new() { Text = "Options" };
+    Panel gamesPage, denpaPage, optionsPage, corruptPage;
+    readonly PillButton navGames = new() { Text = "Games" }, navDenpa = new() { Text = "Denpa Men" }, navOptions = new() { Text = "Options" }, navCorrupt = new() { Text = "Corruptor" };
 
     public MainForm()
     {
@@ -63,19 +63,20 @@ class MainForm : Form
         };
         Controls.Add(bg);
 
-        navGames.SetBounds(392, 34, 120, 46); navDenpa.SetBounds(520, 34, 150, 46); navOptions.SetBounds(678, 34, 120, 46);
+        navGames.SetBounds(392, 34, 120, 46); navDenpa.SetBounds(520, 34, 150, 46); navOptions.SetBounds(678, 34, 120, 46); navCorrupt.SetBounds(806, 34, 140, 46); navCorrupt.Click += (_, _) => SelectTab(3); bg.Controls.Add(navCorrupt);
         navGames.Click += (_, _) => SelectTab(0); navDenpa.Click += (_, _) => SelectTab(1); navOptions.Click += (_, _) => SelectTab(2);
         bg.Controls.Add(navGames); bg.Controls.Add(navDenpa); bg.Controls.Add(navOptions);
 
-        portraits = new Portraits(() =>
+        (string, string, string)? Game1()
         {
             string exe = P(Games[0].Exe), data = P("data", "1"), rom = RomPath(Games[0]);
             return rom != null && File.Exists(rom) && File.Exists(exe) && File.Exists(Path.Combine(data, "code.bin")) ? (exe, data, rom) : null;
-        });
+        }
+        portraits = new Portraits(Game1); corruptPage = new CorruptorPage(root, Game1);
         portraits.Ready += b => { preview.Real?.Dispose(); preview.Real = b; preview.Invalidate(); };
         preview.Turned += AskPortrait; FormClosed += (_, _) => portraits.Dispose();
         gamesPage = BuildGamesPage(); denpaPage = BuildDenpaPage(); optionsPage = BuildOptionsPage();
-        foreach (var p in new[] { gamesPage, denpaPage, optionsPage }) { p.SetBounds(16, 124, ClientSize.Width - 32, ClientSize.Height - 136); p.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right; bg.Controls.Add(p); }
+        foreach (var p in new[] { gamesPage, denpaPage, optionsPage, corruptPage }) { p.SetBounds(16, 124, ClientSize.Width - 32, ClientSize.Height - 136); p.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right; bg.Controls.Add(p); }
         SelectTab(0);
     }
 
@@ -89,11 +90,11 @@ class MainForm : Form
 
     public void SelectTab(int i)
     {
-        gamesPage.Visible = i == 0; denpaPage.Visible = i == 1; optionsPage.Visible = i == 2;
+        gamesPage.Visible = i == 0; denpaPage.Visible = i == 1; optionsPage.Visible = i == 2; corruptPage.Visible = i == 3;
         navGames.Base = i == 0 ? Theme.Rainbow[1] : Color.FromArgb(150, 170, 200);
         navDenpa.Base = i == 1 ? Theme.Rainbow[5] : Color.FromArgb(150, 170, 200);
         navOptions.Base = i == 2 ? Theme.Rainbow[3] : Color.FromArgb(150, 170, 200);
-        navGames.Invalidate(); navDenpa.Invalidate(); navOptions.Invalidate();
+        navCorrupt.Base = i == 3 ? Theme.Rainbow[0] : Color.FromArgb(150, 170, 200); navCorrupt.Invalidate(); navGames.Invalidate(); navDenpa.Invalidate(); navOptions.Invalidate();
         if (i == 1) portraits.Start(); else portraits.Stop();
     }
     string P(params string[] parts) => Path.Combine(new[] { root }.Concat(parts).ToArray());
