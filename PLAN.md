@@ -202,3 +202,12 @@ The others count as unproven: 138690, 199cdc, 1abbec, 26ccc0, 110bb4, 110bfc, 11
 Mistakes found on the way, in the generator: a function that ends by jumping to one without result returned 0 instead of r0; stack arguments stored as floats were dropped; `ldrexd`/`strexd` stored only half; a ninth stack argument was not possible.
 Test settings of the program: `DENPA_KEYS=<frame>:<buttons hex>[/<frames>],<frame>:T<x>.<y>,<frame>:S<x>.<y>` buttons, pen, stick; `DENPA_TURN=<from>:<to>:<degrees per frame>`; `DENPA_SPEED=<factor>`; `DENPA_PICTURE=<path>` with `DENPA_EVERY=<frames>`;
 `DENPA_TRACE=<frame>[:<last>:<step>]` lists what is drawn; `DENPA_WATCH=<hex address>` logs who writes there.
+
+## The final fight and an ending (24 December 2026)
+Played by hand-made orders with a prepared test save (8 Denpa Men at level 99) and a jump to the last floor of the Guardian Tower; the way there was not walked. Seen working in pictures:
+- Denpa Men House: moving Denpa Men from a room to the party by dragging with the pen, equipment and clothes menus; clothes are drawn on the body. Shop: buying several at once, prices, clothes tab.
+- Battles with 8: orders for each one by pen, items (Barrier, Hypergas), Great Rage, Great Wall, Full Heal and Revive, freezing, burning, weak spots, critical hits, effects wearing off, no XP for a member who is down.
+- Rook, Queen and both phases of the King. At the start of the second phase the King is invincible for a few turns: every attack misses. That is the game's rule, not a fault.
+- The chest with the Oath Emblem, "CLEAR!!", the wedding at the fountain and the credits.
+Not seen yet: the ending after dungeon 8 (story step 147), the steps after the wedding (191-204), most other bosses and scenes.
+Story steps are in the table `scenario.bin` (205 rows). Save fields used: 0x15 clothes (item id), 0x16 equipment (row in `equipData`), 0x19 special character (0 = none).
