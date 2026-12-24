@@ -9,7 +9,7 @@ using System.Windows.Forms;
 namespace DenpaLauncher;
 
 // The controls of the real-time corruptor. The corrupting is done by the game (src/platform/corrupt_win32.cpp), when it was started from here; both share one piece of memory, laid out as corrupt::Shared.
-class CorruptorPage : Panel
+class CorruptorPage : PagePanel
 {
     enum F { Size, On, Engine, Amount, Every, Areas, Careful, Most, Burst, Stop, Undo, Replay, Steps, Done, Lasting, Count }
     const int Units = 64, UnitSize = 16, MostUnits = 1024, All = Units + UnitSize * MostUnits;
@@ -27,7 +27,7 @@ class CorruptorPage : Panel
 
     public CorruptorPage(string root, Func<(string, string, string)?> game)
     {
-        this.root = root; this.game = game; BackColor = Color.Transparent; m = map.CreateViewAccessor(0, All);
+        this.root = root; this.game = game; m = map.CreateViewAccessor(0, All);
         if (Get(F.Size) != All) { Set(F.Amount, 10); Set(F.Every, 30); Set(F.Areas, 3); Set(F.Careful, 1); Set(F.Most, 100); Set(F.Size, All); }
         Set(F.On, 0);
         var card = new CardPanel { Accent = Theme.Rainbow[0], Band = 10 }; Controls.Add(card); Resize += (_, _) => card.SetBounds(0, 0, Width, 600);

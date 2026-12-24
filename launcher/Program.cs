@@ -19,6 +19,12 @@ static class Program
             for (int i = 0; i < 200 && args[3] == "1" && !f.HasPortrait; ++i) { Thread.Sleep(50); Application.DoEvents(); }
             using var bmp = new Bitmap(f.Width, f.Height); f.DrawToBitmap(bmp, new Rectangle(0, 0, f.Width, f.Height)); bmp.Save(args[2]); f.Close(); return;
         }
+        if (args.Length == 3 && args[1] == "--pages")               // how long the pages take to appear
+        {
+            var f = new MainForm(); f.Show(); Application.DoEvents(); var lines = new List<string>(); var w = Stopwatch.StartNew(); while (w.ElapsedMilliseconds < 2500) { Thread.Sleep(10); Application.DoEvents(); }
+            for (int i = 0; i < 12; ++i) { w.Restart(); f.SelectTab(i % 4); f.Update(); Application.DoEvents(); lines.Add($"page {i % 4}: {w.Elapsed.TotalMilliseconds:0} ms"); }
+            File.WriteAllLines(args[2], lines); f.Close(); return;
+        }
         Application.Run(new MainForm());
     }
 }
@@ -97,6 +103,12 @@ class MainForm : Form
         navCorrupt.Base = i == 3 ? Theme.Rainbow[0] : Color.FromArgb(150, 170, 200); navCorrupt.Invalidate(); navGames.Invalidate(); navDenpa.Invalidate(); navOptions.Invalidate();
         if (i == 1) portraits.Start(); else portraits.Stop();
     }
+    // the pages not shown yet are made ready once the window stands, so that the first visit is as quick as the next
+    protected override void OnShown(EventArgs e)
+    {
+        base.OnShown(e); var t = new System.Windows.Forms.Timer { Interval = 60 }; var left = new Queue<Panel>(new[] { optionsPage, denpaPage, corruptPage });
+        t.Tick += (_, _) => { if (left.Count == 0) { t.Dispose(); return; } var p = left.Dequeue(); if (p.Visible) return; using var b = new Bitmap(Math.Max(1, p.Width), Math.Max(1, p.Height)); p.DrawToBitmap(b, new Rectangle(Point.Empty, b.Size)); }; t.Start();
+    }
     string P(params string[] parts) => Path.Combine(new[] { root }.Concat(parts).ToArray());
 
     // ------------------------------------------------------------------ game files
@@ -133,7 +145,7 @@ class MainForm : Form
         lines.Add($"{g.Number}={rom}"); File.WriteAllLines(ini, lines);
     }
     public static void SetUp(int number, string rom) => SetUp(AppContext.BaseDirectory, Games[number - 1], rom);
-    static Panel Clear() => new() { BackColor = Color.Transparent };
+    static Panel Clear() => new PagePanel();
 
     // ------------------------------------------------------------------ games
     Panel BuildGamesPage()

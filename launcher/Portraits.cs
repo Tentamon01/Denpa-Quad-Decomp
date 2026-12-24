@@ -8,7 +8,7 @@ class Portraits : IDisposable
     readonly string dir = Path.Combine(Path.GetTempPath(), "DenpaMenPC_" + Environment.ProcessId);
     readonly System.Windows.Forms.Timer timer = new() { Interval = 30 };
     readonly Func<(string exe, string data, string rom)?> game;
-    Process process; string wanted, asked; int failures;
+    Process process; Task<Process> starting; Task work = Task.CompletedTask; string wanted, asked; int failures;
     public event Action<Bitmap> Ready;
     public Portraits(Func<(string, string, string)?> game) { this.game = game; timer.Tick += (_, _) => Step(); }
 
@@ -20,22 +20,26 @@ class Portraits : IDisposable
     public void Start()
     {
         if (timer.Enabled || failures > 2 || game() is not var (exe, data, rom)) return;
-        try
+        asked = null; timer.Start(); int parent = Environment.ProcessId;
+        starting = work.ContinueWith(_ =>      // (starting and ending a program takes a moment: not while the page waits)
         {
             Directory.CreateDirectory(dir); foreach (var n in new[] { "look.txt", "look.bmp" }) File.Delete(Path.Combine(dir, n));
-            process = Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe), UseShellExecute = false, CreateNoWindow = true, ArgumentList = { data, rom, "--portraits", dir, Environment.ProcessId.ToString() } });
-            asked = null; timer.Start();
-        }
-        catch { failures = 99; }
+            return Process.Start(new ProcessStartInfo(exe) { WorkingDirectory = Path.GetDirectoryName(exe), UseShellExecute = false, CreateNoWindow = true, ArgumentList = { data, rom, "--portraits", dir, parent.ToString() } });
+        }, TaskScheduler.Default); work = starting;
     }
     public void Stop()
     {
-        if (!timer.Enabled) return; timer.Stop();
-        try { process.Kill(true); process.WaitForExit(2000); } catch { }
-        process.Dispose(); process = null;
+        if (!timer.Enabled) return; timer.Stop(); process = null;
+        work = starting.ContinueWith(t => { if (t.Status != TaskStatus.RanToCompletion || t.Result == null) return; try { t.Result.Kill(true); t.Result.WaitForExit(2000); } catch { } t.Result.Dispose(); }, TaskScheduler.Default);
     }
     void Step()
     {
+        if (process == null)
+        {
+            if (!starting.IsCompleted) return;
+            if (starting.Status != TaskStatus.RanToCompletion || starting.Result == null) { failures = 99; Stop(); return; }
+            process = starting.Result;
+        }
         if (process.HasExited) { ++failures; Stop(); return; }
         string bmp = Path.Combine(dir, "look.bmp");
         try
@@ -49,5 +53,5 @@ class Portraits : IDisposable
         }
         catch (IOException) { } catch (UnauthorizedAccessException) { }      // the other side has the file open: next time
     }
-    public void Dispose() { Stop(); timer.Dispose(); try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch { } }
+    public void Dispose() { Stop(); try { work.Wait(3000); } catch { } timer.Dispose(); try { if (Directory.Exists(dir)) Directory.Delete(dir, true); } catch { } }
 }

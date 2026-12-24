@@ -72,12 +72,20 @@ public class WaveBackground : Panel
     public WaveBackground()
     {
         DoubleBuffered = true; ResizeRedraw = true;
-        timer.Tick += (_, _) => { phase = (phase + 0.004f) % 1f; Invalidate(new Rectangle(0, 0, Width, 110)); };
+        timer.Tick += (_, _) => { if (FindForm() is not { WindowState: not FormWindowState.Minimized }) return; phase = (phase + 0.004f) % 1f; if (made != null) using (var g = Graphics.FromImage(made)) { g.SetClip(new Rectangle(0, 0, Width, Top_)); Draw(g); } Invalidate(new Rectangle(0, 0, Width, Top_)); };
         timer.Start();
     }
+    // Every transparent control on the window asks for the part of the sky behind it: it is kept as a finished picture; only the strip at the top moves
+    const int Top_ = 124; Bitmap made; Bitmap madeWith;
     protected override void OnPaintBackground(PaintEventArgs e)
     {
-        var g = e.Graphics; Theme.Smooth(g);
+        if (Width <= 0 || Height <= 0) return;
+        if (made == null || made.Size != Size || madeWith != Bolts) { made?.Dispose(); made = new Bitmap(Width, Height, System.Drawing.Imaging.PixelFormat.Format32bppPArgb); madeWith = Bolts; using var g = Graphics.FromImage(made); Draw(g); }
+        var r = Rectangle.Intersect(e.ClipRectangle, ClientRectangle); e.Graphics.DrawImage(made, r, r, GraphicsUnit.Pixel);
+    }
+    void Draw(Graphics g)
+    {
+        Theme.Smooth(g);
         using (var b = new LinearGradientBrush(ClientRectangle, Theme.SkyTop, Theme.SkyBottom, 90f)) g.FillRectangle(b, ClientRectangle);
         // rings from an antenna in the top-right corner
         var c = new PointF(Width - 70, 58);
@@ -102,7 +110,14 @@ public class WaveBackground : Panel
         }
         if (Bolts != null) g.DrawImage(Bolts, new Rectangle(Width - 230, 30, 112, 46));
     }
-    protected override void Dispose(bool disposing) { if (disposing) timer.Dispose(); base.Dispose(disposing); }
+    protected override void Dispose(bool disposing) { if (disposing) { timer.Dispose(); made?.Dispose(); } base.Dispose(disposing); }
+}
+
+// A page: drawn as a whole before it is shown, not one control after the other
+public class PagePanel : Panel
+{
+    public PagePanel() { DoubleBuffered = true; BackColor = Color.Transparent; }
+    protected override CreateParams CreateParams { get { var p = base.CreateParams; p.ExStyle |= 0x02000000 /* WS_EX_COMPOSITED */; return p; } }
 }
 
 // Chunky rounded button with a glossy gradient and a "press" offset
@@ -151,8 +166,15 @@ public class CardPanel : Panel
     public CardPanel() { DoubleBuffered = true; ResizeRedraw = true; BackColor = Color.Transparent; }
     protected override void OnPaintBackground(PaintEventArgs e)
     {
-        base.OnPaintBackground(e);
-        var g = e.Graphics; Theme.Smooth(g);
+        if (Width <= 0 || Height <= 0) return;
+        if (made == null || made.Size != Size || look != (Accent, Band)) { made?.Dispose(); made = new Bitmap(Width, Height, System.Drawing.Imaging.PixelFormat.Format32bppPArgb); look = (Accent, Band); using var g = Graphics.FromImage(made); Draw(g); }
+        base.OnPaintBackground(e); var r = Rectangle.Intersect(e.ClipRectangle, ClientRectangle); e.Graphics.DrawImage(made, r, r, GraphicsUnit.Pixel);
+    }
+    Bitmap made; (Color, int) look;      // the finished card
+    protected override void Dispose(bool d) { if (d) made?.Dispose(); base.Dispose(d); }
+    void Draw(Graphics g)
+    {
+        Theme.Smooth(g);
         var r = new RectangleF(4, 2, Width - 8, Height - 10);
         Theme.Shadowed(g, r, 18, Theme.Card);
         if (Band > 0)
