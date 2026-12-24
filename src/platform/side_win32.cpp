@@ -123,6 +123,8 @@ void party(Graphics& g, const side::State& s, float u) {
         if (m.high > m.low) { const u32 e = m.exp < m.low ? m.low : m.exp > m.high ? m.high : m.exp; swprintf(t, 64, L"Next %u", m.high - e); row(50, L"EXP", t, (double)(e - m.low) / (m.high - m.low), Color(255, 240, 150, 60)); } else row(50, L"EXP", L"MAX", 1, Color(255, 240, 150, 60));
     }
 }
+const float MAP_W = 270, MAP_H = MAP_W * side::MAP[3] / side::MAP[2], MAP_ALL = HEAD + MAP_H + EDGE + 5; volatile bool g_map;      // the map of a dungeon: the frame; render.cpp puts the game's own map into it
+void map_frame(Graphics& g, float u) { board(g, MAP_ALL * u, u, L"Map"); box(g, DARK, 12.5f * u, (HEAD - 0.5f) * u, (MAP_W + 5) * u, (MAP_H + 5) * u, 5 * u); }
 void enemies(Graphics& g, const side::State& s, float u) {
     board(g, (HEAD + s.enemies * FOE + EDGE) * u, u, L"Enemies");
     for (int i = 0; i < s.enemies; ++i) {
@@ -174,9 +176,9 @@ DWORD WINAPI painter(void*) {
         const bool sized = memcmp(z, size, sizeof z) != 0 || sides != now || carded != cards; const double start = platform::time_seconds();
         const float room = (float)std::min(bx, w - bx - bw), pw = std::min(room * 0.92f, h * 0.49f), u = pw / 300; const bool wide = now > 1 && pw >= 150;
         if (sized) { put(0, paint(0, 0, w, h, [&](Graphics& g) { background(g, w, h, bx, bw, wide && cards, s); })); platform::log("side pictures: window %d x %d, panels %d wide, background in %.0f ms", w, h, wide ? (int)pw : 0, (platform::time_seconds() - start) * 1000); }
-        const bool face = faces(s), members = memcmp(s.m, was.m, sizeof s.m) != 0 || s.members != was.members, foes = memcmp(s.e, was.e, sizeof s.e) != 0 || s.enemies != was.enemies || s.battle != was.battle;
+        const bool face = faces(s), members = memcmp(s.m, was.m, sizeof s.m) != 0 || s.members != was.members, foes = memcmp(s.e, was.e, sizeof s.e) != 0 || s.enemies != was.enemies || s.battle != was.battle || s.map != was.map;
         if (sized || face || members) { const int ph = wide ? s.members ? (int)((HEAD + s.members * ROW + EDGE) * u) + 1 : 0 : 0; put(1, paint((int)((bx - pw) / 2), std::max(0, (h - ph) / 2), wide ? (int)pw + 1 : 0, ph, [&](Graphics& g) { party(g, s, u); })); }
-        if (sized || foes) { const int ph = wide && s.battle && s.enemies ? (int)((HEAD + s.enemies * FOE + EDGE) * u) + 1 : 0; put(2, paint(bx + bw + (int)((w - bx - bw - pw) / 2), (int)(by + 20 * u), wide ? (int)pw + 1 : 0, ph, [&](Graphics& g) { enemies(g, s, u); })); }
+        if (sized || foes) { const bool map = s.map && !s.battle; const int ph = wide && map ? (int)(MAP_ALL * u) + 1 : wide && s.battle && s.enemies ? (int)((HEAD + s.enemies * FOE + EDGE) * u) + 1 : 0; g_map = false; put(2, paint(bx + bw + (int)((w - bx - bw - pw) / 2), (int)(by + 20 * u), wide ? (int)pw + 1 : 0, ph, [&](Graphics& g) { if (map) map_frame(g, u); else enemies(g, s, u); })); g_map = map && ph > 0; }
         if (sized) { AcquireSRWLockExclusive(&g_shown); memcpy(g_paper_size, z, sizeof z); ReleaseSRWLockExclusive(&g_shown); } was = s; memcpy(size, z, sizeof z); sides = now; carded = cards;
     }
 }
@@ -193,4 +195,5 @@ bool side::take(int w, int h, int bx, int by, int bw, int bh, Layer out[3]) {
     if (memcmp(z, g_size, sizeof z)) { AcquireSRWLockExclusive(&g_lock); memcpy(g_size, z, sizeof z); ReleaseSRWLockExclusive(&g_lock); SetEvent(g_wake); }
     AcquireSRWLockShared(&g_shown); if (memcmp(g_paper_size, z, sizeof z)) { ReleaseSRWLockShared(&g_shown); return false; } for (int i = 0; i < 3; ++i) { const Paper& p = g_paper[i]; out[i] = {p.dots.data(), p.x, p.y, p.w, p.h, p.number}; } return true;
 }
+bool side::map_hole(float o[4]) { if (!g_map) return false; o[0] = 15.0f / 300; o[1] = (HEAD + 2) / MAP_ALL; o[2] = MAP_W / 300; o[3] = MAP_H / MAP_ALL; return true; }
 void side::give_back() { ReleaseSRWLockShared(&g_shown); }
