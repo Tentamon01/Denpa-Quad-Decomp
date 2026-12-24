@@ -11,9 +11,32 @@ static u32 g_shape; static u32 g_side[0x10000]; static u32 g_at, g_end;
 static void aside() { g_at = W(0x2f01a8); g_end = W(0x2f01ac); W(0x2f01a8) = (u32)(uintptr_t)g_side; W(0x2f01ac) = (u32)(uintptr_t)g_side + sizeof g_side; }
 static void back() { const u32 n = (W(0x2f01a8) - (u32)(uintptr_t)g_side) / 4; W(0x2f01a8) = g_at; W(0x2f01ac) = g_end; render::settings(g_side, n); }
 static u32 number_type(u32 t) { return t == 0x1400 ? 0 : t == 0x1401 ? 1 : t == 0x1402 ? 2 : 3; }
+// a cloud of particles. set: how they behave (+8 its description, +4c the list with their number, +74 size, +80 turn), streams: their arrays (28 bytes each from +38), two of each
+// because one is shown while the other is being filled
+static void particles(u32 r0, u32 element, u32 model, u32 shape) {
+    const u32 number = W(element + 0x18), ctx = W(r0 + 8), set = W(W(model + 0x22c) + number * 4), streams = W(W(model + 0x240) + number * 4), list = W(set + 0x4c), count = W(list + 0xcc);
+    const u32 about = W(set + 8); if (!count || !streams || !about) return;
+    W(ctx + 0x20) = W(W(model + 0x164) + W(element + 0x1c) * 4); aside(); fn_call(0x248B1C, ctx); back();
+    const u32 material = W(ctx + 8), side = B(streams + 0x30) ? 4 : 0, camera = W(ctx + 0xa4), world = model + 0x8c; render::program(render::PARTICLE, W(W(streams + 0x24)) & 0xffff, W(material + 0x1c));
+    const float move[4] = {*G<float>(shape + 0x20), *G<float>(shape + 0x24), *G<float>(shape + 0x28), 0}; render::constants_xyzw(6, 1, move);
+    static const float same[12] = {1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0};
+    if (B(about + 0x50)) { render::constants_xyzw(25, 3, G<float>(camera + 0x148)); render::constants_xyzw(28, 3, G<float>(camera + 0x178)); render::constants_xyzw(31, 3, same); render::constants_xyzw(34, 3, same); }      // they live in the world
+    else {      // they move along with the model
+        static float t[12]; const u32 at = (u32)(uintptr_t)t; fn_call(0x20344C, at, camera + 0x148, world); render::constants_xyzw(25, 3, t); const u32 inverse = fn_call(0x1C66F0, model);
+        fn_call(0x20344C, at, inverse, camera + 0x178); render::constants_xyzw(28, 3, t); render::constants_xyzw(31, 3, G<float>(inverse)); render::constants_xyzw(34, 3, G<float>(world));
+    }
+    const u32 extra = rel(about + 0x44); float v[12]{}; for (u32 k = 0; k < 3; ++k) { if (extra) v[k] = *G<float>(extra + 8 + k * 4); v[4 + k] = *G<float>(set + 0x74 + k * 4); v[8 + k] = *G<float>(set + 0x80 + k * 4); } render::constants_xyzw(37, 3, v);
+    render::Mesh m{}; for (render::Attribute& a : m.a) a.fixed[3] = 1;
+    for (u32 i = 0; i < W(streams + 0x34) && i < 16; ++i) {
+        const u32 s = streams + 0x38 + i * 28, what = W(s), n = B(s + 8); if (what > 8) continue; const u32 data = W(s + 0xc + (B(s + 9) ? side : 0)); if (!data) continue;
+        if (B(s + 9)) m.a[what] = {data, n * 4, 3, n, {0, 0, 0, 1}}; else for (u32 k = 0; k < n && k < 4; ++k) m.a[what].fixed[k] = *G<float>(data + k * 4);
+    }
+    m.wide = 1; m.strip = 3; m.count = count; m.indices = W(streams + 0x1f8 + side) + (extra && !B(extra + 4) ? (W(list + 0xc8) - count) * 2 : 0);
+    static int told = 0; if (told++ < 6) platform::log("particles: %u of %u, facing %x", count, W(list + 0xc8), W(W(streams + 0x24)) & 0xffff); render::mesh(m);
+}
 // r1: element of the drawing queue (+18 shape, +1c material, +28 which index list), r2: model
 SYS(2459C0) {
-    UNUSED; const u32 shape = rel(rel(W(r2 + 8) + 0xc8) + W(r1 + 0x18) * 4); if (!shape || W(shape) != 0x10000001) return 0;      // (0x10000002: particles)
+    UNUSED; const u32 shape = rel(rel(W(r2 + 8) + 0xc8) + W(r1 + 0x18) * 4); if (shape && W(shape) == 0x10000002) { particles(r0, r1, r2, shape); return 0; } if (!shape || W(shape) != 0x10000001) return 0;
     const u32 ctx = W(r0 + 8); g_shape = shape; W(ctx + 0x20) = W(W(r2 + 0x164) + W(r1 + 0x1c) * 4);
     aside(); fn_call(0x1E2E54, ctx); fn_call(0x248BBC, ctx, r1); fn_call(0x245F8C, r0, r2, shape, W(r1 + 0x28)); back(); return 0;
 }

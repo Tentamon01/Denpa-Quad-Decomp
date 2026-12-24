@@ -81,8 +81,8 @@ bool init() {
 #define X(r, n, a) n = (r(APIENTRY*) a)wglGetProcAddress(#n); if (!n) { platform::log("this graphics driver has no %s", #n); return false; }
     GL_LIST(X)
 #undef X
-    using namespace shaders; const char* vs[PROGRAMS] = {shaders::LAYOUT, shaders::WORDS, shaders::POSITION, shaders::COLOUR, shaders::TEXTURED, shaders::LIT, shaders::WINDOW, shaders::MODEL};
-    static const char* names[PROGRAMS] = {"layout", "text", "position", "colour", "textured", "lit", "window", "model"};
+    using namespace shaders; const char* vs[PROGRAMS] = {shaders::LAYOUT, shaders::WORDS, shaders::POSITION, shaders::COLOUR, shaders::TEXTURED, shaders::LIT, shaders::WINDOW, shaders::MODEL, shaders::PARTICLE};
+    static const char* names[PROGRAMS] = {"layout", "text", "position", "colour", "textured", "lit", "window", "model", "particle"};
     for (u32 i = 0; i < PROGRAMS; ++i) if (!(g_program[i] = build(HEAD, vs[i], FRAGMENT, names[i]))) return false;
     // both screens lie on their side in the original's memory: turn them upright
     g_present = build("#version 330 core\nout vec2 uv; uniform vec4 box; void main() { vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1); gl_Position = vec4(box.xy + p * box.zw, 0, 1); uv = vec2(p.y, 1.0 - p.x); }", "",
@@ -171,6 +171,11 @@ static void draw_mesh(const Mesh& m) {
         if (!A.address) { for (u32 i = 0; i < n; ++i, d += 36) memcpy(d, A.fixed, 16); continue; }
         auto copy = [&](auto kind) { typedef decltype(kind) K; const u8* s = G<u8>(A.address + lo * A.stride); for (u32 i = 0; i < n; ++i, d += 36, s += A.stride) { d[0] = d[1] = d[2] = 0; d[3] = 1; for (u32 k = 0; k < count; ++k) d[k] = (float)((const K*)s)[k]; } };
         switch (A.type & 3) { case 0: copy(s8()); break; case 1: copy(u8()); break; case 2: copy(s16()); break; default: copy(float()); }
+    }
+    if (m.strip == 3) {      // squares: four corners for every index, in the order of the list
+        static std::vector<float> w; w.resize(idx.size() * 4 * 36); std::vector<u32> q; q.reserve(idx.size() * 6);
+        for (u32 i = 0; i < idx.size(); ++i) { for (u32 k = 0; k < 4; ++k) memcpy(&w[(size_t)(i * 4 + k) * 36], &v[(size_t)idx[i] * 36], 144); for (u32 k : {0, 1, 2, 1, 3, 2}) q.push_back(i * 4 + k); }
+        v.swap(w); idx.swap(q);
     }
     glBindBuffer(GL_ARRAY_BUFFER_, g_vbo); glBufferData(GL_ARRAY_BUFFER_, v.size() * 4, v.data(), GL_STREAM_DRAW_); for (int a = 0; a < 9; ++a) { glEnableVertexAttribArray(a); glVertexAttribPointer(a, 4, GL_FLOAT, GL_FALSE, 9 * 16, (void*)(size_t)(a * 16)); }
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER_, g_ebo); glBufferData(GL_ELEMENT_ARRAY_BUFFER_, idx.size() * 4, idx.data(), GL_STREAM_DRAW_); glDrawElements(m.strip == 1 ? GL_TRIANGLE_STRIP : m.strip == 2 ? GL_TRIANGLE_FAN : GL_TRIANGLES, (GLsizei)idx.size(), GL_UNSIGNED_INT, nullptr);

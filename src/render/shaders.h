@@ -62,6 +62,29 @@ void main() { clear();
     if (own) { vec2 s = c[7].xy * ((flags & 2) != 0 ? c[32].yx : c[32].xy); }
     uv0 = vec3(dot(c[8], a), dot(c[9], a), 0); uv1 = vec2(dot(c[10], d), dot(c[11], d)); uv2 = vec2(dot(c[12], e), dot(c[13], e)); }
 )";
+// particles: every one is a square around its place. v: 0 place, 1 size, 2 turn, 3 colour, 4 opacity, 5-7 texture shift, size and turn, 8 second size.
+// b: which way they face: 1 with their own turn, 1+3 free, 1+2 flat towards the camera's direction, 4 upright; none: towards the screen
+static const char* PARTICLE = R"(
+void main() { clear(); vec2 size = c[38].xy * v1.xy * v8.xy; vec3 a = v2.xyz + c[39].xyz, C = cos(a), S = sin(a);
+    vec3 r9 = vec3(0), r10 = vec3(0), r11 = vec3(0), x, y, z = normalize(vec3(c[28].z, c[29].z, c[30].z));
+    if (b[1]) {
+        r9.x = C.z * C.y; r10.x = S.z * C.y; r11 = vec3(-S.y, S.x * C.y, C.x * C.y);
+        r9.y = C.z * S.x * S.y - C.x * S.z; r10.z = C.x * S.z * S.y - S.x * C.z; r9.z = C.x * C.z * S.y + S.x * S.z; r10.y = S.x * S.z * S.y + C.x * C.z;
+    }
+    if (b[3]) { x = turn(25, size.x * vec3(r9.x, r10.x, r11.x)); y = turn(25, size.y * vec3(r9.y, r10.y, r11.y)); }
+    else if (b[2]) {
+        x = vec3(r9.x, r10.x, r11.x); y = vec3(r9.y, r10.y, r11.y); vec3 k = cross(y, z); z = cross(k, y);
+        float l = inversesqrt(dot(x, x)); x = normalize(cross(y, z)) * l; x = size.x * turn(25, x); y = size.y * turn(25, y);
+    } else {
+        y = b[4] ? vec3(0, 1, 0) : normalize(vec3(c[28].y, c[29].y, c[30].y)); vec3 k = cross(y, z); y = cross(z, k); x = cross(y, z);
+        x = size.x * turn(25, normalize(x)); y = size.y * turn(25, normalize(y));
+        vec3 p = x, q = y; x = vec3(C.z * p.x - S.z * p.y, S.z * p.x + C.z * p.y, 0); y = vec3(C.z * q.x - S.z * q.y, S.z * q.x + C.z * q.y, 0);
+    }
+    vec3 e = rows3(90, vec4(rows3(34, vec4(c[6].xyz + v0.xyz, 1)), 1)) - c[37].x * x - c[37].y * y; view = vec4(-e, -1); quat = vec4(0); col = vec4(v3.xyz, v4.x);
+    int n = gl_VertexID & 3; float right = (n & 1) == 0 ? 1.0 : -1.0, up = (n & 2) == 0 ? 1.0 : -1.0; place(rows(86, vec4(e + right * x + up * y, 1)));
+    float s = sin(v7.x), k = cos(v7.x); vec4 t = vec4(-v6.x * s, v6.y * k, v6.x * k, v6.y * s); vec2 m = vec2(-0.5 - v5.x, -0.5 + v5.y), w = 0.5 + t.xy * m.y + t.zw * m.x;
+    if (up > 0.0) w += t.xy; if (right > 0.0) w += t.zw; uv0 = vec3(rows3(11, vec4(w, 0, 1)).xy, 0); uv1 = uv0.xy; }
+)";
 // 3D models. b: 1 smooth skin, 2 rigid skin, 5 half-sphere light, 6 its shadowing, 7 vertex alpha, 8 four weights, 9-11 texture maps, 12 vertex lights, 13/14 second and third texture, 15 quaternion in use
 static const char* MODEL = R"(
 vec4 frame(vec3 n) { if (n.z > -0.9999) { float r = inversesqrt(0.5 * (1.0 + n.z)); return vec4(0.5 * n.xy * r, 1.0 / r, 0); } return vec4(1, 0, 0, 0); }
