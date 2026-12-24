@@ -7,7 +7,7 @@ bool init(const char* title, int width, int height);   // window + OpenGL contex
 bool pump();                                           // handle window messages; false when the window was closed
 void gl_take(); void gl_release();                     // OpenGL belongs to one thread at a time
 void window_size(int* w, int* h);
-struct Boxes { int ux, uy, uw, uh, lx, ly, lw, lh; bool one; };      // the upper and the lower screen in the window, from its top left; one: the layout with a large upper screen
+struct Boxes { int ux, uy, uw, uh, lx, ly, lw, lh; int mx, my, mw, mh; bool one; };      // the upper and the lower screen in the window, from its top left; one: the layout with a large upper screen
 Boxes boxes(int w, int h);                             // for a window of this size (option [picture] layout; a narrow window has the original's layout)
 void present();                                        // swap buffers
 Input input();

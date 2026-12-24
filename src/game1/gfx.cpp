@@ -43,7 +43,7 @@ static void refresh() {                                         // shows both sc
     int w, h; platform::window_size(&w, &h); static const char* const times = getenv("DENPA_PORTRAIT_SCALE"); if (times && getenv("DENPA_PORTRAITS")) render::set_scale((u32)atoi(times));      // portrait mode for the panels beside the screens
     {   // the pictures' size: as many times the original as the window needs, or what the player chose; smooth edges: twice that
         static int seen = 0, same = 0; same = h == seen ? same + 1 : 0; seen = h; if (same == 0 || same == 20 || same % 60 == 0) if (!getenv("DENPA_PORTRAITS") && (h > 0 || options::detail()) && (same >= 20 || options::detail())) {
-            int k = options::detail() ? options::detail() : (platform::boxes(w, h).uh + 239) / 240; if (options::smooth_edges()) k = k * 2 > 8 && k < 8 ? 8 : k * 2; render::set_scale((u32)(k < 1 ? 1 : k > 8 ? 8 : k));
+            int k = options::detail() ? options::detail() : (platform::boxes(w, h).mh + 239) / 240; if (options::smooth_edges()) k = k * 2 > 8 && k < 8 ? 8 : k * 2; render::set_scale((u32)(k < 1 ? 1 : k > 8 ? 8 : k));
         }
     }
     render::present(w, h); platform::present();
