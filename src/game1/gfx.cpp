@@ -19,36 +19,56 @@ static void done(u32 q, int id) {
     u8* b = G<u8>(q); const bool refresh = id == SIG_TOP || id == SIG_BOTTOM; if (refresh && b[1] >= 24) { static int told = 0; if (told++ < 3) platform::log("the game is busy: a refresh signal is left out"); return; }
     if (b[1] >= 0x34) platform::log("graphics signal %d is lost: the queue is full", id); else { b[12 + (b[0] + b[1]) % 0x34] = (u8)id; ++b[1]; } os_signal(g_gfx_event); }
 static u32 g_count[5]; static double g_time[2], g_longest;      // seconds spent drawing: the game's requests, showing the window
-void pc_graphics_requests() {
-    const u32 q = shared_addr(g_gfx_memory); if (!q) return; u8* h = G<u8>(q + 0x800);
-    for (int n = 0; n < 15 && h[1] && !(h[3] & 1); ++n) {
-        const u32* e = G<u32>(q + 0x820 + (h[0] % 15) * 32); const u32 kind = e[0] & 0xff; --h[1]; h[0] = (u8)((h[0] + 1) % 15); if (kind < 5) ++g_count[kind];
-        static int shown = 0; if (shown++ < 40 || render::trace) platform::log("graphics request %u: %08x %08x %08x %08x %08x %08x %08x", kind, e[1], e[2], e[3], e[4], e[5], e[6], e[7]);
-        switch (kind) {
-        case 0: memcpy(G<u8>(e[2]), G<u8>(e[1]), e[3]); render::textures_changed(); done(q, SIG_DMA); break;
-        case 1: { const double t = platform::time_seconds(); platform::gl_take(); const double u = platform::time_seconds(); render::run(G<u8>(e[1]), e[2]); platform::gl_release(); const double v = platform::time_seconds(); g_time[0] += v - t; g_time[1] += u - t; if (v - t > g_longest) g_longest = v - t; } done(q, SIG_DRAWN); break;
-        case 2: platform::gl_take(); for (int k = 1; k < 7; k += 3) if (e[k]) { render::clear_colour(e[k], e[k + 1]); render::clear_depth(e[k], (e[k + 1] & 0xffffff) / 16777215.0f, e[k + 1] >> 24); } platform::gl_release();
-                done(q, e[1] ? SIG_FILL0 : SIG_FILL1); break;      // one signal, also for two areas: the game counts signals to know how far its list is
-        case 3: render::textures_changed(); platform::gl_take(); render::show(e[1], (e[3] >> 16) == 320); platform::gl_release(); done(q, SIG_COPY); break;
-        case 4: platform::gl_take(); if (e[4] >> 16) render::store(e[1], e[2], e[3], (e[4] & 0xffff) * 16, (e[4] >> 16) * 16, (e[5] & 0xffff) * 16, (e[5] >> 16) * 16);
-                else render::save(e[1], e[2], e[3], (e[5] & 0xffff) * 16, (e[5] >> 16) * 16); platform::gl_release(); done(q, SIG_COPY); break;
-        default: break;
+// Like the console's graphics unit this runs beside the program: a thread that draws while the game goes on, and reports what is finished. The game leaves the memory it gave alone until then.
+extern char g_picture[300];
+static const HANDLE g_work = CreateEventA(nullptr, FALSE, FALSE, nullptr); static volatile LONG g_refresh, g_save; static char g_save_as[300];      // (a picture asked for: written by the screen's thread, done by the drawing thread)
+static void carry_out(const u32* e) {
+    switch (e[0] & 0xff) {
+    case 0: memcpy(G<u8>(e[2]), G<u8>(e[1]), e[3]); render::textures_changed(); break;
+    case 1: render::run(G<u8>(e[1]), e[2]); break;
+    case 2: for (int k = 1; k < 7; k += 3) if (e[k]) { render::clear_colour(e[k], e[k + 1]); render::clear_depth(e[k], (e[k + 1] & 0xffffff) / 16777215.0f, e[k + 1] >> 24); } break;
+    case 3: render::textures_changed(); render::show(e[1], (e[3] >> 16) == 320); break;
+    case 4: if (e[4] >> 16) render::store(e[1], e[2], e[3], (e[4] & 0xffff) * 16, (e[4] >> 16) * 16, (e[5] & 0xffff) * 16, (e[5] >> 16) * 16);
+            else render::save(e[1], e[2], e[3], (e[5] & 0xffff) * 16, (e[5] >> 16) * 16); break;
+    default: break;
+    }
+}
+static void refresh() {                                         // shows both screens in the window
+    int w, h; platform::window_size(&w, &h); render::present(w, h); platform::present(); static u32 frame = 0; ++frame;
+    static const char* pic = getenv("DENPA_PICTURE"); static const u32 every = getenv("DENPA_EVERY") ? (u32)atoi(getenv("DENPA_EVERY")) : 60;      // for tests: pictures of the window
+    if (pic && frame % every == 0) { char n[300]; snprintf(n, sizeof n, "%s_%05u.bmp", pic, frame); render::save_picture(n); }
+    if (InterlockedExchange(&g_save, 0)) render::save_picture(g_save_as);
+}
+static DWORD WINAPI graphics_thread(void*) {
+    platform::gl_take(); os::urgent_thread();
+    for (;;) {
+        WaitForSingleObject(g_work, INFINITE);
+        for (;;) {
+            if (InterlockedExchange(&g_refresh, 0)) { const double t = platform::time_seconds(); refresh(); g_time[1] += platform::time_seconds() - t; }
+            u32 e[8]; os::enter(); const u32 q = shared_addr(g_gfx_memory); u8* h = q ? G<u8>(q + 0x800) : nullptr; const bool got = h && h[1] && !(h[3] & 1);
+            if (got) { memcpy(e, G<u8>(q + 0x820 + (h[0] % 15) * 32), sizeof e); --h[1]; h[0] = (u8)((h[0] + 1) % 15); }
+            os::leave(); if (!got) break;
+            const u32 kind = e[0] & 0xff; if (kind < 5) ++g_count[kind];
+            static int shown = 0; if (shown++ < 40 || render::trace) platform::log("graphics request %u: %08x %08x %08x %08x %08x %08x %08x", kind, e[1], e[2], e[3], e[4], e[5], e[6], e[7]);
+            const double t = platform::time_seconds(); carry_out(e); const double d = platform::time_seconds() - t; g_time[0] += d; if (d > g_longest) g_longest = d;
+            os::enter();
+            if (kind == 0) done(q, SIG_DMA); else if (kind == 1) done(q, SIG_DRAWN); else if (kind == 2) done(q, e[1] ? SIG_FILL0 : SIG_FILL1);      // one signal, also for two areas: the game counts signals to know how far its list is
+            else if (kind < 5) done(q, SIG_COPY);
+            os::leave();
         }
     }
 }
+void pc_graphics_requests() { static const HANDLE t = CreateThread(nullptr, 16 << 20, graphics_thread, nullptr, STACK_SIZE_PARAM_IS_A_RESERVATION, nullptr); (void)t; SetEvent(g_work); }
 // 60 times a second: both screens have been shown
 #ifdef DENPA_CALLS_BUILD
 extern "C" void calls_frame(u32);      // test build that counts calls
 #else
 static void calls_frame(u32) {}
 #endif
-extern char g_picture[300];
 void pc_vblank() {
     const u32 q = shared_addr(g_gfx_memory); static u32 frame = 0; ++frame;  calls_frame(frame);
-    int w, h; platform::window_size(&w, &h); platform::gl_take(); render::present(w, h); platform::present();
-    static const char* pic = getenv("DENPA_PICTURE"); static const u32 every = getenv("DENPA_EVERY") ? (u32)atoi(getenv("DENPA_EVERY")) : 60;      // for tests: pictures of the window
-    if (pic && frame % every == 0) { char n[300]; snprintf(n, sizeof n, "%s_%05u.bmp", pic, frame); render::save_picture(n); }
-    if (g_picture[0]) render::save_picture(g_picture); platform::gl_release();
+    if (g_picture[0] && !g_save) { memcpy(g_save_as, g_picture, sizeof g_save_as); InterlockedExchange(&g_save, 1); }
+    InterlockedExchange(&g_refresh, 1); pc_graphics_requests();
     static const char* heap = getenv("DENPA_HEAP");      // for tests: DENPA_HEAP=<file>, written at frame DENPA_HEAP_AT
     if (heap && frame == (u32)atoi(getenv("DENPA_HEAP_AT"))) if (FILE* f = fopen(heap, "wb")) {
         static const u8 zero[4096] = {}; for (u32 page = 0x08000000; page < 0x0C000000; page += 4096) { MEMORY_BASIC_INFORMATION m; fwrite(VirtualQuery(G<u8>(page), &m, sizeof m) && m.State == MEM_COMMIT ? G<u8>(page) : zero, 1, 4096, f); } fclose(f);
@@ -56,7 +76,7 @@ void pc_vblank() {
     // for tests: DENPA_TRACE=<frame>[:<last frame>:<step>] lists everything drawn in that frame and the next two, or in every <step>th frame up to the last
     static u32 trace[3]; static const int traced = getenv("DENPA_TRACE") ? sscanf(getenv("DENPA_TRACE"), "%u:%u:%u", &trace[0], &trace[1], &trace[2]) : 0;
     if (traced) { const bool was = render::trace; render::trace = frame >= trace[0] && (traced < 3 ? frame < trace[0] + 3 : frame <= trace[1] && (frame - trace[0]) % (trace[2] ? trace[2] : 1) == 0); if (render::trace && !was) platform::log("== frame %u", frame); }
-    if (frame % 300 == 0) { platform::log("frame %u: %u copies, %u lists, %u fills, %u transfers, %u draws; %.1f ms drawing, %.1f ms switching, longest %.1f", frame, g_count[0], g_count[1], g_count[2], g_count[3], render::drawn, g_time[0] / 0.3, g_time[1] / 0.3, g_longest * 1000); g_time[0] = g_time[1] = g_longest = 0; }
+    if (frame % 300 == 0) { platform::log("frame %u: %u copies, %u lists, %u fills, %u transfers, %u draws; %.1f ms drawing, %.1f ms showing, longest %.1f", frame, g_count[0], g_count[1], g_count[2], g_count[3], render::drawn, g_time[0] / 0.3, g_time[1] / 0.3, g_longest * 1000); g_time[0] = g_time[1] = g_longest = 0; }
     void pc_pad(); pc_pad(); void pc_look(); pc_look();
     if (q && g_gfx_event) { done(q, SIG_TOP); done(q, SIG_BOTTOM); }
 }

@@ -6,6 +6,7 @@ bool reserve();                          // takes the address range the game's d
 bool load(const char* code_path);        // reads the data into it
 const char* name_of(u32 addr);           // decompiled function registered under an original address, or null
 void report(const char* why, void* context);   // prints who called whom, by function name
+    int places(u32 thread, u32* pcs, int most); void print_places(const u32* pcs, int n);      // where a thread is; its callers
 void report_threads();
 void install_crash_report();
 void watch(u32 address);                 // for tests: reports every place that writes to this address

@@ -63,6 +63,10 @@ inline u32 scratch_addr(int slot) { static thread_local u32 buf[16][4]; return (
 #endif
 
 
+#ifndef DENPA_ORACLE
+namespace os { extern volatile s32 best_waiting; void give_way_to_better(); }      // platform/os.h
+#endif
+
 // The local variables of a machine-generated function that live in memory (their address is taken or they are stack arguments of a callee): one block per activation, so
 // nested generated functions never share it (`incoming`: how many of the bytes, at the top, are copies of the function's own stack arguments). Oracle: below the guest stack pointer (leaving the 0x100 bytes scratch_addr uses free); standalone: a small stack of its own.
 struct Frame {
@@ -79,7 +83,7 @@ struct Frame {
     struct Area { alignas(8) u8 mem[256 * 1024]; u32 top = sizeof(mem); };
     static Area& area() { static thread_local Area a; return a; }
     u32 old;
-    explicit Frame(u32 size, u32 incoming = 0) : old(area().top) { Area& a = area(); size = (size + 7) & ~7u; if (size > a.top) abort(); a.top -= size; addr = (u32)(uintptr_t)(a.mem + a.top); }
+    explicit Frame(u32 size, u32 incoming = 0) : old(area().top) { if (os::best_waiting != 0x7fffffff) os::give_way_to_better(); Area& a = area(); size = (size + 7) & ~7u; if (size > a.top) abort(); a.top -= size; addr = (u32)(uintptr_t)(a.mem + a.top); }
     ~Frame() { area().top = old; }
 #endif
     Frame(const Frame&) = delete; Frame& operator=(const Frame&) = delete;

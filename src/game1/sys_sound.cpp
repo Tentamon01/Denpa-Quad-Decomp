@@ -28,7 +28,7 @@ SYS(23AE44) { UNUSED; const u32 n = (a4 & 0xffff) / 2; for (u32 i = 0; i < n; ++
 SYS(23AEAC) { UNUSED; if (!g_ready) g_ready = os::make(os::Event, 1); W(r1) = os::dup(g_ready); return 0; }
 SYS(23AF1C) { UNUSED; W(r2) = (u32)(uintptr_t)tables() + r1 * 2; return 0; }
 // ---- the output: the step thread fills a ring, the sound device (or, without one, the clock) empties it ----
-static const u32 RING = 8192, AHEAD = 1120;                                 // samples; how much is kept ready for the device (34 ms)
+static const u32 RING = 8192, AHEAD = 1120, AHEAD_MOST = 3200;              // samples; how much is kept ready for the device: 34 ms, and more (up to 98 ms) on a PC where that has not been enough
 static s16 g_ring[RING * 2]; static std::atomic<u32> g_made{0}, g_taken{0}, g_missed{0};
 static void take(void*, s16* out, u32 n) {
     const u32 t = g_taken, have = g_made - t, k = have < n ? have : n;
@@ -43,6 +43,7 @@ static void to_file(const s16* d) {                                         // f
     fwrite(d, 4, voices::STEP, f); n += voices::STEP;
 }
 static const u32 DRIVER = 0x3401b0;                                         // the library's object for the sound unit
+static s16 g_last[voices::STEP * 2];
 static void step() {                                                        // one piece of sound; runs with the right to run game code
     s16 out[voices::STEP * 2]; const u32 turn = *G<u16>(DRIVER + 0x131c) & 1; const u32 now = DRIVER + 0x12f0 + turn * 8, next = DRIVER + 0x12f0 + (turn ^ 1) * 8;
     static s32 returns[2][4][voices::STEP], sends[2][4][voices::STEP]; memset(sends, 0, sizeof sends);
@@ -56,17 +57,18 @@ static void step() {                                                        // o
         }
     }
     const u16 pass = *G<u16>(DRIVER + 0x131a); if (const u32 a = W(DRIVER + 0x1098 + (1 & ~pass) * 4)) *G<u16>(a) = pass ? pass : 1;       // "a new piece has been played"
-    const u32 m = g_made; for (u32 i = 0; i < voices::STEP * 2; ++i) g_ring[(m * 2 + i) % (RING * 2)] = out[i]; g_made = m + voices::STEP; to_file(out);
+    const u32 m = g_made; for (u32 i = 0; i < voices::STEP * 2; ++i) g_ring[(m * 2 + i) % (RING * 2)] = out[i]; g_made = m + voices::STEP; memcpy(g_last, out, sizeof g_last);
     if (g_event) os_signal(g_event);
 }
 static DWORD WINAPI step_thread(void*) {
-    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL);
+    SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL); os::urgent_thread();
     const bool device = !platform::test_run() && platform::audio_start(voices::RATE, take, nullptr), report = getenv("DENPA_SOUND_REPORT") != nullptr;
     const double start = platform::time_seconds(); double worst = 0, sum = 0, said = start; u32 steps = 0, late = 0;
     for (;;) {
         if (!device) { const u32 due = (u32)((platform::time_seconds() - start) * voices::RATE); if ((s32)(due - g_taken) > 0) g_taken = (s32)(due - g_made) > 0 ? g_made.load() : due; }
-        if (g_made - g_taken >= AHEAD) { Sleep(1); continue; }
-        const double t = platform::time_seconds(); os::enter(); const u16 before = *G<u16>(DRIVER + 0x131a); step(); os::leave();
+        static u32 ahead = AHEAD, missed = 0; if (g_missed != missed) { if (g_made > voices::RATE && ahead < AHEAD_MOST) ahead += voices::STEP * 2; missed = g_missed; }
+        if (g_made - g_taken >= ahead) { Sleep(1); continue; }
+        const double t = platform::time_seconds(); os::enter(); const u16 before = *G<u16>(DRIVER + 0x131a); step(); os::leave(); to_file(g_last);
         while (*(volatile u16*)G<u16>(DRIVER + 0x131a) == before && platform::time_seconds() - t < 0.02) Sleep(0);                          // the library's turn
         const double d = platform::time_seconds() - t; sum += d; if (d > worst) worst = d; ++steps; late += d >= 0.02;
         if (report && t - said > 10) { platform::log("sound: %u steps, %.2f ms each, worst %.1f ms, %u without an answer, %u samples missing", steps, sum / steps * 1000, worst * 1000, late, (u32)g_missed); said = t; steps = late = 0; sum = worst = 0; }

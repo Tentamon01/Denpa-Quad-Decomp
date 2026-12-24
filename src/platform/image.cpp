@@ -35,6 +35,21 @@ void image::report_threads() {      // what every thread is doing
         SuspendThread(h); GetThreadContext(h, &c); ResumeThread(h); fprintf(stderr, "thread %lu\n", t.th32ThreadID); walk(&c);
     }
 }
+int image::places(u32 thread, u32* pcs, int most) {
+    const HANDLE h = OpenThread(THREAD_ALL_ACCESS, FALSE, thread); if (!h) return 0; CONTEXT c{}; c.ContextFlags = CONTEXT_FULL; int n = 0; SuspendThread(h);
+    if (GetThreadContext(h, &c)) { pcs[n++] = c.Eip; const u32* bp = (const u32*)c.Ebp; MEMORY_BASIC_INFORMATION mi;
+        while (n < most && VirtualQuery(bp, &mi, sizeof mi) && mi.State == MEM_COMMIT && !(mi.Protect & (PAGE_NOACCESS | PAGE_GUARD))) { pcs[n++] = bp[1]; bp = (const u32*)bp[0]; } }
+    ResumeThread(h); CloseHandle(h); return n;
+}
+void image::print_places(const u32* pcs, int n) {
+    const HANDLE p = GetCurrentProcess(); static bool ready = false; if (!ready) { SymSetOptions(SYMOPT_UNDNAME | SYMOPT_LOAD_LINES); SymInitialize(p, nullptr, TRUE); ready = true; }
+    for (int i = 0, k = 0; i < n && k < 9; ++i) {
+        char b[sizeof(SYMBOL_INFO) + 256]; SYMBOL_INFO* s = (SYMBOL_INFO*)b; memset(b, 0, sizeof b); s->SizeOfStruct = sizeof(SYMBOL_INFO); s->MaxNameLen = 255; DWORD64 d = 0;
+        if (!SymFromAddr(p, pcs[i], &d, s) || strstr(s->Name, "FnThunk") || strstr(s->Name, "fn_call")) continue;
+        fprintf(stderr, " < %.40s", s->Name); ++k;
+    }
+    fprintf(stderr, "\n");
+}
 static void walk(void* ctx) {
     const HANDLE p = GetCurrentProcess(); static bool ready = false; if (!ready) { SymSetOptions(SYMOPT_UNDNAME | SYMOPT_LOAD_LINES); SymInitialize(p, nullptr, TRUE); ready = true; }
     CONTEXT c; if (ctx) c = *(CONTEXT*)ctx; else { memset(&c, 0, sizeof c); c.ContextFlags = CONTEXT_FULL; RtlCaptureContext(&c); }
@@ -87,7 +102,7 @@ static DWORD WINAPI watch_threads(void*) {
 }
 void image::watch(u32 address) { const bool first = !g_watch; g_watch = address; if (first) { AddVectoredExceptionHandler(1, on_write); CloseHandle(CreateThread(nullptr, 0, watch_threads, nullptr, 0, nullptr)); } }
 void image::install_crash_report() { SetUnhandledExceptionFilter(on_crash); if (const char* w = getenv("DENPA_WATCH")) watch(strtoul(w, nullptr, 16)); }
-void guest_unimplemented(u32 addr) { char b[96]; snprintf(b, sizeof b, "not decompiled yet: function %06x", addr); image::report(b, nullptr); TerminateProcess(GetCurrentProcess(), 3); }
+void guest_unimplemented(u32 addr) { char b[96]; snprintf(b, sizeof b, "not decompiled yet: function %06x", addr); if (*(u32*)0x3157e4) fprintf(stderr, "the game reported error %08x at %08x\n", *(u32*)0x3157e4, *(u32*)0x3157e8); image::report(b, nullptr); TerminateProcess(GetCurrentProcess(), 3); }
 GuestFn fn_lookup(u32 a) {
     if (a >= LO && a < CODE_END && !(a & 3) && g_fn[(a - LO) / 4]) return g_fn[(a - LO) / 4];
     guest_unimplemented(a); return nullptr;

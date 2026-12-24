@@ -2,18 +2,21 @@
 
 A PC program written in C++ that is being made out of the first Denpa Men game (3DS). It is not finished.
 
-**State (23 December 2026, evening):** the first part of the game can be played. NEW GAME runs through the opening (finding the first Denpa Man with the camera, the island, the story); LOAD GAME continues a saved game. On the island map
-places can be chosen with the stick or the pen. In the Antenna Tower Denpa Men can be found, caught and sent to the house, and the party screen opens. The dungeons and battles have not been tried yet. There is no sound yet.
+**State (24 December 2026):** the first game can be played from NEW GAME through the main story to the credits, and through the dungeons and bosses that open after them, with sound. Dungeons, battles, status ailments, catching,
+shops, equipment and saving have been tried on the way, mostly with simulated input. Not everything has been walked through yet.
 Where the program needs a function that has not been written, it stops and shows its address.
 
 ## What you need
 Your own, decrypted copy of the game. Nothing of the game is in this repository: no files, pictures, sounds, text or data tables. Windows, a graphics card with OpenGL 3.3, and Visual Studio's C++ tools to build it.
 
     .\build.ps1                                                   builds build\denpa_decomp1.exe (32-bit)
-    build\denpa_decomp1.exe <folder> <game file>                  <folder> holds code.bin, unpacked from the game with the tools of the main repository
+    .\launcher\build.ps1                                          builds the launcher (.NET 10) and puts it into dist\ together with the game program
+    build\denpa_decomp1.exe <folder> <game file>                  without the launcher: <folder> holds code.bin, unpacked from the game with the tools of the main repository
+
+In the launcher choose your game file once ("File..."); it takes out what it needs. Volumes for music and effects are on its Options page.
 
 Saves go to `save` inside the build folder.
-Keys: arrows, Z = A, X = B, A = X, S = Y, Q = L, E = R, Enter = Start, Shift = Select. The left mouse button is the pen on the lower screen. Game pads: buttons by position.
+Keys: arrows, Z = A, X = B, A = X, S = Y, Q = L, E = R, Enter = Start, Shift = Select. F5/F6: music quieter/louder, F7/F8: effects. The left mouse button is the pen on the lower screen. Game pads: buttons by position.
 The console's camera is replaced by a drawn room around the player. To turn: hold the right mouse button and move the mouse, or use the right stick. The networks the game looks for are made up from the date.
 Tried so far, with simulated input: A, the stick, the pen and turning. The other keys and a real pad or mouse have not been tried.
 
@@ -30,7 +33,8 @@ These points should be known, though:
 ## Layout
 - `src/platform/`  window, input, threads, files, memory: Windows in place of the console's system.
 - `src/render/`    the renderer (OpenGL).
-- `src/ctr/`       basic types and the console's file formats (resource packs, sound archives), a sequencer and a mixer (not connected yet).
+- `src/ctr/`       basic types and the console's file formats (resource packs, sound archives), the voice mixer that plays what the game's own sound library asks for.
+- `launcher/`      the launcher (C#).
 - `src/game1/`     the game. `auto_*.cpp`: machine-made. `sys*.cpp`, `gfx*.cpp`: written by hand in place of the console's libraries. The others: decompiled by hand. A comment above a function gives its original address.
 - `tools/`         helpers to unpack and disassemble a copy of the game.
 
