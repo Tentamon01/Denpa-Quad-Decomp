@@ -32,7 +32,7 @@ struct Track {
 };
 struct Sequencer {
     const Csar* arc; Mixer* mixer; std::mutex lock;
-    struct Song : std::enable_shared_from_this<Song> { std::vector<u8> data; std::vector<Bank> banks; std::vector<u32> bank_files; std::vector<u32> start_tracks; Track tracks[16]; float tempo = 120, tpb = 48; double tick_acc = 0; bool running = false; float volume = 1; };
+    struct Song : std::enable_shared_from_this<Song> { std::vector<u8> data; bool sets = false; std::vector<Bank> banks; std::vector<u32> bank_files; std::vector<u32> start_tracks; Track tracks[16]; float tempo = 120, tpb = 48; double tick_acc = 0; bool running = false; float volume = 1; };
     std::vector<std::shared_ptr<Song>> songs; std::vector<NoteVoice> voices;
     std::map<u64, std::unique_ptr<Wave>> waves; std::map<u32, std::unique_ptr<Bank>> bankcache;
     double elapsed = 0; u32 age = 0; SeqMess mess;
@@ -108,7 +108,8 @@ static u32 varint(const std::vector<u8>& d, u32& p) { u32 v = 0; for (;;) { if (
 static void note_on(Sequencer* s, Sequencer::Song& song, int ti, int key, int vel, u32 len_ticks, u32 rate) {
     Track& t = song.tracks[ti]; int k = key + t.transpose; if (k < 0 || k > 127) return;
     const Bank* b = nullptr; const Region* r = nullptr;
-    for (const Bank& bk : song.banks) if ((r = bank_find(bk, t.prg, k, vel))) { b = &bk; break; }
+    if (song.sets) { const u32 n = (u32)t.prg / 64; if (n < song.banks.size() && (r = bank_find(song.banks[n], t.prg % 64, k, vel))) b = &song.banks[n]; }
+    else for (const Bank& bk : song.banks) if ((r = bank_find(bk, t.prg, k, vel))) { b = &bk; break; }
     static const bool dbg = getenv("DENPA_DEBUG_SEQ") != nullptr;
     if (!r || r->wave_id >= b->waves.size()) { if (dbg) printf("note lost: track %d program %d key %d velocity %d: no region\n", ti, t.prg, k, vel); return; }
     const Wave* w = get_wave(s, b->waves[r->wave_id].archive_item, b->waves[r->wave_id].index);
@@ -211,13 +212,15 @@ static void run_track(Sequencer* s, Sequencer::Song& song, int ti, u32 rate) {
     }
     if (t.wait <= 0) t.active = false;                                           // it only goes round in a circle (a corrupted song)
 }
-bool seq_start_sound(Sequencer* s, u32 sound_id, float volume, const SeqMess* mess) {
+bool seq_start_sound(Sequencer* s, u32 sound_id, float volume, const SeqMess* mess, const std::vector<u8>* own, const std::vector<u32>* sets) {
     SeqSoundInfo si; if (!csar_sequence_sound(*s->arc, sound_id, si)) return false;
     u32 size; const u8* f = csar_file(*s->arc, si.file_id, &size); if (!f || memcmp(f, "CSEQ", 4)) return false;
     const u8* data = nullptr; u32 dsz = 0;
     for (u32 i = 0, n = rd16(f + 0x10); i < n; ++i) { const u8* e = f + 0x14 + 12 * i; if (rd16(e) == 0x5000) { data = f + rd32(e + 4) + 8; dsz = rd32(e + 8) - 8; } }
     if (!data) return false;
     std::shared_ptr<Sequencer::Song> song = std::make_shared<Sequencer::Song>(); song->data.assign(data, data + dsz); song->data.resize(dsz + 16, 0xff); song->volume = volume;
+    if (own) { song->data = *own; song->data.resize(own->size() + 16, 0xff); si.start_offset = 0; }
+    if (sets) { si.bank_files.clear(); song->sets = true; for (u32 id : *sets) { SeqSoundInfo o; if (!csar_sequence_sound(*s->arc, id, o) || o.bank_files.empty()) return false; si.bank_files.push_back(o.bank_files[0]); } }
     for (u32 bf : si.bank_files) { u32 bs; const u8* bd = csar_file(*s->arc, bf, &bs); Bank b; if (!bd || !bank_parse(bd, bs, b)) return false; song->banks.push_back(std::move(b)); }
     s->mess = mess ? *mess : SeqMess(); g_random = s->mess.seed | 1; if (s->mess.strength > 0) { if (s->mess.notes) mess_song(song->data, si.start_offset, s->mess); if (s->mess.instruments) mess_banks(song->banks, s->mess); }
     Track& t0 = song->tracks[0]; t0.active = true; t0.pc = si.start_offset;

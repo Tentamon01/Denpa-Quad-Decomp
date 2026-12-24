@@ -12,7 +12,7 @@ struct Sequencer;
 struct SeqMess { u32 seed = 0; int strength = 0; bool notes = true, instruments = true, samples = true; };
 Sequencer* seq_create(const Csar* archive, Mixer* mixer);
 void  seq_destroy(Sequencer*);
-bool  seq_start_sound(Sequencer*, u32 sound_id, float volume, const SeqMess* mess = nullptr);     // starts a sequence sound (from the archive's INFO); false if it is not one or a file cannot be read
+bool  seq_start_sound(Sequencer*, u32 sound_id, float volume, const SeqMess* mess = nullptr, const std::vector<u8>* own = nullptr, const std::vector<u32>* sets = nullptr);     // starts a sequence sound (from the archive's INFO); false if it is not one or a file cannot be read. own: sequence commands to play in place of the song's, with its instruments; with sets (sounds): instrument n is number n % 64 of the sound sets[n / 64]
 void  seq_stop_all(Sequencer*);
 bool  seq_playing(Sequencer*);
 float seq_seconds(Sequencer*);                                      // time since the first start

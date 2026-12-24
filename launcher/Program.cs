@@ -29,6 +29,12 @@ static class Program
             File.WriteAllText(args[2], $"{n / 4.0:0.0} pictures a second, longest pause {paint:0} ms"); f.Close(); return;
         }
 #if DEV
+        if (args.Length == 5 && args[1] == "--music")               // tries the music maker: a song or MIDI file, a folder for a recording, the song and the answers, a picture
+        {
+            var f = new MainForm(); f.Show(); f.more[2].Button.Press(); var page = (ComposerPage)f.more[2].Page; void Wait(int ms) { var w = Stopwatch.StartNew(); while (w.ElapsedMilliseconds < ms) { Application.DoEvents(); Thread.Sleep(5); } }
+            var o = new List<string>(); page.Load(args[2]); page.SaveTo(Path.Combine(args[3], "test.denpasong")); page.ExportTo(Path.Combine(args[3], "test.ogg")); for (int i = 0; i < 400 && page.Last == ""; ++i) Wait(50); o.Add(page.Last); File.WriteAllText(Path.Combine(args[3], "test.hex"), page.AsHex() + "\n" + page.AsHex(240) + "\n" + page.AsHex(1000));
+            page.Start(96); Wait(2500); o.Add("playing at tick " + page.At); using var bmp = new Bitmap(f.Width, f.Height); f.DrawToBitmap(bmp, new Rectangle(0, 0, f.Width, f.Height)); bmp.Save(args[4]); page.Stop(); Wait(300); o.Add("stopped, at " + page.At); o.Add(page.TryMouse()); File.WriteAllLines(Path.Combine(args[3], "answers.txt"), o); f.Close(); return;
+        }
         if (args.Length == 5 && args[1] == "--edit")                // tries the editor: a file with one change in each line, a file for the answers, a picture
         {
             var f = new MainForm(); f.Show(); f.more[1].Button.Press(); Application.DoEvents(); var page = (EditorPage)f.more[1].Page; File.WriteAllLines(args[3], File.ReadAllLines(args[2]).Where(l => l.Length > 0).Select(l => { var a = page.Try(l); Application.DoEvents(); return l + " -> " + a; }));
@@ -96,8 +102,9 @@ class MainForm : Form
         }
         portraits = new Portraits(Game1);
 #if DEV
-        { var page = new CorruptorPage(root, Game1); var nav = new PillButton { Text = "Corruptor" }; nav.SetBounds(806, 16, 140, 44); nav.Click += (_, _) => { SelectTab(3); page.Opened(); }; bg.Controls.Add(nav); more.Add((nav, page)); }
-        { var page = new EditorPage(root, Game1); var nav = new PillButton { Text = "Editor" }; nav.SetBounds(806, 64, 140, 44); nav.Click += (_, _) => { SelectTab(4); page.Opened(); }; bg.Controls.Add(nav); more.Add((nav, page)); }
+        { var page = new CorruptorPage(root, Game1); var nav = new PillButton { Text = "Corruptor" }; nav.SetBounds(814, 6, 130, 32); nav.Click += (_, _) => { SelectTab(3); page.Opened(); }; bg.Controls.Add(nav); more.Add((nav, page)); }
+        { var page = new EditorPage(root, Game1); var nav = new PillButton { Text = "Editor" }; nav.SetBounds(814, 40, 130, 32); nav.Click += (_, _) => { SelectTab(4); page.Opened(); }; bg.Controls.Add(nav); more.Add((nav, page)); }
+        { var page = new ComposerPage(root, Game1); var nav = new PillButton { Text = "Music" }; nav.SetBounds(814, 74, 130, 32); nav.Click += (_, _) => { SelectTab(5); page.Opened(); }; bg.Controls.Add(nav); more.Add((nav, page)); }
 #endif
         portraits.Ready += b => { preview.Real?.Dispose(); preview.Real = b; preview.Invalidate(); };
         preview.Turned += AskPortrait; FormClosed += (_, _) => portraits.Dispose();
