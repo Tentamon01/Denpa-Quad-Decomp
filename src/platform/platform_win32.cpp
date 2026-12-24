@@ -1,5 +1,6 @@
 #define _CRT_SECURE_NO_WARNINGS
 #include "platform.h"
+#include "options.h"
 #include <windows.h>
 #include <GL/gl.h>
 #include <cstdio>
@@ -18,14 +19,14 @@ static LRESULT CALLBACK wndproc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
     return DefWindowProcW(w, m, wp, lp);
 }
 // a test run plays by itself (DENPA_KEYS, DENPA_REMOTE): its window does not come to the front and takes nothing from the keyboard, mouse or pad
-static bool test_run() { static const bool t = getenv("DENPA_KEYS") || getenv("DENPA_REMOTE") || getenv("DENPA_SECONDS"); return t; }
+bool platform::test_run() { static const bool t = getenv("DENPA_KEYS") || getenv("DENPA_REMOTE") || getenv("DENPA_SECONDS"); return t; }
 bool platform::init(const char* title, int width, int height) {
     WNDCLASSW wc{}; wc.lpfnWndProc = wndproc; wc.hInstance = GetModuleHandleW(nullptr); wc.lpszClassName = L"DenpaStandalone"; wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
     RegisterClassW(&wc);
     RECT r{0, 0, width, height}; AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, FALSE);
     wchar_t wt[128]; MultiByteToWideChar(CP_UTF8, 0, title, -1, wt, 128);
     g_hwnd = CreateWindowW(wc.lpszClassName, wt, WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, nullptr, nullptr, wc.hInstance, nullptr);
-    if (!g_hwnd) return false; ShowWindow(g_hwnd, test_run() ? SW_SHOWNOACTIVATE : SW_SHOWNORMAL);
+    if (!g_hwnd) return false; ShowWindow(g_hwnd, platform::test_run() ? SW_SHOWNOACTIVATE : SW_SHOWNORMAL);
     g_dc = GetDC(g_hwnd);
     PIXELFORMATDESCRIPTOR pfd{}; pfd.nSize = sizeof pfd; pfd.nVersion = 1; pfd.dwFlags = PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER;
     pfd.iPixelType = PFD_TYPE_RGBA; pfd.cColorBits = 32; pfd.cDepthBits = 24;
@@ -63,7 +64,13 @@ bool platform::pump() {
     }
     static bool held = false; static POINT last;                                                     // the right button held and the mouse moved: the player turns
     if (GetForegroundWindow() == g_hwnd && (GetAsyncKeyState(VK_RBUTTON) & 0x8000)) { POINT p; GetCursorPos(&p); if (held) { in.look_x += (p.x - last.x) * 0.25f; in.look_y += (last.y - p.y) * 0.25f; } last = p; held = true; } else held = false;
-    g_in = in; return g_open;
+    static int down = 0; const int vk[4] = {VK_F5, VK_F6, VK_F7, VK_F8}; int d = 0;                  // F5/F6 music quieter/louder, F7/F8 the same for the effects
+    if (GetForegroundWindow() == g_hwnd) for (int i = 0; i < 4; ++i) if (GetAsyncKeyState(vk[i]) & 0x8000) d |= 1 << i;
+    if (const int n = d & ~down) {
+        if (n & 3) options::change_music(n & 1 ? -10 : 10); if (n & 12) options::change_effects(n & 4 ? -10 : 10);
+        wchar_t t[80]; swprintf(t, 80, L"Music %d%%   Effects %d%%", options::music(), options::effects()); SetWindowTextW(g_hwnd, t);
+    }
+    down = d; g_in = in; return g_open;
 }
 void platform::present() { SwapBuffers(g_dc); }
 platform::Input platform::input() { return g_in; }

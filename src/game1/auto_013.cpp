@@ -3730,71 +3730,7 @@ GFUNC(0x23e620, u32, sub_23E620, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 }
 
 // 0x23ee2c: machine-generated draft
-// not decompiled yet: sub_204CF4
-GFUNC(0x23ee2c, u32, sub_23EE2C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    u32 r4{}, r5{}, r6{}, r12{}, r14{};
-    u32 t1{}, t11{}, t12{}, t2{}, t3{}, t4{}, t5{}, t6{}, t7{}, t8{}, t9{};
-    t1 = (u32)sub_204CF4();
-    r4 = r0;
-    r5 = r1;
-    r6 = r2;
-    r14 = 0;
-    r0 = t1;
-    if (t1 != 0) {
-        t2 = *G<u16>(r6 + 0x12);
-        t3 = *G<u16>(r4 + 0x131a);
-        t4 = *G<u16>(r4 + 0x131c);
-        t5 = *G<u32>(((r4 + ((t4 + (t4 << 1)) << 5)) + (r5 << 2)) + 0x1170);
-        t6 = (r4 + (((t3 & 1) + ((t3 & 1) << 1)) << 5)) + (r5 << 2);
-        t7 = *G<u16>(t5 + 8);
-        t8 = *G<u32>(t6 + 0x10b0);
-        r1 = t7;
-        r2 = t2;
-        r0 = t8;
-        if (t7 == t2) {
-            *G<u16>(r0 + 0xbe) = r2;
-            t9 = (u32)(s32)*G<s8>(r6 + 0x10);
-            *G<u16>(r0 + 0xbc) = (*G<u16>(r0 + 0xbc) & 0xfffffffd) | (2 & (t9 << 1));
-            t11 = *G<u32>(r6 + 4);
-            *G<u32>(r0 + 0xb0) = ror32(t11, 0x10);
-            t12 = *G<u32>(r0);
-            *G<u32>(r0) = t12 | 8;
-            r12 = t9;
-            r2 = ror32(t11, 0x10);
-            r3 = 2 & (t9 << 1);
-            r1 = t12 | 8;
-        }
-        r0 = 1;
-    }
-    return r0;
-}
-
 // 0x23eed0: machine-generated draft
-// not decompiled yet: sub_204CF4
-GFUNC(0x23eed0, u32, sub_23EED0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    u32 r4{}, r5{}, r6{}, r7{}, r14{};
-    u32 t1{}, t2{}, t3{}, t4{}, t5{};
-    t1 = (u32)sub_204CF4();
-    r4 = r0;
-    r5 = r1;
-    r6 = r2;
-    r7 = r3;
-    r14 = 0;
-    r0 = t1;
-    if (t1 != 0) {
-        t2 = *G<u16>(0x131a + r4);
-        t3 = (r4 + (((t2 & 1) + ((t2 & 1) << 1)) << 5)) + (r5 << 2);
-        t4 = *G<u32>(t3 + 0x10b0);
-        *G<u16>(t4 + 0x3c) = r6;
-        *G<u16>(t4 + 0x3e) = r7;
-        t5 = *G<u32>(t4);
-        *G<u32>(t4) = t5 | 0x800000;
-        r0 = 1;
-        r1 = t5 | 0x800000;
-    }
-    return r0;
-}
-
 // 0x23efa4: machine-generated draft
 // not decompiled yet: sub_204CF4
 GFUNC(0x23efa4, u32, sub_23EFA4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {

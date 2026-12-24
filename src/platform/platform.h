@@ -9,6 +9,7 @@ void gl_take(); void gl_release();                     // OpenGL belongs to one 
 void window_size(int* w, int* h);
 void present();                                        // swap buffers
 Input input();
+bool test_run();                                       // started by a test: no keyboard, no sound device
 double time_seconds();                                 // monotonic clock
 bool read_file(const char* relative_path, void** data, u32* size);   // a file from the game's data folder (decomp\data\<game>\romfs\...)
 void set_data_root(const char* dir);

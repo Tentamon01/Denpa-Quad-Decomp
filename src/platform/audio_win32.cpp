@@ -8,7 +8,7 @@
 #pragma comment(lib, "winmm.lib")
 namespace platform {
 static HWAVEOUT g_out; static std::thread g_thread; static std::atomic<bool> g_run{false};
-static const int kBuffers = 4, kFrames = 1024;
+static const int kBuffers = 4, kFrames = 512;
 static std::vector<s16> g_buf[kBuffers]; static WAVEHDR g_hdr[kBuffers];
 bool audio_start(u32 rate, void (*fill)(void*, s16*, u32), void* user) {
     WAVEFORMATEX fmt = {}; fmt.wFormatTag = WAVE_FORMAT_PCM; fmt.nChannels = 2; fmt.nSamplesPerSec = rate; fmt.wBitsPerSample = 16;
@@ -19,7 +19,7 @@ bool audio_start(u32 rate, void (*fill)(void*, s16*, u32), void* user) {
         for (int i = 0; i < kBuffers; ++i) { g_buf[i].assign(kFrames * 2, 0); g_hdr[i] = {}; g_hdr[i].lpData = (LPSTR)g_buf[i].data(); g_hdr[i].dwBufferLength = kFrames * 4; waveOutPrepareHeader(g_out, &g_hdr[i], sizeof(WAVEHDR)); fill(user, g_buf[i].data(), kFrames); waveOutWrite(g_out, &g_hdr[i], sizeof(WAVEHDR)); }
         while (g_run) {
             for (int i = 0; i < kBuffers; ++i) if (g_hdr[i].dwFlags & WHDR_DONE) { fill(user, g_buf[i].data(), kFrames); g_hdr[i].dwFlags &= ~WHDR_DONE; waveOutWrite(g_out, &g_hdr[i], sizeof(WAVEHDR)); }
-            Sleep(5);
+            Sleep(2);
         }
     });
     return true;
