@@ -50,15 +50,20 @@ static void step() {                                                        // o
     for (int b = 0; b < 2; ++b) if (const u32 a = W(now + b * 4)) memcpy(returns[b], G<u8>(a), sizeof returns[b]); else memset(returns[b], 0, sizeof returns[b]);
     voices::step(returns, sends, out);
     for (int b = 0; b < 2; ++b) if (const u32 a = W(next + b * 4)) memcpy(G<u8>(a), sends[b], sizeof sends[b]);
+    // "Another buffer plays now" is said until the library has had two turns since. Said only once, it can be missed on a busy PC; the library then takes buffers that have been played for waiting
+    // ones, puts one into its list a second time and goes round in that list forever.
+    static u16 told[voices::COUNT]; static bool telling[voices::COUNT]; const u16 turns = *G<u16>(DRIVER + 0x131a);
+    static const bool lose = getenv("DENPA_LOSE_TURNS") != nullptr;      // for tests: as if the library missed most steps
     for (int v = 0; v < voices::COUNT; ++v) {
-        const voices::Status s = voices::status(v);
+        voices::Status s = voices::status(v); if (s.changed) { telling[v] = true; told[v] = turns; } else if (telling[v] && (u16)(turns - told[v]) >= 2) telling[v] = false;
+        static const bool once = getenv("DENPA_TELL_ONCE") != nullptr; if (!once) s.changed = telling[v];      // (for tests: the old way)
         for (u32 c = 0; c < 2; ++c) if (const u32 a = W(DRIVER + 0x1170 + c * 0x60 + v * 4)) {
             *G<u8>(a) = s.on; *G<u8>(a + 1) = s.changed; *G<u16>(a + 2) = s.sync; W(a + 4) = s.position << 16 | s.position >> 16; *G<u16>(a + 8) = s.buffer; *G<u16>(a + 10) = s.last_buffer;
         }
     }
     const u16 pass = *G<u16>(DRIVER + 0x131a); if (const u32 a = W(DRIVER + 0x1098 + (1 & ~pass) * 4)) *G<u16>(a) = pass ? pass : 1;       // "a new piece has been played"
     const u32 m = g_made; for (u32 i = 0; i < voices::STEP * 2; ++i) g_ring[(m * 2 + i) % (RING * 2)] = out[i]; g_made = m + voices::STEP; memcpy(g_last, out, sizeof g_last);
-    if (g_event) os_signal(g_event);
+    static u32 n = 0; if (g_event && !(lose && ++n % 4)) os_signal(g_event);
 }
 static DWORD WINAPI step_thread(void*) {
     SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL); os::urgent_thread();
@@ -68,7 +73,7 @@ static DWORD WINAPI step_thread(void*) {
         if (!device) { const u32 due = (u32)((platform::time_seconds() - start) * voices::RATE); if ((s32)(due - g_taken) > 0) g_taken = (s32)(due - g_made) > 0 ? g_made.load() : due; }
         static u32 ahead = AHEAD, missed = 0; if (g_missed != missed) { if (g_made > voices::RATE && ahead < AHEAD_MOST) ahead += voices::STEP * 2; missed = g_missed; }
         if (g_made - g_taken >= ahead) { Sleep(1); continue; }
-        const double t = platform::time_seconds(); os::enter(); const u16 before = *G<u16>(DRIVER + 0x131a); step(); os::leave(); to_file(g_last);
+        const double t = platform::time_seconds(); os::enter(); const u16 before = *G<u16>(DRIVER + 0x131a); step(); os::leave(); to_file(g_last); if (getenv("DENPA_LOSE_TURNS")) continue;
         while (*(volatile u16*)G<u16>(DRIVER + 0x131a) == before && platform::time_seconds() - t < 0.02) Sleep(0);                          // the library's turn
         const double d = platform::time_seconds() - t; sum += d; if (d > worst) worst = d; ++steps; late += d >= 0.02;
         if (report && t - said > 10) { platform::log("sound: %u steps, %.2f ms each, worst %.1f ms, %u without an answer, %u samples missing", steps, sum / steps * 1000, worst * 1000, late, (u32)g_missed); said = t; steps = late = 0; sum = worst = 0; }
