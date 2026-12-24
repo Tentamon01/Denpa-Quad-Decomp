@@ -32,7 +32,7 @@ class CorruptorPage : PagePanel
         Set(F.On, 0);
         var card = new CardPanel { Accent = Theme.Rainbow[0], Band = 10 }; Controls.Add(card); Resize += (_, _) => card.SetBounds(0, 0, Width, 600);
         card.Controls.Add(new Label { Text = "Corruptor", Font = new Font(Theme.Display, 14f), BackColor = Color.Transparent, AutoSize = true, Location = new Point(24, 26) });
-        card.Controls.Add(Say("Breaks the game on purpose while it runs. It plays on a copy of your saves; your own stay as they are.", 28, 58));
+        card.Controls.Add(Say("Breaks the game on purpose while it runs. No file is changed: it plays on a copy of your saves and backs yours up first (save_backups).", 28, 58));
         Button B(string t, int x, int y, int w, Action a) { var b = new Button { Text = t, FlatStyle = FlatStyle.Flat, BackColor = Color.White, Location = new Point(x, y), Size = new Size(w, 34) }; b.Click += (_, _) => a(); card.Controls.Add(b); return b; }
         B("Start the game", 28, 90, 180, Start); state.Location = new Point(224, 98); card.Controls.Add(state);
 

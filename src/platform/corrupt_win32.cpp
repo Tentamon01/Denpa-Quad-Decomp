@@ -2,6 +2,7 @@
 #include "corrupt.h"
 #include "platform.h"
 #include <windows.h>
+#include <algorithm>
 #include <cstdlib>
 #include <cstring>
 #include <deque>
@@ -51,6 +52,11 @@ void burst() {
 bool on() { static const bool b = getenv("DENPA_CORRUPT") && atoi(getenv("DENPA_CORRUPT")); return b; }
 void start() {
     if (!on()) return; namespace fs = std::filesystem; wchar_t b[MAX_PATH]; GetModuleFileNameW(nullptr, b, MAX_PATH); const fs::path here = fs::path(b).parent_path(); std::error_code e;
+    if (fs::exists(here / "save", e)) {      // and a dated back-up of the player's own saves first; the newest ten stay
+        SYSTEMTIME t; GetLocalTime(&t); wchar_t n[40]; swprintf(n, 40, L"%04d-%02d-%02d %02d.%02d.%02d", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond); const fs::path all = here / "save_backups"; std::error_code b1; fs::create_directories(all, b1);
+        fs::copy(here / "save", all / n, fs::copy_options::recursive | fs::copy_options::overwrite_existing, b1); platform::log("corruptor: back-up of the saves %s", b1 ? "FAILED" : "made");
+        std::vector<fs::path> v; for (const auto& x : fs::directory_iterator(all, b1)) if (x.is_directory() && x.path().filename().wstring().size() == 19) v.push_back(x.path()); std::sort(v.begin(), v.end()); for (size_t i = 0; i + 10 < v.size(); ++i) fs::remove_all(v[i], b1);
+    }
     fs::remove_all(here / "save_corrupted", e); fs::create_directories(here / "save_corrupted", e); if (fs::exists(here / "save", e)) fs::copy(here / "save", here / "save_corrupted", fs::copy_options::recursive | fs::copy_options::overwrite_existing, e);
     platform::log("corruptor: playing on a copy of the saves%s", e ? " (the copy failed)" : "");
     const HANDLE h = CreateFileMappingA(INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, sizeof(Shared), "Local\\DenpaCorruptor"); const bool there = GetLastError() == ERROR_ALREADY_EXISTS;
