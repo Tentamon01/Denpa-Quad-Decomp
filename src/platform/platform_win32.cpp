@@ -17,13 +17,15 @@ static LRESULT CALLBACK wndproc(HWND w, UINT m, WPARAM wp, LPARAM lp) {
     if (m == WM_CLOSE || m == WM_DESTROY) { g_open = false; return 0; }
     return DefWindowProcW(w, m, wp, lp);
 }
+// a test run plays by itself (DENPA_KEYS, DENPA_REMOTE): its window does not come to the front and takes nothing from the keyboard, mouse or pad
+static bool test_run() { static const bool t = getenv("DENPA_KEYS") || getenv("DENPA_REMOTE") || getenv("DENPA_SECONDS"); return t; }
 bool platform::init(const char* title, int width, int height) {
     WNDCLASSW wc{}; wc.lpfnWndProc = wndproc; wc.hInstance = GetModuleHandleW(nullptr); wc.lpszClassName = L"DenpaStandalone"; wc.hCursor = LoadCursor(nullptr, IDC_ARROW);
     RegisterClassW(&wc);
     RECT r{0, 0, width, height}; AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, FALSE);
     wchar_t wt[128]; MultiByteToWideChar(CP_UTF8, 0, title, -1, wt, 128);
-    g_hwnd = CreateWindowW(wc.lpszClassName, wt, WS_OVERLAPPEDWINDOW | WS_VISIBLE, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, nullptr, nullptr, wc.hInstance, nullptr);
-    if (!g_hwnd) return false;
+    g_hwnd = CreateWindowW(wc.lpszClassName, wt, WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, nullptr, nullptr, wc.hInstance, nullptr);
+    if (!g_hwnd) return false; ShowWindow(g_hwnd, test_run() ? SW_SHOWNOACTIVATE : SW_SHOWNORMAL);
     g_dc = GetDC(g_hwnd);
     PIXELFORMATDESCRIPTOR pfd{}; pfd.nSize = sizeof pfd; pfd.nVersion = 1; pfd.dwFlags = PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER;
     pfd.iPixelType = PFD_TYPE_RGBA; pfd.cColorBits = 32; pfd.cDepthBits = 24;
@@ -49,6 +51,7 @@ static void pad(platform::Input& in, u32& b) {
 }
 bool platform::pump() {
     MSG m; while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) { TranslateMessage(&m); DispatchMessageW(&m); }
+    if (test_run()) return g_open;
     u32 b = 0; auto key = [&](int vk, u32 bit) { if (GetAsyncKeyState(vk) & 0x8000) b |= bit; };
     key('Z', 1); key('X', 2); key(VK_SHIFT, 4); key(VK_RETURN, 8); key(VK_RIGHT, 0x10); key(VK_LEFT, 0x20); key(VK_UP, 0x40); key(VK_DOWN, 0x80);
     key('E', 0x100); key('Q', 0x200); key('A', 0x400); key('S', 0x800);

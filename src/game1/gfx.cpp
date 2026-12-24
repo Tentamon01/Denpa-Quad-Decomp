@@ -13,7 +13,11 @@
 #include <windows.h>
 extern u32 g_gfx_memory, g_gfx_event; u32 shared_addr(u32 h);
 enum { SIG_FILL0 = 0, SIG_FILL1 = 1, SIG_TOP = 2, SIG_BOTTOM = 3, SIG_COPY = 4, SIG_DRAWN = 5, SIG_DMA = 6 };
-static void done(u32 q, int id) { u8* b = G<u8>(q); if (b[1] < 0x34) { b[12 + (b[0] + b[1]) % 0x34] = (u8)id; ++b[1]; } os_signal(g_gfx_event); }
+// The queue has 52 places. The two signals of every screen refresh are only added while it is less than half full: when the game is busy for long they would fill it, and a lost
+// "finished" makes the game wait forever.
+static void done(u32 q, int id) {
+    u8* b = G<u8>(q); const bool refresh = id == SIG_TOP || id == SIG_BOTTOM; if (refresh && b[1] >= 24) { static int told = 0; if (told++ < 3) platform::log("the game is busy: a refresh signal is left out"); return; }
+    if (b[1] >= 0x34) platform::log("graphics signal %d is lost: the queue is full", id); else { b[12 + (b[0] + b[1]) % 0x34] = (u8)id; ++b[1]; } os_signal(g_gfx_event); }
 static u32 g_count[5]; static double g_time[2], g_longest;      // seconds spent drawing: the game's requests, showing the window
 void pc_graphics_requests() {
     const u32 q = shared_addr(g_gfx_memory); if (!q) return; u8* h = G<u8>(q + 0x800);
