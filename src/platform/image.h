@@ -8,4 +8,5 @@ const char* name_of(u32 addr);           // decompiled function registered under
 void report(const char* why, void* context);   // prints who called whom, by function name
 void report_threads();
 void install_crash_report();
+void watch(u32 address);                 // for tests: reports every place that writes to this address
 }

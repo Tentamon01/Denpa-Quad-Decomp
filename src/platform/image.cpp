@@ -85,10 +85,8 @@ static DWORD WINAPI watch_threads(void*) {
         CloseHandle(n);
     }
 }
-void image::install_crash_report() {
-    SetUnhandledExceptionFilter(on_crash);
-    if (const char* w = getenv("DENPA_WATCH")) { g_watch = strtoul(w, nullptr, 16); AddVectoredExceptionHandler(1, on_write); CloseHandle(CreateThread(nullptr, 0, watch_threads, nullptr, 0, nullptr)); }
-}
+void image::watch(u32 address) { const bool first = !g_watch; g_watch = address; if (first) { AddVectoredExceptionHandler(1, on_write); CloseHandle(CreateThread(nullptr, 0, watch_threads, nullptr, 0, nullptr)); } }
+void image::install_crash_report() { SetUnhandledExceptionFilter(on_crash); if (const char* w = getenv("DENPA_WATCH")) watch(strtoul(w, nullptr, 16)); }
 void guest_unimplemented(u32 addr) { char b[96]; snprintf(b, sizeof b, "not decompiled yet: function %06x", addr); image::report(b, nullptr); TerminateProcess(GetCurrentProcess(), 3); }
 GuestFn fn_lookup(u32 a) {
     if (a >= LO && a < CODE_END && !(a & 3) && g_fn[(a - LO) / 4]) return g_fn[(a - LO) / 4];

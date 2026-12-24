@@ -8,9 +8,13 @@ u32 setting(u32 n) { return n < 0x130 ? V[n] : 0; } void set_setting(u32 n, u32 
 // constants: their number (bit 31: ordinary floats; otherwise 24-bit ones, four in three words), then their values
 static u32 K_at, K_n, K[4]; static bool K_wide;
 static float small_float(u32 v) { v &= 0xffffff; if (!(v & 0x7fffff)) return 0; const u32 b = (v >> 23) << 31 | ((v >> 16 & 0x7f) + 64) << 23 | (v & 0xffff) << 7; float f; memcpy(&f, &b, 4); return f; }
+// The game has two shaders for models: the ordinary one and one that bends the ground down around the party (outdoor dungeons). It sends a shader's fixed numbers when it changes
+// to it: 3, 4, 5, 6 in the last constant for the ordinary one, 3, 4, 3000, 6 in number 84 for the bent one.
+static bool g_bent; bool bent() { return g_bent; }
 static void constant(u32 v) {
     K[K_n++] = v; if (K_n < (K_wide ? 4u : 3u)) return; K_n = 0;
-    if (K_wide) constants(K_at, 1, K); else { const float f[4] = {small_float(K[0] >> 8), small_float(K[0] << 16 | K[1] >> 16), small_float(K[1] << 8 | K[2] >> 24), small_float(K[2])}; constants(K_at, 1, f); }
+    float f[4]; if (K_wide) memcpy(f, K, 16); else { f[0] = small_float(K[0] >> 8); f[1] = small_float(K[0] << 16 | K[1] >> 16); f[2] = small_float(K[1] << 8 | K[2] >> 24); f[3] = small_float(K[2]); }
+    constants(K_at, 1, f); if (K_at == 95) g_bent = false; else if (K_at == 84 && f[0] == 6 && f[1] == 3000 && f[2] == 4 && f[3] == 3) g_bent = true;
     ++K_at;
 }
 static void send_texture(u32 i) {

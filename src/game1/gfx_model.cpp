@@ -46,7 +46,7 @@ SYS(247DD0) {
 }
 // draws the index lists of one group of triangles; the bones it needs have just been set
 SYS(247CE0) {
-    UNUSED; back(); const u32 program = W(r0 + 8); render::program(render::MODEL, W(program + 0x14) & 0xffff, W(program + 0x1c)); render::Mesh m{};
+    UNUSED; back(); const u32 program = W(r0 + 8); render::program(render::MODEL, W(program + 0x14) & 0xffff, (W(program + 0x1c) & 0xff) | (render::bent() ? 0x100 : 0)); render::Mesh m{};
     for (render::Attribute& a : m.a) a.fixed[3] = 1;
     const u32 list = rel(g_shape + 0x3c);
     for (u32 i = 0; i < W(g_shape + 0x38) && list; ++i) {

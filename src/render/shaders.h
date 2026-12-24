@@ -98,12 +98,13 @@ vec4 frame2(vec3 n, vec3 t) {      // rotation (as a quaternion) whose axes are 
 vec4 source(float map) { return vec4(map == 0.0 ? c[8].x * v4.xy : map == 1.0 ? c[8].y * v5.xy : c[8].z * v6.xy, 1, 1); }
 vec4 sphere(vec3 n) { return vec4(n.xy * 0.5 + 0.5, 1, 1); }
 void main() { clear();
-    vec4 p = vec4(c[7].x * v0.xyz + c[6].xyz, 1); vec3 n = c[7].y * v1.xyz, t = c[7].z * v2.xyz; bool hn = c[7].y != 0.0, ht = c[7].z != 0.0; vec4 w; vec3 ln = n;
+    vec4 p = vec4(c[7].x * v0.xyz + (loops.y != 0 ? vec3(0) : c[6].xyz), 1); vec3 n = c[7].y * v1.xyz, t = c[7].z * v2.xyz; bool hn = c[7].y != 0.0, ht = c[7].z != 0.0; vec4 w; vec3 ln = n;
     if (b[1]) { vec3 sp = vec3(0), sn = vec3(0), st = vec3(0); vec4 bone = 3.0 * v7, wt = c[8].w * v8;
         for (int k = 0; k < 4; ++k) { if (k == 3 && !b[8]) break; if (k > 1 && v8[k] == 0.0) continue; int a = 25 + int(bone[k]); sp += wt[k] * rows3(a, p); sn += wt[k] * turn(a, n); st += wt[k] * turn(a, t); }
         ln = sn; n = turn(3, sn); t = turn(3, st); w = vec4(rows3(0, vec4(sp, 1)), 1);
     } else { int a = 25; if (b[2]) { a += int(3.0 * v7.x); w = vec4(rows3(0, vec4(rows3(a, p), 1)), 1); } else w = vec4(rows3(25, p), 1);
         ln = turn(a, n); n = turn(3, ln); t = turn(3, turn(a, t)); }
+    if (loops.y != 0) { float r = c[6].y <= 1.0 ? 3000.0 : c[6].y, d = abs(w.z - c[6].z); w.y -= d <= r ? r - sqrt(r * r - d * d) : r; }      // bent ground: a cylinder around the party
     vec4 e = vec4(rows3(90, w), 1); place(rows(86, e)); view = -e;
     if (hn) { n = normalize(n); ln = normalize(ln); quat = ht ? frame2(n, normalize(t)) : frame(n); }
     vec4 k = vec4(0, 0, 0, c[21].w); bool lit = false;
