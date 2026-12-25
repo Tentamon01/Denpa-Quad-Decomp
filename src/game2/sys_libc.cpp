@@ -36,8 +36,10 @@ template <class C> static std::vector<u32> format(const C* f, Args a) {
     }
     return out;
 }
-static u32 narrow(u32 to, u32 room, const std::vector<u32>& t) { if (room) { u32 n = std::min((u32)t.size(), room - 1); for (u32 i = 0; i < n; ++i) G<u8>(to)[i] = (u8)t[i]; G<u8>(to)[n] = 0; } return (u32)t.size(); }
-static u32 wide(u32 to, u32 room, const std::vector<u32>& t) { if (!room) return ~0u; const u32 n = std::min((u32)t.size(), room - 1); for (u32 i = 0; i < n; ++i) S(to)[i] = (u16)t[i]; S(to)[n] = 0; return t.size() < room ? (u32)t.size() : ~0u; }
+// test only: DENPA_TEXT=1 prints the texts the game puts together
+static void told(const char* what, u32 from, const u16* t) { static const bool on = getenv("DENPA_TEXT"); if (!on) return; char b[80]; u32 i = 0; for (; i < 79 && t[i]; ++i) b[i] = t[i] < 128 ? (char)t[i] : '?'; b[i] = 0; fprintf(stderr, "text %s %08x '%s'\n", what, from, b); }
+static u32 narrow(u32 to, u32 room, const std::vector<u32>& t) { if (room) { u32 n = std::min((u32)t.size(), room - 1); for (u32 i = 0; i < n; ++i) G<u8>(to)[i] = (u8)t[i]; G<u8>(to)[n] = 0; static const bool on = getenv("DENPA_TEXT"); if (on) fprintf(stderr, "text plain %08x '%s'\n", to, G<char>(to)); } return (u32)t.size(); }
+static u32 wide(u32 to, u32 room, const std::vector<u32>& t) { if (!room) return ~0u; const u32 n = std::min((u32)t.size(), room - 1); for (u32 i = 0; i < n; ++i) S(to)[i] = (u16)t[i]; S(to)[n] = 0; told("made", to, S(to)); return t.size() < room ? (u32)t.size() : ~0u; }
 #define ALL_ARGS const u32 all[] = {r0, r1, r2, r3, a4, a5, a6, a7, a8, a9, a10, a11, 0, 0, 0, 0}
 SYS(276D04) { UNUSED; ALL_ARGS; return narrow(r0, 0x7fffffff, format(G<u8>(r1), {all, 2})); }               // sprintf
 SYS(100168) { UNUSED; ALL_ARGS; return narrow(r0, r1, format(G<u8>(r2), {all, 3})); }                       // snprintf
@@ -46,8 +48,8 @@ SYS(2A5C4C) { UNUSED; ALL_ARGS; return wide(r0, r1, format(S(r2), {all, 3})); } 
 SYS(1001A4) { UNUSED; return wide(r0, r1, format(S(r2), {G<u32>(r3 & ~7u), (r3 >> 2) & 1})); }              // vswprintf
 // ---- text of 16-bit characters
 SYS(316FE0) { UNUSED; u32 n = 0; while (S(r0)[n]) ++n; return n; }                                          // wcslen
-SYS(2FF2E4) { UNUSED; u32 i = 0; do S(r0)[i] = S(r1)[i]; while (S(r1)[i++]); return r0; }                    // wcscpy
-SYS(2FF2BC) { UNUSED; u32 i = 0; for (; i < r2 && S(r1)[i]; ++i) S(r0)[i] = S(r1)[i]; for (; i < r2; ++i) S(r0)[i] = 0; return r0; }      // wcsncpy
+SYS(2FF2E4) { UNUSED; u32 i = 0; do S(r0)[i] = S(r1)[i]; while (S(r1)[i++]); told("copied", r1, S(r0)); return r0; }                    // wcscpy
+SYS(2FF2BC) { UNUSED; u32 i = 0; for (; i < r2 && S(r1)[i]; ++i) S(r0)[i] = S(r1)[i]; for (; i < r2; ++i) S(r0)[i] = 0; if (r2) told("part", r1, S(r1)); return r0; }      // wcsncpy
 SYS(2A21B8) { UNUSED; u32 n = 0; while (S(r0)[n]) ++n; u32 i = 0; do S(r0)[n + i] = S(r1)[i]; while (S(r1)[i++]); return r0; }              // wcscat
 SYS(2A741C) { UNUSED; u32 i = 0; while (S(r0)[i] && S(r0)[i] == S(r1)[i]) ++i; return (u32)S(r0)[i] - S(r1)[i]; }                           // wcscmp
 SYS(2919C8) { UNUSED; for (u32 i = 0; i < r2; ++i) if (!S(r0)[i] || S(r0)[i] != S(r1)[i]) return (u32)S(r0)[i] - S(r1)[i]; return 0; }      // wcsncmp

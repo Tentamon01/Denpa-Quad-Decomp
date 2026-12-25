@@ -10,7 +10,7 @@
 
 // One placeholder of a message. r1: its number, r2: the values for it, r3: counts the values used, a4: where the text goes (or 0: only the greatest length is asked for), a5: a name for placeholder 26
 SYS(26C460) {
-    UNUSED; if (r1 > 0xff) { const u32 other = *G<u32>(0x540ad4); return other ? fcall(other, r0, r2, r3, a4) : 0; }
+    UNUSED; if (r1 > 0xff) { const u32 other = *G<u32>(0x540ad4); return other ? fcall(other, r1, r2, r3, a4) : 0; }
     static const u8 digits[26] = {3, 4, 2, 3, 4, 5, 6, 7, 3, 4, 5, 6, 7, 8, 0, 0, 0, 6, 7, 8, 7, 8, 9, 8, 9, 10}; u32& used = *G<u32>(r3); used = 0;
     auto text = [&](u32 p) { u32 n = 0; for (; *G<u16>(p + n * 2); ++n) if (a4) *G<u16>(a4 + n * 2) = *G<u16>(p + n * 2); return n; };
     const u32 most = r1 - 2 < 26 ? digits[r1 - 2] : 0;
