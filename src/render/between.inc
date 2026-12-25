@@ -46,8 +46,14 @@ static void submit_mesh(const std::vector<float>& v, const std::vector<u32>& idx
 static bool make_between(int n, const Step& now, const Step& old, const Surface& real) {
     if (now.whole || old.whole) return false; int last = now.count; const bool only_3d = !half_rate; if (only_3d) { if (n || now.kept < 0 || old.kept < 0) return false; }
     if (!now.count || !old.count) return false; static std::vector<u8> used; used.assign(old.count, 0); static std::vector<int> pair; pair.assign(now.count, -1); int pairs = 0;
+    // first every model that stands where it stood is paired with itself: the map is made of many copies of the same tile, and one that has just come into view would otherwise take its
+    // neighbour's partner and be drawn halfway over to it, leaving its own place open (the sea shows through as a blue line)
     for (int i = 0; i < (only_3d ? now.kept : last); ++i) {
-        const Order& o = now.orders[i]; if (o.clear) continue; int best = -1; float near_ = 0;
+        const Order& o = now.orders[i]; if (o.clear || o.s.program != MODEL) continue;
+        for (int k = 0; k < (only_3d ? old.kept : old.count); ++k) if (!used[k] && alike(o, old.orders[k]) && apart(o.s.c, old.orders[k].s.c, 0) + apart(o.s.c, old.orders[k].s.c, 25) < 0.5f) { used[k] = 1; pair[i] = k; ++pairs; break; }
+    }
+    for (int i = 0; i < (only_3d ? now.kept : last); ++i) {
+        const Order& o = now.orders[i]; if (o.clear || pair[i] >= 0) continue; int best = -1; float near_ = 0;
         for (int k = 0; k < (only_3d ? old.kept : old.count); ++k) if (!used[k] && alike(o, old.orders[k])) { if (o.s.program != MODEL) { best = k; break; } const float d = apart(o.s.c, old.orders[k].s.c, 0) + apart(o.s.c, old.orders[k].s.c, 25); if (best < 0 || d < near_) best = k, near_ = d; }
         if (best >= 0) { used[best] = 1; pair[i] = best; ++pairs; }
     }
