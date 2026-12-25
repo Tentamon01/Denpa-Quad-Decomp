@@ -149,7 +149,7 @@ inline u32& hidden_r5() { static u32 v = 0; return v; }   // value of r5 the cal
       else { const int k = ri++; return (T)(k < 4 ? c.r[k] : *G<u32>(c.r[13] + 4u * (u32)(k - 4))); }     // the fifth and later integers are on the stack
   }
   template <class R, class... A> inline void ov_invoke(CPU& c, R (*f)(A...)) {
-      int ri = 0, fi = 0; static_assert((0 + ... + (std::is_floating_point_v<A> ? 0 : 1)) <= 13 && (0 + ... + (std::is_floating_point_v<A> ? 1 : 0)) <= 16, "too many arguments for the override shim");
+      int ri = 0, fi = 0; static_assert((0 + ... + (std::is_floating_point_v<A> ? 0 : 1)) <= 16 && (0 + ... + (std::is_floating_point_v<A> ? 1 : 0)) <= 16, "too many arguments for the override shim");
       std::tuple<A...> args{ov_arg<A>(c, ri, fi)...};
       c.r[13] -= 0x100;                                  // scratch frame (scratch_addr); callees run below it
       if constexpr (std::is_void_v<R>) std::apply(f, args);
