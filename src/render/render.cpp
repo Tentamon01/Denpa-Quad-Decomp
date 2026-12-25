@@ -135,6 +135,7 @@ void main() {
         float z = ((update >> 16) & 1) != 0 ? 1.0 - gl_FragCoord.z : gl_FragCoord.z, x = clamp(z * 128.0, 0.0, 127.99); vec2 e = fog[int(x)]; prev.rgb = mix(fogc.rgb, prev.rgb, clamp(e.x + e.y * fract(x), 0.0, 1.0)); }
     frag = prev; }
 )";
+static const char* g_vertex[PROGRAMS];
 static GLuint build(const char* a, const char* b, const char* fs, const char* name) {
     GLuint p = glCreateProgram(); GLint ok = 0; char log[2048];
     for (int k = 0; k < 2; ++k) {
@@ -150,7 +151,7 @@ bool init() {
 #undef X
     using namespace shaders; const char* vs[PROGRAMS] = {shaders::LAYOUT, shaders::WORDS, shaders::POSITION, shaders::COLOUR, shaders::TEXTURED, shaders::LIT, shaders::WINDOW, shaders::MODEL, shaders::PARTICLE};
     static const char* names[PROGRAMS] = {"layout", "text", "position", "colour", "textured", "lit", "window", "model", "particle"};
-    for (u32 i = 0; i < PROGRAMS; ++i) if (!(g_program[i] = build(HEAD, vs[i], FRAGMENT, names[i]))) return false;
+    for (u32 i = 0; i < PROGRAMS; ++i) { g_vertex[i] = vs[i]; if (!(g_program[i] = build(HEAD, vs[i], FRAGMENT, names[i]))) return false; }
     // both screens lie on their side in the original's memory: turn them upright
     g_present = build("#version 330 core\nout vec2 uv; uniform vec4 box; void main() { vec2 p = vec2(gl_VertexID & 1, gl_VertexID >> 1); gl_Position = vec4(box.xy + p * box.zw, 0, 1); uv = vec2(p.y, 1.0 - p.x); }", "",
                       "#version 330 core\nin vec2 uv; out vec4 c; uniform sampler2D t; uniform float shrink;\n"
@@ -335,9 +336,9 @@ static void set_noise(GLuint p) {
     const float wave[8] = {(float)(s16)n[1] / 4095.0f, half(n[1] >> 16), half(n[3]), (float)n[6], (float)(s16)n[2] / 4095.0f, half(n[2] >> 16), half(n[3] >> 16), 0};
     glActiveTexture(GL_TEXTURE0_ + 4); glBindTexture(GL_TEXTURE_2D, g_patterns[S.patterns - 1].second); glUniform1i(glGetUniformLocation(p, "patterns"), 4); glUniform4iv(glGetUniformLocation(p, "how"), 1, how); glUniform4fv(glGetUniformLocation(p, "wave"), 2, wave);
 }
-static void set_lights(GLuint p, u32 slot) {
-    static GLint at[PROGRAMS][5]; static bool known[PROGRAMS]; GLint* const U = at[slot];
-    if (!known[slot]) { static const char* N[5] = {"tables", "ls", "lpos", "lspot", "lfall"}; for (int i = 0; i < 5; ++i) U[i] = glGetUniformLocation(p, N[i]); known[slot] = true; }
+struct Names; static GLint* light_names(Names& n, GLuint p);
+static void set_lights(GLuint p, Names& names) {
+    const GLint* const U = light_names(names, p);
     glActiveTexture(GL_TEXTURE0_ + 3); glBindTexture(GL_TEXTURE_2D, g_tables[S.tables]->tex);
     float pos[8][4], spot[8][4], fall[8][2]; for (int i = 0; i < 8; ++i) {
         const u32* v = &S.lights[i * 16]; auto s13 = [](u32 x) { return (float)((s32)(x << 19) >> 19) / 2047.0f; };
@@ -347,11 +348,12 @@ static void set_lights(GLuint p, u32 slot) {
     glUniform1i(U[0], 3); glUniform1uiv(U[1], 160, S.lights); glUniform4fv(U[2], 8, &pos[0][0]); glUniform4fv(U[3], 8, &spot[0][0]); glUniform2fv(U[4], 8, &fall[0][0]);
 }
 #include "sharpen.inc"
+#include "special.inc"
+static GLint* light_names(Names& n, GLuint p) { if (!n.light_known) { static const char* N[5] = {"tables", "ls", "lpos", "lspot", "lfall"}; for (int i = 0; i < 5; ++i) n.light[i] = glGetUniformLocation(p, N[i]); n.light_known = true; } return n.light; }
 static bool prepare() {
     if (sharp_textures) sharpen_textures();
-    Surface* t = surface(S.target); if (!t || S.program >= PROGRAMS) return false; const GLuint p = g_program[S.program]; 
-    enum { TEX0, TEX1, TEX2, ON, ST, FIXED, BUFFER0, UPDATE, ATEST, LIT, C_, B_, LOOPS, FOGT, FOGC, NAMES }; static GLint at[PROGRAMS][NAMES]; static bool known[PROGRAMS]; GLint* const U = at[S.program];
-    if (!known[S.program]) { static const char* N[NAMES] = {"tex0", "tex1", "tex2", "on", "st", "fixedc", "buffer0", "update", "atest", "lit", "c", "b", "loops", "fog", "fogc"}; for (int i = 0; i < NAMES; ++i) U[i] = glGetUniformLocation(p, N[i]); known[S.program] = true; }
+    Surface* t = surface(S.target); if (!t || S.program >= PROGRAMS) return false; 
+    enum { TEX0, TEX1, TEX2, ON, ST, FIXED, BUFFER0, UPDATE, ATEST, LIT, C_, B_, LOOPS, FOGT, FOGC, NAMES };
     glBindFramebuffer(GL_FRAMEBUFFER_, t->fbo); { const int k = (int)g_scale; glViewport(S.view[0] * k, S.view[1] * k, S.view[2] * k, S.view[3] * k); } if (S.scissor.on) { glEnable(GL_SCISSOR_TEST); const int k = (int)g_scale; glScissor(S.scissor.x * k, S.scissor.y * k, S.scissor.w * k, S.scissor.h * k); } else glDisable(GL_SCISSOR_TEST);
     if (S.cull) { glEnable(GL_CULL_FACE); glFrontFace(GL_CCW); glCullFace(S.cull == 1 ? GL_FRONT : GL_BACK); } else glDisable(GL_CULL_FACE);
     if (S.depth.test) glEnable(GL_DEPTH_TEST); else glDisable(GL_DEPTH_TEST); glDepthFunc(compare(S.depth.function)); glDepthMask(S.depth.write ? GL_TRUE : GL_FALSE);
@@ -362,7 +364,7 @@ static bool prepare() {
     const u32 m = S.depth.colour_mask; glColorMask(m & 1, m >> 1 & 1, m >> 2 & 1, m >> 3 & 1);
     if (S.blend.on) { float c[4]; colour4(c, S.blend.colour); glEnable(GL_BLEND); glBlendEquationSeparate(equation(S.blend.equation), equation(S.blend.equation >> 8)); const u32 f = S.blend.factors; glBlendFuncSeparate(factor(f), factor(f >> 4), factor(f >> 8), factor(f >> 12)); glBlendColor(c[0], c[1], c[2], c[3]); }
     else glDisable(GL_BLEND);
-    glUseProgram(p); GLint on[3], st[24], b[16]; float fx[24];
+    GLint on[3], st[24], b[16]; float fx[24];
     for (int i = 0; i < 3; ++i) {
         const Texture& x = S.tex[i]; u32 id = x.on ? saved_texture(x) : 0; bool sharp = false; if (x.on && !id) { id = texture_id(x); if (id && sharp_textures) if (const GLuint better = sharpened(x, id)) { id = better; sharp = true; } } on[i] = id ? (int)x.on : 0; glActiveTexture(GL_TEXTURE0_ + i); glBindTexture(GL_TEXTURE_2D, id); if (!id) continue;
         auto wrap = [](u32 w) { static const GLint t[4] = {(GLint)GL_CLAMP_TO_EDGE_, (GLint)GL_CLAMP_TO_BORDER_, GL_REPEAT, (GLint)GL_MIRRORED_REPEAT_}; return t[w & 3]; }; float e[4]; colour4(e, x.border);
@@ -370,10 +372,12 @@ static bool prepare() {
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, x.linear & 2 ? GL_LINEAR : GL_NEAREST); glTexParameterfv(GL_TEXTURE_2D, 0x1004, e);
         if (sharp) { glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR); glTexParameterf(GL_TEXTURE_2D, 0x84FE /* seen at a slant */, S.program == MODEL ? 8.0f : 1.0f); }
     }
+    g_used = special(on); const GLuint p = g_used ? g_used->p : g_program[S.program]; Names& names = g_used ? g_used->names : g_names[S.program]; GLint* const U = names.at; glUseProgram(p);
+    if (!names.known) { static const char* N[NAMES] = {"tex0", "tex1", "tex2", "on", "st", "fixedc", "buffer0", "update", "atest", "lit", "c", "b", "loops", "fog", "fogc"}; for (int i = 0; i < NAMES; ++i) U[i] = glGetUniformLocation(p, N[i]); names.known = true; }
     glUniform1i(U[TEX0], 0); glUniform1i(U[TEX1], 1); glUniform1i(U[TEX2], 2); glUniform1iv(U[ON], 3, on);
     for (int i = 0; i < 6; ++i) { const Stage& x = S.stage[i]; const GLint v[4] = {(GLint)x.source, (GLint)x.operand, (GLint)x.function, (GLint)x.scale}; memcpy(st + i * 4, v, 16); colour4(fx + i * 4, x.colour); }
     glUniform4iv(U[ST], 6, st); glUniform4fv(U[FIXED], 6, fx); float e[4]; colour4(e, S.buffer); glUniform4fv(U[BUFFER0], 1, e); glUniform1i(U[UPDATE], S.buffer_update);
-    const GLint a[4] = {(GLint)S.alpha.on, (GLint)S.alpha.function, (GLint)S.alpha.reference, 0}; glUniform4iv(U[ATEST], 1, a); glUniform1i(U[LIT], S.light); set_noise(p); if (S.light) set_lights(p, S.program);
+    const GLint a[4] = {(GLint)S.alpha.on, (GLint)S.alpha.function, (GLint)S.alpha.reference, 0}; glUniform4iv(U[ATEST], 1, a); glUniform1i(U[LIT], S.light); set_noise(p); if (S.light) set_lights(p, names);
     for (int i = 0; i < 16; ++i) b[i] = S.bools >> i & 1; glUniform4fv(U[C_], 96, &S.c[0][0]); glUniform1iv(U[B_], 16, b); const GLint l[4] = {(GLint)(S.loops & 255), (GLint)(S.loops >> 8 & 1), 0, 0}; glUniform4iv(U[LOOPS], 1, l); if ((S.buffer_update & 7) == 5) { glUniform2fv(U[FOGT], 128, &S.fog[0][0]); glUniform4fv(U[FOGC], 1, S.fog_colour); } ++drawn; return true;
 }
 static void clear(Surface& s, GLbitfield what) { glBindFramebuffer(GL_FRAMEBUFFER_, s.fbo); glDisable(GL_SCISSOR_TEST); glColorMask(1, 1, 1, 1); glDepthMask(GL_TRUE); glStencilMask(255); glClear(what); }
@@ -387,7 +391,7 @@ static void submit_quads(int n) {
     if (!prepare()) return; static std::vector<float> v; v.clear(); static const int order[6] = {0, 1, 2, 2, 1, 3};
     for (int q = 0; q < n; ++q) for (int k : order) { const float p[4] = {(float)q, 0, (float)(k & 1), -(float)(k >> 1)}      /* (rectangles hang down from their upper edge) */; v.insert(v.end(), p, p + 4); }
     for (int i = 1; i < 9; ++i) glDisableVertexAttribArray(i); glBindBuffer(GL_ARRAY_BUFFER_, g_vbo); glBufferData(GL_ARRAY_BUFFER_, v.size() * 4, v.data(), GL_STREAM_DRAW_); glEnableVertexAttribArray(0); glVertexAttribPointer(0, 4, GL_FLOAT, GL_FALSE, 0, nullptr);
-    glDrawArrays(GL_TRIANGLES, 0, (GLsizei)v.size() / 4);
+    auto draw = [&] { glDrawArrays(GL_TRIANGLES, 0, (GLsizei)v.size() / 4); }; draw(); check_special(draw);
 }
 static void draw_mesh(const Mesh& m) {
     settle_tables();
@@ -412,7 +416,7 @@ static void draw_mesh(const Mesh& m) {
 static void submit_mesh(const std::vector<float>& v, const std::vector<u32>& idx, u32 strip) {
     if (!prepare()) return;
     glBindBuffer(GL_ARRAY_BUFFER_, g_vbo); glBufferData(GL_ARRAY_BUFFER_, v.size() * 4, v.data(), GL_STREAM_DRAW_); for (int a = 0; a < 9; ++a) { glEnableVertexAttribArray(a); glVertexAttribPointer(a, 4, GL_FLOAT, GL_FALSE, 9 * 16, (void*)(size_t)(a * 16)); }
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER_, g_ebo); glBufferData(GL_ELEMENT_ARRAY_BUFFER_, idx.size() * 4, idx.data(), GL_STREAM_DRAW_); glDrawElements(strip == 1 ? GL_TRIANGLE_STRIP : strip == 2 ? GL_TRIANGLE_FAN : GL_TRIANGLES, (GLsizei)idx.size(), GL_UNSIGNED_INT, nullptr);
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER_, g_ebo); glBufferData(GL_ELEMENT_ARRAY_BUFFER_, idx.size() * 4, idx.data(), GL_STREAM_DRAW_); auto draw = [&] { glDrawElements(strip == 1 ? GL_TRIANGLE_STRIP : strip == 2 ? GL_TRIANGLE_FAN : GL_TRIANGLES, (GLsizei)idx.size(), GL_UNSIGNED_INT, nullptr); }; draw(); check_special(draw);
 }
 void run(const u8* p, u32 bytes) {
     if (!g_ready) return; const u8* end = p + bytes; if (trace) platform::log("list %08x, %x bytes", (u32)(uintptr_t)p, bytes); u32 skipped = 0;
@@ -490,6 +494,7 @@ static void sides(int w, int h, int bx, int by, int bw, int bh) {
     side::give_back(); glDisable(GL_BLEND);
 }
 void present(int w, int h) {
+    g_starts = 8;
     if (!g_ready) return; const platform::Boxes b = platform::boxes(w, h); const int high[2] = {b.uh, b.lh}; auto small_ = [&](int n) { return (int)(240 * g_scale) > high[n]; }; if (b.uh <= 0) return;
     for (int n = 0; n < 2; ++n) if (g_screen[n].tex) {      // more points than the window has: averaged; fewer: the nearest one when it fits evenly
         const bool exact = high[n] > 0 && !small_(n) && high[n] % (int)(240 * g_scale) == 0; glBindTexture(GL_TEXTURE_2D, g_screen[n].tex); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, exact ? GL_NEAREST : GL_LINEAR); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);

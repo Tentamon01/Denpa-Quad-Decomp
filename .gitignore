@@ -25,3 +25,4 @@ recordings/
 *.ogg
 edits/
 songs/
+shader_cache/

@@ -23,6 +23,7 @@ void constants(int first, int count, const void* wzyx); void constants_xyzw(int 
 // playing (only on the thread that owns the window)
 bool init(); void run(const u8* list, u32 bytes); void clear_colour(u32 address, u32 rgba); void clear_depth(u32 address, float value, u32 mask); void show(u32 address, int screen, u32 width = 0); void save(u32 from, u32 to, u32 bytes, u32 line, u32 gap); void present(int w, int h);
 bool save_picture(const char* path);
+int size_limit(int wanted); void keep_size_limit(int wanted, int most);      // special.inc: the picture size the graphics card could keep up with, kept from one start to the next
 extern u32 only_background;     // not 0: the picture shows models only, on this colour (portrait mode)
 extern bool sharp_textures;     // sharpen.inc: larger copies of the game's textures
 extern bool between_on, half_rate; void next_picture();     // between.inc: pictures between the game's steps; half_rate: the game makes 30 steps a second

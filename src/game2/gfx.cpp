@@ -48,9 +48,9 @@ static void carry_out(const u32* e) {
 static void refresh() {                                         // shows both screens in the window
     int w, h; platform::window_size(&w, &h); static const char* const times = getenv("DENPA_PORTRAIT_SCALE"); if (times && getenv("DENPA_PORTRAITS")) render::set_scale((u32)atoi(times));      // portrait mode for the panels beside the screens
     {   // the pictures' size: as many times the original as the window needs, or what the player chose; smooth edges: twice that
-        static int seen = 0, same = 0, most = 8, now = 0; same = h == seen ? same + 1 : 0; seen = h; if (platform::card_late() && !options::detail() && now > 2) { most = now / 2 < 2 ? 2 : now / 2; same = 20; platform::log("the graphics card is late: pictures at most %d times the original size", most); }      // (a size the player chose stays)
+        static int seen = 0, same = 0, most = 8, now = 0, want = 0; same = h == seen ? same + 1 : 0; seen = h; if (platform::card_late() && !options::detail() && now > 2) { most = now / 2 < 2 ? 2 : now / 2; same = 20; render::keep_size_limit(want, most); platform::log("the graphics card is late: pictures at most %d times the original size", most); }      // (a size the player chose stays)
         if (same == 0 || same == 20 || same % 60 == 0) if (!getenv("DENPA_PORTRAITS") && (h > 0 || options::detail()) && (same >= 20 || options::detail())) {
-            int k = options::detail() ? options::detail() : (platform::boxes(w, h).mh + 239) / 240; if (options::smooth_edges()) k = k * 2 > 8 && k < 8 ? 8 : k * 2; if (!options::detail() && k > most) k = most; now = k < 1 ? 1 : k > 8 ? 8 : k; render::set_scale((u32)now);
+            int k = options::detail() ? options::detail() : (platform::boxes(w, h).mh + 239) / 240; if (options::smooth_edges()) k = k * 2 > 8 && k < 8 ? 8 : k * 2; if (!options::detail() && k != want) { want = k; most = render::size_limit(want); } if (!options::detail() && k > most) k = most; now = k < 1 ? 1 : k > 8 ? 8 : k; render::set_scale((u32)now);
         }
     }
     render::present(w, h); platform::present();
