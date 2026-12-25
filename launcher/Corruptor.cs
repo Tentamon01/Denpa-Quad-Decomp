@@ -60,7 +60,7 @@ class CorruptorPage : PagePanel
     }
 
     // ---- the jukebox ----
-    Process box; readonly ListBox songs = new() { IntegralHeight = false, BorderStyle = BorderStyle.FixedSingle }; readonly Label boxState = Say("", 296, 258); TrackBar boxStrength; NumericUpDown seed, most; CheckBox notes, tools, samples, auto; Button rec; bool playing, recording; string now = "", last = "";
+    Process box; readonly ListBox songs = new() { IntegralHeight = false, BorderStyle = BorderStyle.FixedSingle }; readonly Label boxState = Say("", 296, 258); TrackBar boxStrength; NumericUpDown seed, most; CheckBox notes, tools, samples, auto; Button rec; bool playing, recording; string now = "", last = "", taken = "";
     void BuildJukebox()
     {
         var c = Card("Jukebox", "Plays the songs of the game, as they are or corrupted. The same number and strength always give the same result.", 4, 0, 312);
@@ -70,6 +70,7 @@ class CorruptorPage : PagePanel
         c.Controls.Add(Say("Change", 520, 134)); notes = Check(c, "Notes", 590, 133, true, null); tools = Check(c, "Instruments", 666, 133, true, null); samples = Check(c, "Samples", 780, 133, true, null);
         boxStrength = Strength(c, 296, 166, 524, 40, null);
         auto = Check(c, "Record every attempt from its first moment", 296, 222, false, null); c.Controls.Add(Say("at most", 610, 223)); most = new NumericUpDown { Minimum = 5, Maximum = 1800, Value = 120, Location = new Point(668, 219), Width = 64 }; c.Controls.Add(most); c.Controls.Add(Say("seconds", 738, 223));
+        B(c, "Save full song", 836, 168, 104, SaveFull);
         rec = B(c, "Record", 836, 82, 104, () => { if (recording) Tell("save"); else if (playing) Tell("record " + FileFor(now)); }); B(c, "Recordings…", 836, 219, 104, () => Process.Start(new ProcessStartInfo("explorer.exe", $"\"{Recordings}\"")));
         B(c, "Folder…", 836, 258, 104, ChooseFolder); where.Text = "Saved in " + Recordings; c.Controls.Add(where);
         c.Controls.Add(boxState); boxState.Text = "Choose a song.";
@@ -100,7 +101,18 @@ class CorruptorPage : PagePanel
     {
         StartBox(); if (songs.SelectedItem is not Song s) return; int parts = (notes.Checked ? 1 : 0) | (tools.Checked ? 2 : 0) | (samples.Checked ? 4 : 0); last = "";
         now = strength == 0 ? s.Name : $"{s.Name}, number {seed.Value} at {strength}" + (parts == 7 ? "" : " (" + string.Join(", ", new[] { (1, "notes"), (2, "instruments"), (4, "samples") }.Where(p => (parts & p.Item1) != 0).Select(p => p.Item2)) + ")");
-        bool save = auto.Checked && strength > 0; Tell($"play {s.Id} {seed.Value} {strength} {parts} {(save ? most.Value : 0)}" + (save ? " " + FileFor(now) : ""));
+        bool save = auto.Checked && strength > 0; taken = $"{s.Id} {seed.Value} {strength} {parts}"; Tell($"play {s.Id} {seed.Value} {strength} {parts} {(save ? most.Value : 0)}" + (save ? " " + FileFor(now) : ""));
+    }
+    void SaveFull()      // the song last played, made again from its first note at once, without playing it: the same numbers give the same sound
+    {
+        if (taken == "" || game() is not { } g) { boxState.Text = "Play a song first; this saves the one last played."; return; }
+        string file = FileFor(now), line = $"{taken} {most.Value} {file}"; boxState.Text = "Saving the whole song..."; Directory.CreateDirectory(Recordings);
+        System.Threading.Tasks.Task.Run(() =>
+        {
+            string o = "";
+            try { using var p = Process.Start(new ProcessStartInfo(g.Exe) { WorkingDirectory = root, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, StandardOutputEncoding = Encoding.UTF8, ArgumentList = { "--jukebox", g.Rom, "render", line } }); o = p.StandardOutput.ReadToEnd(); p.WaitForExit(); } catch (Exception e) when (e is System.ComponentModel.Win32Exception or IOException or InvalidOperationException) { }
+            try { if (IsHandleCreated) BeginInvoke(() => boxState.Text = last = o.Contains("saved ") ? "Saved: " + Path.GetFileName(file) : "That did not work."); } catch (InvalidOperationException) { }
+        });
     }
     string FileFor(string name) { name = string.Concat(name.Split(Path.GetInvalidFileNameChars())); string P(int i) => Path.Combine(Recordings, name + (i == 1 ? "" : $" ({i})") + ".ogg"); int k = 1; while (File.Exists(P(k)) || File.Exists(P(k) + ".wav")) ++k; return P(k); }
 
