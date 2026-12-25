@@ -114,7 +114,19 @@ bool platform::pump() {
     }
     down = d; g_in = in; return g_open;
 }
-void platform::present() { SwapBuffers(g_dc); }
+// The card is asked whether it has finished the picture before the last one. Not yet for a third of 30 pictures and fewer than 56 a second, twice in a row (one long wait is only loading): it cannot keep up.
+static bool g_card_late = false;
+void platform::present() {
+    typedef void*(APIENTRY * Fence)(GLenum, GLbitfield); typedef GLenum(APIENTRY * Wait)(void*, GLbitfield, unsigned long long); typedef void(APIENTRY * Drop)(void*);
+    static const Fence fence = (Fence)wglGetProcAddress("glFenceSync"); static const Wait wait = (Wait)wglGetProcAddress("glClientWaitSync"); static const Drop drop = (Drop)wglGetProcAddress("glDeleteSync");
+    static void* last[2]; static int n = 0, late = 0, bad = 0; static double from = time_seconds();
+    if (fence && wait && drop) {
+        if (last[1]) { late += wait(last[1], 0, 0) == 0x911B /* not finished */; drop(last[1]); } last[1] = last[0]; last[0] = fence(0x9117 /* when all before it is drawn */, 0);
+        if (++n == 30) { const double now = time_seconds(); bad = late >= 10 && now - from > 30 / 56.0 ? bad + 1 : 0; from = now; if (bad == 2) { g_card_late = true; bad = 0; } n = late = 0; }
+    }
+    SwapBuffers(g_dc);
+}
+bool platform::card_late() { const bool l = g_card_late; g_card_late = false; return l; }
 platform::Input platform::input() { return g_in; }
 double platform::time_seconds() { LARGE_INTEGER f, c; QueryPerformanceFrequency(&f); QueryPerformanceCounter(&c); return (double)c.QuadPart / (double)f.QuadPart; }
 // (DwmFlush returns right after each picture of the monitor; the time stamps Windows offers for it are only renewed now and then)

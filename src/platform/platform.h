@@ -9,7 +9,7 @@ void gl_take(); void gl_release();                     // OpenGL belongs to one 
 void window_size(int* w, int* h);
 struct Boxes { int ux, uy, uw, uh, lx, ly, lw, lh; int mx, my, mw, mh; bool one; };      // the upper and the lower screen in the window, from its top left; one: the layout with a large upper screen
 Boxes boxes(int w, int h);                             // for a window of this size (option [picture] layout; a narrow window has the original's layout)
-void present();                                        // swap buffers
+void present(); bool card_late();                                        // swap buffers
 Input input();
 bool test_run();                                       // started by a test: no keyboard, no sound device
 double time_seconds();                                 // monotonic clock
