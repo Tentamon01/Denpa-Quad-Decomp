@@ -104,7 +104,7 @@ SYS(125684) {                                                                   
 SYS(1253AC) { UNUSED; return 0; }
 SYS(117724) { UNUSED; return 0; }
 // the turning sensor's factory settings: rest value 0 for each axis, and 6700 for the test speed of 936 / 2 degrees a second; 14.375 steps for one degree a second
-SYS(33653C) {
+SYS(336540) {
     UNUSED; const float step = 14.375f; const double fit = (double)step / (13400 * (1.0 / 936.0)); const u32 p = r0 + 0x800;
     for (u32 i = 0; i < 3; ++i) { *G<float>(p + 0x7c + i * 4) = 0; *G<float>(p + 0x38 + i * 4) = 1.0f / (step * 360.0f); *G<double>(p + 0x88 + i * 8) = fit; }
     return p;

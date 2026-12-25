@@ -8,6 +8,10 @@
 static u32& W(u32 a) { return *G<u32>(a); }
 SYS(103C08) { UNUSED; platform::log("the game ended itself"); std::_Exit(0); }
 SYS(321404) { UNUSED; return r0; }                                                                    // nothing
+// clears a structure of 0x79 bytes
+SYS(322224) { UNUSED; memset(G<u8>(r0), 0, 0x79); return r0 + 0x78; }
+// calls r1 with r2 on another stack (r0): the PC's is large enough
+SYS(14A1B8) { UNUSED; return fn_call(r1, r2); }
 // the ends of threads: nothing left to do
 SYS(10B5EC) { UNUSED; return r0; }
 SYS(113528) { UNUSED; return r0; }

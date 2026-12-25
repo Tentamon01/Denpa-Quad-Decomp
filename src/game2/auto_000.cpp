@@ -12,25 +12,8 @@
 // not decompiled yet: sub_100024, sub_100848, sub_103C08, sub_103C10, sub_103C44, sub_103C98, sub_103CB8, sub_103DAC, sub_103EBC
 
 // 0x100024: machine-generated draft
-GFUNC(0x100024, u32, sub_100024, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    bool cnd_100030{};
-    r0 = 0x5b1fe4;
-    r1 = 0x60b354;
-    r2 = 0;
-L_100030:
-    if (r0 < r1) { *G<u32>(r0) = r2; }
-    cnd_100030 = r0 < r1;
-    r0 = ((r0 < r1) ? (r0 + 4) : r0);
-    if (cnd_100030) goto L_100030;
-    return r0;
-}
 
 // 0x100040: machine-generated draft
-GFUNC(0x100040, u32, sub_100040, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
-    u32 r4{}, r11{};
-    bool fc_100040_eq{};
-    return fcallx(0x100055, r0, (fc_100040_eq ? (r11 - ror32(r4, 0x1f)) : r1), r2, r3, f0, f1, 0, 0, f2, f3);
-}
 
 // 0x100084: machine-generated draft
 GFUNC(0x100084, u32, sub_100084, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
@@ -38,9 +21,6 @@ GFUNC(0x100084, u32, sub_100084, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
 }
 
 // 0x100124: machine-generated draft
-GFUNC(0x100124, u32, sub_100124, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3)) {
-    return fcallx(0x100131, r0, r1, r2, r3, f0, f1, 0, 0, f2, f3);
-}
 
 // 0x103c10: machine-generated draft
 GFUNC(0x103c10, u32, sub_103C10, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {

@@ -314,47 +314,6 @@ GFUNC(0x33645c, u32, sub_33645C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 
 // 0x336540: machine-generated draft
 // not decompiled yet: sub_12F5F8, sub_336DD4, sub_336E30
-GFUNC(0x336540, u32, sub_336540, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    u32 t1{}, t10{}, t11{}, t13{}, t15{}, t17{}, t21{}, t23{}, t3{}, t6{}, t7{}, t8{}, t9{};
-    double t12{}, t14{}, t16{}, t18{}, t19{}, t20{}, t27{}, t28{}, t29{}, t30{};
-    const Frame fr(72);   // 72 bytes of locals
-    t1 = (u32)sub_336DD4(fr + 0);
-    if ((t1 >> 0x1f) != 0) { t3 = (u32)sub_12F5F8(0, 0, 0, 0, 0.0f, 0.0f, 0, 0, 0.0f, 0.0f); }
-    t6 = (u32)(s32)*G<s16>(fr + 2);
-    t7 = (u32)(s32)*G<s16>(fr + 4);
-    t8 = (u32)(s32)*G<s16>(fr + 8);
-    t9 = (u32)(s32)*G<s16>(fr + 0xa);
-    t10 = (u32)(s32)*G<s16>(fr + 0xe);
-    t11 = (u32)(s32)*G<s16>(fr + 0x10);
-    t12 = (double)(s32)(t6 - t7);
-    t13 = (u32)(s32)*G<s16>(fr + 0);
-    t14 = (double)(s32)(t8 - t9);
-    t15 = (u32)(s32)*G<s16>(fr + 6);
-    t16 = (double)(s32)(t10 - t11);
-    t17 = (u32)(s32)*G<s16>(fr + 0xc);
-    t18 = t12 * 0.0010683760683760685;
-    t19 = t14 * 0.0010683760683760685;
-    t20 = t16 * 0.0010683760683760685;
-    t21 = (u32)sub_336E30(fr + 0);
-    if ((t21 >> 0x1f) != 0) { t23 = (u32)sub_12F5F8(0, 0, 0, 0, 0.0f, 0.0f, 0, 0, 0.0f, 0.0f); }
-    t27 = (double)*G<float>(fr + 0);
-    t28 = t27 / t18;
-    *G<float>(r0 + 0x87c) = (float)(s32)t13;
-    *G<float>(r0 + 0x880) = (float)(s32)t15;
-    *G<float>(r0 + 0x884) = (float)(s32)t17;
-    t29 = t27 / t19;
-    t30 = t27 / t20;
-    *G<float>(r0 + 0x840) = 1.0f / ((float)t27 * 360.0f);
-    *G<float>(r0 + 0x83c) = 1.0f / ((float)t27 * 360.0f);
-    *G<float>(r0 + 0x838) = 1.0f / ((float)t27 * 360.0f);
-    *G<u32>(r0 + 0x888) = lo32(t28);
-    *G<u32>(r0 + 0x88c) = hi32(t28);
-    *G<u32>(r0 + 0x890) = lo32(t29);
-    *G<u32>(r0 + 0x894) = hi32(t29);
-    *G<u32>(r0 + 0x898) = lo32(t30);
-    *G<u32>(r0 + 0x89c) = hi32(t30);
-    return r0 + 0x800;
-}
 
 // 0x336650: machine-generated draft
 // not decompiled yet: sub_2A7C90, sub_33647C, sub_336540, sub_3369DC

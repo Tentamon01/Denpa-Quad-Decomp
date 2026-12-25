@@ -4109,17 +4109,6 @@ GFUNC(0x32ff74, u32, sub_32FF74, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
 // not decompiled yet: sub_316FE0, sub_316FF4
 
 // 0x330020: machine-generated draft
-GFUNC(0x330020, u32, sub_330020, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3, u32 a6)) {
-    u32 r5{}, r6{}, r7{}, r8{};
-    u32 t3{};
-    const Frame fr(12, 12);   // 0 bytes of locals, 3 stack arguments
-    *G<u32>(fr + 0) = a4;
-    *G<u32>(fr + 4) = a5;
-    *G<u32>(fr + 8) = a6;
-    *G<u32>(fr + 8) = (r0 + 1) << 1;
-    t3 = vcallx(r5, 6, r6, r7, r8, f0, f1);
-    return t3;
-}
 
 // 0x330054: machine-generated draft
 // not decompiled yet: sub_316FE0, sub_316FF4

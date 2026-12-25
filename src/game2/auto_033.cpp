@@ -9,20 +9,9 @@
 #define GFUNC GFUNC_AUTO
 
 // 0x20a50c: machine-generated draft
-GFUNC(0x20a50c, u32, sub_20A50C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return 0;
-}
 
 // 0x20a530: machine-generated draft
 // not decompiled yet: sub_209638, sub_209E94
-GFUNC(0x20a530, u32, sub_20A530, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    u32 r7{};
-    u32 t1{};
-    t1 = *G<u16>(r7);
-    if (t1 != 0) return sub_209638(((t1 == 0) ? 0x16 : t1));
-    r0 = ((t1 == 0) ? 0x16 : t1);
-    return sub_209E94(r0);
-}
 
 // 0x20a54c: machine-generated draft
 // not decompiled yet: sub_2BDC48, sub_2BDD98, sub_2C8500, sub_309A20, sub_31C77C

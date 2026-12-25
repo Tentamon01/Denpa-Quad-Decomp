@@ -4644,82 +4644,8 @@ L_305348:
 
 // 0x305370: machine-generated draft
 // not decompiled yet: sub_27154C
-GFUNC(0x305370, u32, sub_305370, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3, u32 a6, u32 a7, float f4, float f5, u32 a8, u32 a9, float f6, float f7, u32 a10, u32 a11)) {
-    u32 r4{}, r5{}, r12{}, r14{};
-    u32 t1{}, t10{}, t12{}, t14{}, t15{}, t2{}, t3{}, t4{}, t5{}, t6{}, t7{};
-    const Frame fr(48, 32);   // 16 bytes of locals, 8 stack arguments
-    *G<u32>(fr + 16) = a4;
-    *G<u32>(fr + 20) = a5;
-    *G<u32>(fr + 24) = a6;
-    *G<u32>(fr + 28) = a7;
-    *G<u32>(fr + 32) = a8;
-    *G<u32>(fr + 36) = a9;
-    *G<u32>(fr + 40) = a10;
-    *G<u32>(fr + 44) = a11;
-    t1 = *G<u32>(fr + 0x18);
-    t2 = *G<u32>(fr + 0x10);
-    t3 = *G<u32>(fr + 0x14);
-    r14 = fr + 0x10;
-    r4 = t1;
-    r5 = t2;
-    r12 = t3;
-    switch (r2) {
-        case 0: goto L_3053c0;
-        case 1: goto L_3053c0;
-        case 2: goto L_3053b0;
-        case 3: goto L_3053f8;
-        case 4: goto L_305410;
-        case 5: goto L_305424;
-        case 6: goto L_3053d8;
-        case 7: goto L_30543c;
-        case 8: goto L_3053d8;
-    }
-    goto L_30543c;
-L_3053b0:
-    t4 = *G<u32>(r4);
-    r0 = t4;
-    if (t4 == r1) goto L_3053f0;
-    goto L_30543c;
-L_3053c0:
-    t5 = *G<u8>(r12);
-    if (t5 != r3) { *G<u8>(r12) = r3; }
-    r0 = t5;
-    if (r1 == r5) goto L_3053f0;
-    goto L_30543c;
-L_3053d8:
-    t6 = *G<u8>(r12);
-    t7 = *G<u8>(t6 + (r0 + 0xbdac));
-    r2 = t6;
-    r0 = t7;
-    if (t7 <= r1) goto L_30543c;
-L_3053f0:
-    return 1;
-L_3053f8:
-    *G<u32>(fr + 0) = *G<u32>(r4);
-    t10 = (u32)sub_27154C(r0, r1, 1, *G<u8>(r12), 0.0f, 0.0f, *G<u32>(fr + 0));
-    return t10;
-L_305410:
-    *G<u32>(fr + 0) = *G<u32>(r4);
-    t12 = *G<u8>(r12);
-    r2 = 2;
-    r3 = t12;
-    goto L_305434;
-L_305424:
-    *G<u32>(fr + 0) = *G<u32>(r4);
-    t14 = *G<u8>(r12);
-    r2 = 3;
-    r3 = t14;
-L_305434:
-    t15 = (u32)sub_27154C(r0, r1, r2, r3, 0.0f, 0.0f, *G<u32>(fr + 0));
-    return t15;
-L_30543c:
-    return 0;
-}
 
 // 0x30543c: machine-generated draft
-GFUNC(0x30543c, u32, sub_30543C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return 0;
-}
 
 // 0x305444: machine-generated draft
 // not decompiled yet: sub_2E8A98, sub_309A20, sub_318A78

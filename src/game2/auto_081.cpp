@@ -2448,17 +2448,8 @@ GFUNC(0x34e46c, u32, sub_34E46C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
 }
 
 // 0x34e478: machine-generated draft
-GFUNC(0x34e478, u32, sub_34E478, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return 1;
-}
 
 // 0x34e480: machine-generated draft
-GFUNC(0x34e480, u32, sub_34E480, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4)) {
-    const Frame fr(4, 4);   // 0 bytes of locals, 1 stack arguments
-    *G<u32>(fr + 0) = a4;
-    *G<u8>(*G<u32>(fr)) = 1;
-    return 0;
-}
 
 // 0x34e494: machine-generated draft
 GFUNC(0x34e494, u32, sub_34E494, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {

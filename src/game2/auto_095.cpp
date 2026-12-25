@@ -3680,9 +3680,6 @@ GFUNC(0x3b21b0, u32, sub_3B21B0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 // not decompiled yet: sub_280734, sub_280980, sub_2809DC, sub_280A9C, sub_311E9C, sub_31F1A0, sub_3B4F2C, sub_3B4F74, sub_3B50C0, sub_3B5238, sub_3B5284, sub_3B52D4, sub_3B711C, sub_3BEDD8, sub_417E60, sub_418508
 
 // 0x3b254c: machine-generated draft
-GFUNC(0x3b254c, u32, sub_3B254C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return 0x12;
-}
 
 // 0x3b25ec: machine-generated draft
 // not decompiled yet: sub_27EFF8, sub_311C5C, sub_3195F4, sub_319658, sub_319714, sub_3B08C4, sub_3BBB7C
@@ -4256,133 +4253,15 @@ GFUNC(0x3b3080, u32, sub_3B3080, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 }
 
 // 0x3b309c: machine-generated draft
-GFUNC(0x3b309c, u32, sub_3B309C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1)) {
-    u32 r12{};
-    float f2{}, f3{};
-    u32 t1{}, t4{}, t5{}, t6{}, t9{};
-    float t10{}, t2{}, t3{}, t7{}, t8{};
-    bool cnd_3b30c0{}, cnd_3b3108{}, cnd_3b3118{};
-    t1 = *G<u8>(r0);
-    r2 = t1;
-    switch (t1) {
-        case 0: goto L_3b30c0;
-        case 1: goto L_3b3118;
-        case 2: goto L_3b313c;
-        case 3: goto L_3b30a8;
-        case 4: goto L_3b3188;
-    }
-L_3b30a8:
-    return r0;
-L_3b30c0:
-    if ((s32)(r1 + 1) > (s32)1) { t2 = *G<float>(r0 + 0x10); }
-    cnd_3b30c0 = (s32)(r1 + 1) <= (s32)1;
-    r3 = r1 + 1;
-    f1 = (((s32)(r1 + 1) > (s32)1) ? t2 : f1);
-    r1 = 1;
-    if (cnd_3b30c0) goto L_3b30a8;
-L_3b30d4:
-    t3 = *G<float>(r0 + 4);
-    *G<float>(r0 + 4) = t3 * f1;
-    f0 = t3 * f1;
-    r2 = f2u((t3 * f1));
-    if (f2u((t3 * f1)) >= 0xbd000000) goto L_3b3108;
-    t4 = *G<u16>(r0 + 0x14);
-    *G<float>(r0 + 4) = 0.0f;
-    *G<u8>(r0) = 1;
-    r1 = t4;
-    f0 = 0.0f;
-    r2 = 1;
-L_3b3100:
-    *G<u16>(r0 + 0x16) = r1;
-    return r0;
-L_3b3108:
-    cnd_3b3108 = (s32)(r1 + 1) < (s32)r3;
-    r1 = r1 + 1;
-    if (cnd_3b3108) goto L_3b30d4;
-    return r0;
-L_3b3118:
-    t5 = *G<u16>(r0 + 0x16);
-    cnd_3b3118 = (s32)t5 > (s32)r1;
-    r2 = t5;
-    r1 = (((s32)t5 > (s32)r1) ? (t5 - r1) : r1);
-    if (cnd_3b3118) goto L_3b3100;
-    *G<u16>(r0 + 0x16) = 0;
-    *G<u8>(r0) = 2;
-    r12 = 0;
-    r3 = 2;
-    r1 = r1 - r2;
-L_3b313c:
-    t6 = *G<u8>(r0 + 0x18);
-    t7 = *G<float>(r0 + 4);
-    t8 = *G<float>(r0 + 8);
-    t9 = (u32)(s32)*G<s16>(0x4b7ccc + (t6 << 1));
-    *G<float>(r0 + 4) = t7 - t8 * (float)(s32)r1;
-    f1 = (float)(s32)t9;
-    r2 = t9;
-    r3 = 0x4b7ccc;
-    f0 = t7 - t8 * (float)(s32)r1;
-    f2 = t8;
-    f3 = (float)(s32)r1;
-    if (!((t7 - t8 * (float)(s32)r1) < (float)(s32)t9)) goto L_3b30a8;
-    *G<float>(r0 + 4) = f1;
-    *G<u8>(r0) = 3;
-    return r0;
-L_3b3188:
-    t10 = *G<float>(r0 + 4);
-    *G<float>(r0 + 4) = t10 - *G<float>(r0 + 0xc) * (float)(s32)r1;
-    return r0;
-}
 
 // 0x3b30a8: machine-generated draft
-GFUNC(0x3b30a8, u32, sub_3B30A8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return r0;
-}
 
 // 0x3b3100: machine-generated draft
-GFUNC(0x3b3100, u32, sub_3B3100, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    *G<u16>(r0 + 0x16) = r1;
-    return r0;
-}
 
 // 0x3b3118: machine-generated draft
 // not decompiled yet: sub_3B30A8, sub_3B3100
-GFUNC(0x3b3118, u32, sub_3B3118, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    u32 r12{};
-    float f1{}, f2{}, f3{};
-    u32 t1{}, t2{}, t5{};
-    float t3{}, t4{};
-    t1 = *G<u16>(r0 + 0x16);
-    if ((s32)t1 > (s32)r1) return sub_3B3100(r0, (((s32)t1 > (s32)r1) ? (t1 - r1) : r1));
-    r2 = t1;
-    r1 = (((s32)t1 > (s32)r1) ? (t1 - r1) : r1);
-    *G<u16>(r0 + 0x16) = 0;
-    *G<u8>(r0) = 2;
-    t2 = *G<u8>(r0 + 0x18);
-    t3 = *G<float>(r0 + 4);
-    t4 = *G<float>(r0 + 8);
-    t5 = (u32)(s32)*G<s16>(0x4b7ccc + (t2 << 1));
-    *G<float>(r0 + 4) = t3 - t4 * (float)(s32)(r1 - r2);
-    if (!((t3 - t4 * (float)(s32)(r1 - r2)) < (float)(s32)t5)) return sub_3B30A8(r0);
-    r12 = 0;
-    r3 = 0x4b7ccc;
-    f1 = (float)(s32)t5;
-    f0 = t3 - t4 * (float)(s32)(r1 - r2);
-    f2 = t4;
-    f3 = (float)(s32)(r1 - r2);
-    r1 = r1 - r2;
-    r2 = t5;
-    *G<float>(r0 + 4) = f1;
-    *G<u8>(r0) = 3;
-    return r0;
-}
 
 // 0x3b3188: machine-generated draft
-GFUNC(0x3b3188, u32, sub_3B3188, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    float t1{};
-    t1 = *G<float>(r0 + 4);
-    *G<float>(r0 + 4) = t1 - *G<float>(r0 + 0xc) * (float)(s32)r1;
-    return r0;
-}
 
 // 0x3b31ac: machine-generated draft
 // not decompiled yet: sub_3B3038

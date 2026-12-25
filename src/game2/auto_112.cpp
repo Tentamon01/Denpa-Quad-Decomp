@@ -2433,33 +2433,11 @@ L_41791c:
 }
 
 // 0x417864: machine-generated draft
-GFUNC(0x417864, u32, sub_417864, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return *G<u32>(r0);
-}
 
 // 0x417868: machine-generated draft
-GFUNC(0x417868, u32, sub_417868, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return r2;
-}
 
 // 0x417874: machine-generated draft
 // not decompiled yet: sub_417864, sub_417868
-GFUNC(0x417874, u32, sub_417874, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    u32 t1{}, t2{}, t3{};
-    if (3 != (r1 >> 0x18)) return sub_417868(0, 0, r2);
-    r3 = 3;
-    t1 = *G<u32>(r0 + 0x14);
-    t2 = *G<u32>(r0 + t1);
-    if (t2 <= (r1 & 0xffffff)) return sub_417868(0, 0, r2);
-    r3 = t2;
-    r1 = r1 & 0xffffff;
-    r0 = r0 + t1;
-    t3 = *G<u32>((r0 + (r1 << 3)) + 8);
-    if ((r0 + t3) == 0) return sub_417868(0, 0, r2);
-    r1 = t3;
-    r0 = r0 + t3;
-    return sub_417864(r0);
-}
 
 // 0x417988: machine-generated draft
 GFUNC(0x417988, u32, sub_417988, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {

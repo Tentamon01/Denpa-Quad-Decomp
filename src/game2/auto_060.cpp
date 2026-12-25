@@ -4459,47 +4459,6 @@ GFUNC(0x2dda04, u32, sub_2DDA04, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
 // 0x2ddb68: machine-generated draft
 // not decompiled yet: sub_320C24
 EXTRA_RESULTS(0x2ddb68, 2)
-GFUNC(0x2ddb68, u32, sub_2DDB68, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r10{}, r14{};
-    float f17{}, f22{};
-    u32 t1{}, t10{}, t11{}, t5{}, t6{};
-    *G<u8>(r5 + 8) = r7;
-    *G<u8>(r5 + 9) = r8;
-    *G<u16>(r5 + 0xa) = r8;
-    if (r10 != 0) {
-        t1 = (u32)sub_320C24(0x14, 0, 0, r3);
-        *G<u32>(t1) = *G<u32>(r4);
-        *G<u32>(t1 + 4) = *G<u32>(r4 + 4);
-        t5 = *G<u32>(r4 + 8);
-        *G<u32>(t1 + 8) = t5;
-        *G<float>(t1 + 0xc) = f17;
-        *G<float>(t1 + 0x10) = f22;
-        *G<u32>(r5 + 0x24) = t1;
-        r0 = t1;
-        r1 = t5;
-        r2 = 0;
-        r3 = 0;
-        r14 = 0;
-    } else {
-        t6 = (u32)sub_320C24(0x18, 0, 0, r3);
-        *G<u32>(t6 + 4) = *G<u32>(r4);
-        *G<u32>(t6 + 8) = *G<u32>(r4 + 4);
-        t10 = *G<u32>(r4 + 8);
-        *G<u32>(t6 + 0xc) = t10;
-        *G<float>(t6 + 0x10) = f17;
-        *G<float>(t6 + 0x14) = f22;
-        *G<u32>(r5 + 0x24) = t6;
-        r0 = t6 + 4;
-        r1 = t6;
-        r2 = t10;
-        r3 = 0;
-        r14 = 0;
-    }
-    t11 = *G<u32>(r6);
-    *G<u32>(t11 + 4) = r5;
-    *G<u8>(r6 + 8) = r9;
-    return (xr.r1 = r1, t11);
-}
 
 // 0x2ddbf8: machine-generated draft
 GFUNC(0x2ddbf8, u32, sub_2DDBF8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {

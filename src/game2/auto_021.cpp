@@ -3991,63 +3991,18 @@ L_1b6710:
 }
 
 // 0x1b6760: machine-generated draft
-GFUNC(0x1b6760, u32, sub_1B6760, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    switch (r0) {
-        case 0: goto L_1b67bc;
-        case 1: goto L_1b678c;
-        case 2: goto L_1b6794;
-        case 3: goto L_1b67bc;
-        case 4: goto L_1b679c;
-        case 5: goto L_1b67a4;
-        case 6: goto L_1b67ac;
-        case 7: goto L_1b67b4;
-    }
-    goto L_1b67bc;
-L_1b678c:
-    return 1;
-L_1b6794:
-    return 2;
-L_1b679c:
-    return 4;
-L_1b67a4:
-    return 5;
-L_1b67ac:
-    return 6;
-L_1b67b4:
-    return 7;
-L_1b67bc:
-    return 0;
-}
 
 // 0x1b6794: machine-generated draft
-GFUNC(0x1b6794, u32, sub_1B6794, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return 2;
-}
 
 // 0x1b679c: machine-generated draft
-GFUNC(0x1b679c, u32, sub_1B679C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return 4;
-}
 
 // 0x1b67a4: machine-generated draft
-GFUNC(0x1b67a4, u32, sub_1B67A4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return 5;
-}
 
 // 0x1b67ac: machine-generated draft
-GFUNC(0x1b67ac, u32, sub_1B67AC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return 6;
-}
 
 // 0x1b67b4: machine-generated draft
-GFUNC(0x1b67b4, u32, sub_1B67B4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return 7;
-}
 
 // 0x1b67bc: machine-generated draft
-GFUNC(0x1b67bc, u32, sub_1B67BC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return 0;
-}
 
 // 0x1b67c4: machine-generated draft
 // not decompiled yet: sub_2E7E9C, sub_321AB0

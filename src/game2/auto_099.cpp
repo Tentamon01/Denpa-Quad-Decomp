@@ -3734,154 +3734,38 @@ GFUNC(0x3c47dc, u32, sub_3C47DC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 }
 
 // 0x3c47e0: machine-generated draft
-GFUNC(0x3c47e0, u32, sub_3C47E0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    u32 ix_3c47e0{};
-    ix_3c47e0 = r0 - 2;
-    r0 = r0 - 2;
-    switch (ix_3c47e0) {
-        case 0: goto L_3c4888;
-        case 1: goto L_3c4888;
-        case 2: goto L_3c4858;
-        case 3: goto L_3c4860;
-        case 4: goto L_3c4868;
-        case 5: goto L_3c4870;
-        case 6: goto L_3c4878;
-        case 7: goto L_3c4880;
-        case 8: goto L_3c4888;
-        case 9: goto L_3c4888;
-        case 10: goto L_3c4888;
-        case 11: goto L_3c4888;
-        case 12: goto L_3c4888;
-        case 13: goto L_3c4888;
-        case 14: goto L_3c48d8;
-        case 15: goto L_3c48d8;
-        case 16: goto L_3c48d8;
-        case 17: goto L_3c4890;
-        case 18: goto L_3c4898;
-        case 19: goto L_3c48a0;
-        case 20: goto L_3c48a8;
-        case 21: goto L_3c48b0;
-        case 22: goto L_3c48b8;
-        case 23: goto L_3c48c0;
-        case 24: goto L_3c48c8;
-        case 25: goto L_3c48d0;
-    }
-    goto L_3c48d8;
-L_3c4858:
-    return 0x4a11c8;
-L_3c4860:
-    return 0x4a11d4;
-L_3c4868:
-    return 0x4a11e0;
-L_3c4870:
-    return 0x4a11ec;
-L_3c4878:
-    return 0x4a11f8;
-L_3c4880:
-    return 0x4a1204;
-L_3c4888:
-    return 0x4a11c0;
-L_3c4890:
-    return 0x4a1210;
-L_3c4898:
-    return 0x4a121c;
-L_3c48a0:
-    return 0x4a1228;
-L_3c48a8:
-    return 0x4a1234;
-L_3c48b0:
-    return 0x4a1240;
-L_3c48b8:
-    return 0x4a124c;
-L_3c48c0:
-    return 0x4a1258;
-L_3c48c8:
-    return 0x4a1264;
-L_3c48d0:
-    return 0x4a1270;
-L_3c48d8:
-    return 0;
-}
 
 // 0x3c4860: machine-generated draft
-GFUNC(0x3c4860, u32, sub_3C4860, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return 0x4a11d4;
-}
 
 // 0x3c4868: machine-generated draft
-GFUNC(0x3c4868, u32, sub_3C4868, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return 0x4a11e0;
-}
 
 // 0x3c4870: machine-generated draft
-GFUNC(0x3c4870, u32, sub_3C4870, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return 0x4a11ec;
-}
 
 // 0x3c4878: machine-generated draft
-GFUNC(0x3c4878, u32, sub_3C4878, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return 0x4a11f8;
-}
 
 // 0x3c4880: machine-generated draft
-GFUNC(0x3c4880, u32, sub_3C4880, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return 0x4a1204;
-}
 
 // 0x3c4888: machine-generated draft
-GFUNC(0x3c4888, u32, sub_3C4888, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return 0x4a11c0;
-}
 
 // 0x3c4890: machine-generated draft
-GFUNC(0x3c4890, u32, sub_3C4890, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return 0x4a1210;
-}
 
 // 0x3c4898: machine-generated draft
-GFUNC(0x3c4898, u32, sub_3C4898, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return 0x4a121c;
-}
 
 // 0x3c48a0: machine-generated draft
-GFUNC(0x3c48a0, u32, sub_3C48A0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return 0x4a1228;
-}
 
 // 0x3c48a8: machine-generated draft
-GFUNC(0x3c48a8, u32, sub_3C48A8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return 0x4a1234;
-}
 
 // 0x3c48b0: machine-generated draft
-GFUNC(0x3c48b0, u32, sub_3C48B0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return 0x4a1240;
-}
 
 // 0x3c48b8: machine-generated draft
-GFUNC(0x3c48b8, u32, sub_3C48B8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return 0x4a124c;
-}
 
 // 0x3c48c0: machine-generated draft
-GFUNC(0x3c48c0, u32, sub_3C48C0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return 0x4a1258;
-}
 
 // 0x3c48c8: machine-generated draft
-GFUNC(0x3c48c8, u32, sub_3C48C8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return 0x4a1264;
-}
 
 // 0x3c48d0: machine-generated draft
-GFUNC(0x3c48d0, u32, sub_3C48D0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return 0x4a1270;
-}
 
 // 0x3c48d8: machine-generated draft
-GFUNC(0x3c48d8, u32, sub_3C48D8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return 0;
-}
 
 // 0x3c4920: machine-generated draft
 GFUNC(0x3c4920, u32, sub_3C4920, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {

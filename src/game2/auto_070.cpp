@@ -275,101 +275,12 @@ L_31095c:
 EXTRA_RESULTS(0x310aa4, 2)
 
 // 0x310ad8: machine-generated draft
-GFUNC(0x310ad8, u32, sub_310AD8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    u32 r4{}, r5{}, r6{}, r7{}, r8{}, r9{}, r10{}, r11{}, r12{}, r14{};
-    u32 t1{}, t10{}, t11{}, t2{}, t3{}, t4{}, t5{}, t6{}, t7{}, t8{}, t9{};
-    bool cnd_310c80{};
-L_310ad8:
-    t1 = (((((r3 & 0xffffff00) | r1) & 0xffffff) | (r1 << 0x18)) & 0xff00ffff) | ((r1 << 0x10) & 0xff0000);
-    t2 = (((r2 & 0xff) != 0) ? 0xf : (((r2 & 0xff) == 0) ? 0xe : (r2 & 0xff)));
-    t3 = (((t2 << 0x10) & 0xff0000) | (((r5 & 0xffffff) | (r1 << 0x18)) & 0xff00ffff)) << 8;
-    t4 = (((t2 << 0x10) & 0xff0000) | (((r5 & 0xffffff) | (r1 << 0x18)) & 0xff00ffff)) & 0xffff00ff;
-    t5 = ((t4 | (((t3 >> 0x18) << 8) & 0xff00)) & 0xffffff00) | (((t4 | (((t3 >> 0x18) << 8) & 0xff00)) << 0x10) >> 0x18);
-    t6 = ((((r1 << 8) & 0xff00) | (((r8 & 0xffffff00) | r1) & 0xffff00ff)) & 0xffffff) | (r1 << 0x18);
-    t7 = (((r2 & 0xff) != 0) ? 0xf : (((r2 & 0xff) == 0) ? 0xe : ((r1 << 0x10) & 0xff0000)));
-    t8 = ((((((r12 & 0xffffff00) | r1) & 0xffffff) | (t7 << 0x18)) >> 0x18) << 0x10) & 0xff0000;
-    t9 = ((((((r12 & 0xffffff00) | r1) & 0xffffff) | (t7 << 0x18)) & 0xff00ffff) | t8) << 8;
-    t10 = ((((((r12 & 0xffffff00) | r1) & 0xffffff) | (t7 << 0x18)) & 0xff00ffff) | t8) & 0xffff00ff;
-    t11 = (((((r14 & 0xffffff00) | r1) & 0xffff00ff) | ((r1 << 8) & 0xff00)) & 0xff00ffff) | ((r1 << 0x10) & 0xff0000);
-    r3 = (((r4 & 0xffffff00) | r1) & 0xffff00ff) | ((r1 << 8) & 0xff00);
-    r6 = t10 | (((t9 >> 0x18) << 8) & 0xff00);
-    r7 = (t1 & 0xffff00ff) | ((r1 << 8) & 0xff00);
-    r9 = (r1 << 8) & 0xff00;
-    r8 = (r1 << 8) & 0xff00;
-    r5 = t5;
-    r12 = (t6 & 0xff00ffff) | ((r1 << 0x10) & 0xff0000);
-    r14 = (t11 & 0xffffff) | (r1 << 0x18);
-    r4 = ((r4 & 0xffffff00) | r1) & 0xffff00ff;
-    switch (r2) {
-        case 0: goto L_310c38;
-        case 1: goto L_310c44;
-        case 2: goto L_310c50;
-        case 3: goto L_310c60;
-        case 4: goto L_310c70;
-        case 5: goto L_310cb0;
-    }
-    goto L_310c80;
-L_310c38:
-    r3 = (u32)(u16)r3;
-    r4 = r10 << 0x10;
-    goto L_310c7c;
-L_310c44:
-    r3 = (u32)(u16)r3;
-    r4 = r11 << 0x10;
-    goto L_310c7c;
-L_310c50:
-    r4 = 0xd0;
-    r3 = (u32)(u16)r3 | 0xd00000;
-    goto L_310c80;
-L_310c60:
-    r4 = 0xd8;
-    r3 = (u32)(u16)r3 | 0xd80000;
-    goto L_310c80;
-L_310c70:
-    r4 = 0xf00000;
-    r3 = (u32)(u16)r3;
-L_310c7c:
-    r3 = r3 | r4;
-L_310c80:
-    *G<u32>(r0 + ((r2 + (r2 << 1)) << 3)) = r7;
-    *G<u32>((r0 + ((r2 + (r2 << 1)) << 3)) + 4) = r5;
-    *G<u32>((r0 + ((r2 + (r2 << 1)) << 3)) + 8) = r12;
-    *G<u32>((r0 + ((r2 + (r2 << 1)) << 3)) + 0xc) = r6;
-    *G<u32>((r0 + ((r2 + (r2 << 1)) << 3)) + 0x10) = r14;
-    *G<u32>((r0 + ((r2 + (r2 << 1)) << 3)) + 0x14) = r3;
-    cnd_310c80 = (r2 + 1) < 6;
-    r4 = r0 + ((r2 + (r2 << 1)) << 3);
-    r2 = r2 + 1;
-    if (cnd_310c80) goto L_310ad8;
-    return r0;
-L_310cb0:
-    r4 = 0xf80000;
-    r3 = (u32)(u16)r3;
-    goto L_310c7c;
-}
 
 // 0x310c7c: machine-generated draft
 // not decompiled yet: sub_310AD8
-GFUNC(0x310c7c, u32, sub_310C7C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    u32 r4{}, r5{}, r6{}, r7{}, r12{}, r14{};
-    *G<u32>(r0 + ((r2 + (r2 << 1)) << 3)) = r7;
-    *G<u32>((r0 + ((r2 + (r2 << 1)) << 3)) + 4) = r5;
-    *G<u32>((r0 + ((r2 + (r2 << 1)) << 3)) + 8) = r12;
-    *G<u32>((r0 + ((r2 + (r2 << 1)) << 3)) + 0xc) = r6;
-    *G<u32>((r0 + ((r2 + (r2 << 1)) << 3)) + 0x10) = r14;
-    *G<u32>((r0 + ((r2 + (r2 << 1)) << 3)) + 0x14) = r3 | r4;
-    if ((r2 + 1) < 6) return sub_310AD8(r0, r1, r2 + 1, r3 | r4);
-    r3 = r3 | r4;
-    r4 = r0 + ((r2 + (r2 << 1)) << 3);
-    r2 = r2 + 1;
-    return r0;
-}
 
 // 0x310cb0: machine-generated draft
 // not decompiled yet: sub_310C7C
-GFUNC(0x310cb0, u32, sub_310CB0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return sub_310C7C(r0, r1, r2, (u32)(u16)r3);
-}
 
 // 0x310cc4: machine-generated draft
 // not decompiled yet: sub_13F320, sub_13F3E4, sub_13F604, sub_30DA6C
@@ -2425,41 +2336,11 @@ L_312964:
 }
 
 // 0x3127cc: machine-generated draft
-GFUNC(0x3127cc, u32, sub_3127CC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return r0;
-}
 
 // 0x312858: machine-generated draft
-GFUNC(0x312858, u32, sub_312858, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    r0 = *G<u32>(r0 + 0x20);
-    goto L_312908;
-L_312908:
-    *G<u32>(r1) = r0;
-    return r0;
-}
 
 // 0x312910: machine-generated draft
 // not decompiled yet: sub_3127CC
-GFUNC(0x312910, u32, sub_312910, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    u32 r12{};
-    u32 t1{}, t2{}, t3{}, t4{}, t6{}, t8{};
-    t1 = *G<u32>(r0 + 0x20);
-    t2 = *G<u32>(r0 + 0x28);
-    if ((s32)t1 <= (s32)t2) return sub_3127CC(r0);
-    r2 = t1;
-    r3 = t2;
-    t3 = *G<u32>(r0 + 0x18);
-    t4 = *G<u8>(t3 + (((r3 << 3) - r3) << 2));
-    if (t4 != 1) return sub_3127CC(r0);
-    r2 = t3;
-    r3 = (r3 << 3) - r3;
-    r12 = t4;
-    *G<u32>(r1) = *G<u32>(r2 + (4 + (r3 << 2)));
-    t6 = *G<u32>(r0 + 0x28);
-    t8 = *G<u32>(*G<u32>(r0 + 0x18) + (8 + (((t6 << 3) - t6) << 2)));
-    *G<u32>(r1 + 4) = t8;
-    return t8;
-}
 
 // 0x31298c: machine-generated draft
 GFUNC(0x31298c, u32, sub_31298C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {

@@ -10,9 +10,6 @@
 
 // 0x310054: machine-generated draft
 // not decompiled yet: sub_30FD88
-GFUNC(0x310054, u32, sub_310054, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    return sub_30FD88(r0, r1, r2, r3);
-}
 
 // 0x32f6f0: machine-generated draft
 GFUNC(0x32f6f0, u32, sub_32F6F0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {

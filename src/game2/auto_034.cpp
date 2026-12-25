@@ -4127,107 +4127,20 @@ GFUNC(0x219130, u32, sub_219130, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 }
 
 // 0x219160: machine-generated draft
-GFUNC(0x219160, u32, sub_219160, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    u32 r12{};
-    *G<u32>(r1) = 0;
-    *G<u32>(r2) = 0;
-    r3 = 0;
-    r12 = 0xf0;
-    switch (r0) {
-        case 0: goto L_219220;
-        case 1: goto L_2191d8;
-        case 2: goto L_21919c;
-        case 3: goto L_2191f8;
-        case 4: goto L_2191b0;
-        case 5: goto L_2191c4;
-        case 6: goto L_21920c;
-        case 7: goto L_2191e8;
-    }
-    return r0;
-L_21919c:
-    *G<u32>(r1) = 0xa0;
-    *G<u32>(r2) = 0x78;
-    return 0x78;
-L_2191b0:
-    *G<u32>(r1) = 0xb0;
-    *G<u32>(r2) = 0x90;
-    return 0x90;
-L_2191c4:
-    *G<u32>(r1) = 0x100;
-    *G<u32>(r2) = 0xc0;
-    return 0xc0;
-L_2191d8:
-    *G<u32>(r1) = 0x140;
-    *G<u32>(r2) = r12;
-    return 0x140;
-L_2191e8:
-    *G<u32>(r1) = 0x190;
-    *G<u32>(r2) = r12;
-    return 0x190;
-L_2191f8:
-    *G<u32>(r1) = 0x160;
-    *G<u32>(r2) = 0x120;
-    return 0x120;
-L_21920c:
-    *G<u32>(r1) = 0x200;
-    *G<u32>(r2) = 0x180;
-    return 0x180;
-L_219220:
-    *G<u32>(r1) = 0x280;
-    *G<u32>(r2) = 0x1e0;
-    return 0x1e0;
-}
 
 // 0x2191b0: machine-generated draft
-GFUNC(0x2191b0, u32, sub_2191B0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    *G<u32>(r1) = 0xb0;
-    *G<u32>(r2) = 0x90;
-    return 0x90;
-}
 
 // 0x2191c4: machine-generated draft
-GFUNC(0x2191c4, u32, sub_2191C4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    *G<u32>(r1) = 0x100;
-    *G<u32>(r2) = 0xc0;
-    return 0xc0;
-}
 
 // 0x2191d8: machine-generated draft
-GFUNC(0x2191d8, u32, sub_2191D8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    u32 r12{};
-    *G<u32>(r1) = 0x140;
-    *G<u32>(r2) = r12;
-    return 0x140;
-}
 
 // 0x2191e8: machine-generated draft
-GFUNC(0x2191e8, u32, sub_2191E8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    u32 r12{};
-    *G<u32>(r1) = 0x190;
-    *G<u32>(r2) = r12;
-    return 0x190;
-}
 
 // 0x2191f8: machine-generated draft
-GFUNC(0x2191f8, u32, sub_2191F8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    *G<u32>(r1) = 0x160;
-    *G<u32>(r2) = 0x120;
-    return 0x120;
-}
 
 // 0x21920c: machine-generated draft
-GFUNC(0x21920c, u32, sub_21920C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    *G<u32>(r1) = 0x200;
-    *G<u32>(r2) = 0x180;
-    return 0x180;
-}
 
 // 0x219220: machine-generated draft
-GFUNC(0x219220, u32, sub_219220, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    *G<u32>(r1) = 0x280;
-    *G<u32>(r2) = 0x1e0;
-    return 0x1e0;
-}
 
 // 0x219234: machine-generated draft
 // not decompiled yet: sub_31F940

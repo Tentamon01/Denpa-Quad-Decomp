@@ -3782,71 +3782,18 @@ L_2f6894:
 // 0x2f68a8: machine-generated draft
 // not decompiled yet: sub_2F6924
 EXTRA_RESULTS(0x2f68a8, 2)
-GFUNC(0x2f68a8, u32, sub_2F68A8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    u32 t1{}, t10{}, t2{}, t3{}, t4{}, t5{}, t6{}, t7{}, t8{}, t9{};
-    switch (r1) {
-        case 0: goto L_2f68cc;
-        case 1: goto L_2f68dc;
-        case 2: goto L_2f68ec;
-        case 3: goto L_2f68fc;
-        case 4: goto L_2f690c;
-    }
-    goto L_2f691c;
-L_2f68cc:
-    t1 = (u32)sub_2F6924(r0, 1);
-    t2 = xr.r1;
-    return (xr.r1 = t2, (u32)(u16)t1);
-L_2f68dc:
-    t3 = (u32)sub_2F6924(r0, 2);
-    t4 = xr.r1;
-    return (xr.r1 = t4, (u32)(u16)t3);
-L_2f68ec:
-    t5 = (u32)sub_2F6924(r0, 3);
-    t6 = xr.r1;
-    return (xr.r1 = t6, (u32)(u16)t5);
-L_2f68fc:
-    t7 = (u32)sub_2F6924(r0, 4);
-    t8 = xr.r1;
-    return (xr.r1 = t8, (u32)(u16)t7);
-L_2f690c:
-    t9 = (u32)sub_2F6924(r0, 5);
-    t10 = xr.r1;
-    return (xr.r1 = t10, (u32)(u16)t9);
-L_2f691c:
-    return (xr.r1 = r1, 0);
-}
 
 // 0x2f68dc: machine-generated draft
 // not decompiled yet: sub_2F6924
-GFUNC(0x2f68dc, u32, sub_2F68DC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    u32 t1{};
-    t1 = (u32)sub_2F6924(r0, 2);
-    return (u32)(u16)t1;
-}
 
 // 0x2f68ec: machine-generated draft
 // not decompiled yet: sub_2F6924
-GFUNC(0x2f68ec, u32, sub_2F68EC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    u32 t1{};
-    t1 = (u32)sub_2F6924(r0, 3);
-    return (u32)(u16)t1;
-}
 
 // 0x2f68fc: machine-generated draft
 // not decompiled yet: sub_2F6924
-GFUNC(0x2f68fc, u32, sub_2F68FC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    u32 t1{};
-    t1 = (u32)sub_2F6924(r0, 4);
-    return (u32)(u16)t1;
-}
 
 // 0x2f690c: machine-generated draft
 // not decompiled yet: sub_2F6924
-GFUNC(0x2f690c, u32, sub_2F690C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    u32 t1{};
-    t1 = (u32)sub_2F6924(r0, 5);
-    return (u32)(u16)t1;
-}
 
 // 0x2f6924: machine-generated draft
 // not decompiled yet: sub_316E64
