@@ -10,8 +10,8 @@ inline u32 ror32(u32 v, u32 n) { n &= 31; return n ? (v >> n) | (v << (32 - n)) 
 inline u32 clz32(u32 v) { u32 n = 0; if (!v) return 32; while (!(v & 0x80000000u)) { v <<= 1; n++; } return n; }
 #endif
 // two or four small numbers in one word
-inline u32 rev16(u32 v) { return (v & 0xff00ff) << 8 | (v >> 8 & 0xff00ff); }
 #ifndef DENPA_ORACLE
+inline u32 rev16(u32 v) { return (v & 0xff00ff) << 8 | (v >> 8 & 0xff00ff); }
 inline u32 rev32(u32 v) { return rev16(v) << 16 | rev16(v) >> 16; }
 #endif
 inline u32 uqsub8(u32 a, u32 b) { u32 r = 0; for (int k = 0; k < 32; k += 8) { const u32 x = a >> k & 255, y = b >> k & 255; if (x > y) r |= (x - y) << k; } return r; }

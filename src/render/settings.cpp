@@ -1,6 +1,7 @@
 #ifndef DENPA_ORACLE
 #include "settings.h"
 #include "render.h"
+#include "../platform/platform.h"
 #include <cstring>
 namespace render {
 static u32 V[0x130];
@@ -10,12 +11,17 @@ static u32 K_at, K_n, K[4]; static bool K_wide;
 static float small_float(u32 v) { v &= 0xffffff; if (!(v & 0x7fffff)) return 0; const u32 b = (v >> 23) << 31 | ((v >> 16 & 0x7f) + 64) << 23 | (v & 0xffff) << 7; float f; memcpy(&f, &b, 4); return f; }
 // The game has two shaders for models: the ordinary one and one that bends the ground down around the party (outdoor dungeons). It sends a shader's fixed numbers when it changes
 // to it: 3, 4, 5, 6 in the last constant for the ordinary one, 3, 4, 3000, 6 in number 84 for the bent one.
-static bool g_bent; bool bent() { return g_bent; }
+static u32 g_text; static bool g_bent; bool bent() { return g_bent; }
 static void constant(u32 v) {
     K[K_n++] = v; if (K_n < (K_wide ? 4u : 3u)) return; K_n = 0;
     float f[4]; if (K_wide) memcpy(f, K, 16); else { f[0] = small_float(K[0] >> 8); f[1] = small_float(K[0] << 16 | K[1] >> 16); f[2] = small_float(K[1] << 8 | K[2] >> 24); f[3] = small_float(K[2]); }
-    constants(K_at, 1, f); if (K_at == 95) g_bent = false; else if (K_at == 84 && f[0] == 6 && f[1] == 3000 && f[2] == 4 && f[3] == 3) g_bent = true;
+    constants(K_at, 1, f); const bool by_length = g_text == 481 || g_text == 496; if (by_length) {} else if (K_at == 95) g_bent = false; else if (K_at == 84 && f[0] == 6 && f[1] == 3000 && f[2] == 4 && f[3] == 3) g_bent = true;
     ++K_at;
+}
+// In game 2 both shaders have the same fixed numbers; there the length of the program tells them apart: 481 instructions for the ordinary one, 496 for the bent one.
+static void shader_text(u32 n, u32 v) {
+    if (n == 0x2cb) g_text = v; else if (n >= 0x2cc) ++g_text;
+    else { static u32 last; if (g_text != last) platform::log("a vertex program of %u instructions", g_text); last = g_text; if (g_text == 496) g_bent = true; else if (g_text == 481) g_bent = false; }
 }
 // lights: their settings (0x140-0x1df), and the 24 tables that say how shine depends on an angle and brightness on distance
 static u32 L[0xa0], TABLE[24][256]; static bool L_new, T_new[24];
@@ -29,7 +35,7 @@ void settings(const u32* w, u32 count) {
     for (u32 i = 0; i + 1 < count;) {
         const u32 h = w[i + 1], more = h >> 20 & 0xff, bytes = h >> 16 & 15; u32 mask = 0; for (int k = 0; k < 4; ++k) if (bytes >> k & 1) mask |= 0xffu << k * 8;
         for (u32 k = 0; k <= more && i + 1 + k < count + (k == 0); ++k) {
-            const u32 n = (h & 0xffff) + (h >> 31 ? k : 0), v = k ? w[i + 1 + k] : w[i]; if (n == 0x2c0) { K_at = v & 0xff; K_wide = v >> 31; K_n = 0; } else if (n > 0x2c0 && n <= 0x2c8) constant(v); if (n == 0xe6) FOG_at = v & 127; else if (n >= 0xe8 && n <= 0xef) { FOG[FOG_at++ & 127] = v; fo = true; } else if (n == 0xe1) fo = true; if (n >= 0x140 && n < 0x1e0) {
+            const u32 n = (h & 0xffff) + (h >> 31 ? k : 0), v = k ? w[i + 1 + k] : w[i]; if (n == 0x2c0) { K_at = v & 0xff; K_wide = v >> 31; K_n = 0; } else if (n > 0x2c0 && n <= 0x2c8) constant(v); else if (n >= 0x2bf && n <= 0x2d3) shader_text(n, v); if (n == 0xe6) FOG_at = v & 127; else if (n >= 0xe8 && n <= 0xef) { FOG[FOG_at++ & 127] = v; fo = true; } else if (n == 0xe1) fo = true; if (n >= 0x140 && n < 0x1e0) {
                 u32& x = L[n - 0x140]; if (n >= 0x1c8 && n <= 0x1cf) { u32& at = L[0x85]; const u32 t = at >> 8 & 31; if (t < 24) { TABLE[t][at & 255] = v; T_new[t] = true; } at = (at & ~255u) | ((at + 1) & 255); }
                 else { const u32 y = (x & ~mask) | (v & mask); if (y != x && n != 0x1c5) L_new = true; x = y; } }
             if (n >= 0x130) continue; V[n] = (V[n] & ~mask) | (v & mask);

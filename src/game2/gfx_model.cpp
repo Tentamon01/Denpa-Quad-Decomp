@@ -2,6 +2,9 @@
 // model (a "mesh": one shape with one material) becomes a draw command that reads the vertices and indices straight from the model file.
 #ifndef DENPA_ORACLE
 #include "sys.h"
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
 #include "../render/render.h"
 #include "../render/settings.h"
 #include "../platform/platform.h"
@@ -38,12 +41,17 @@ static void particles(u32 r0, u32 element, u32 model, u32 shape) {
 // r1: element of the drawing queue (+18 shape, +1c material, +28 which index list), r2: model
 SYS(395E1C) {
     UNUSED; if (portrait::on && !portrait::is_mine(r2)) return 0; const u32 shape = rel(rel(W(r2 + 8) + 0xc8) + W(r1 + 0x18) * 4); if (shape && W(shape) == 0x10000002) { particles(r0, r1, r2, shape); return 0; } if (!shape || W(shape) != 0x10000001) return 0;
+    { static const char* no = getenv("DENPA_NOT"); const u32 d = W(r2 + 8), nm = d ? rel(d + 0xc) : 0; static const u32 one = getenv("DENPA_NOT_SHAPE") ? atoi(getenv("DENPA_NOT_SHAPE")) : ~0u; if (no && nm && strstr(G<char>(nm), no) && (one == ~0u || one == W(r1 + 0x18))) return 0; }      /*NOT*/
+    { static const char* say = getenv("DENPA_MODELS"); static u32 seen[4096], n; const u32 key = r2 + W(r2 + 8) * 31 + (W(r1 + 0x18) << 24);      /*MODELS*/
+      if (say) { static u32 twn, other, calls; const u32 dd = W(r2 + 8), nn = dd ? rel(dd + 0xc) : 0; if (nn && strstr(G<char>(nn), "twn_") && !strstr(G<char>(nn), "sky")) twn++; else other++; if (++calls % 500 == 0) { fprintf(stderr, "count town %u other %u list %x\n", twn, other, W(0x54cc90)); twn = other = 0; } }
+      if (say) { bool old = false; for (u32 k = 0; k < n; ++k) old |= seen[k] == key; if (!old && n < 4096) { seen[n++] = key; const float* m = G<float>(r2 + 0x8c); const u32 d = W(r2 + 8), nm = d ? rel(d + 0xc) : 0;
+        fprintf(stderr, "model %x %s shape %u at %g %g %g size %g\n", r2, nm ? G<char>(nm) : "?", W(r1 + 0x18), m[3], m[7], m[11], m[0]); } } }
     const u32 ctx = W(r0 + 8); g_shape = shape; W(ctx + 0x20) = W(W(r2 + 0x164) + W(r1 + 0x1c) * 4);
     aside(); fn_call(0x2EBFF4, ctx); fn_call(0x3990D8, ctx, r1); fn_call(0x3963E8, r0, r2, shape, W(r1 + 0x28)); back(); return 0;
 }
 // the camera: r1 + 148: turning and moving the world in front of it (3 rows of 4 numbers), + 1a8: the projection (4 rows)
 SYS(3982EC) {
-    UNUSED; if (W(r0 + 0x28) == r1 && !r2) return 0; W(r0 + 0x28) = r1; if (portrait::on) portrait::view(G<float>(r1 + 0x148)); render::constants_xyzw(90, 3, G<float>(r1 + 0x148)); render::constants_xyzw(86, 4, G<float>(r1 + 0x1a8)); return 0;
+    UNUSED; if (W(r0 + 0x28) == r1 && !r2) return 0; W(r0 + 0x28) = r1; { static const bool say = getenv("DENPA_VIEW") != nullptr; static int n; if (say && ++n % 120 < 3) { const float* m = G<float>(r1 + 0x148); fprintf(stderr, "view %x vt %x: %g %g %g %g | %g %g %g %g | %g %g %g %g\n", r1, W(r1), m[0], m[1], m[2], m[3], m[4], m[5], m[6], m[7], m[8], m[9], m[10], m[11]); } } /*VIEW*/ if (portrait::on) portrait::view(G<float>(r1 + 0x148)); render::constants_xyzw(90, 3, G<float>(r1 + 0x148)); render::constants_xyzw(86, 4, G<float>(r1 + 0x1a8)); return 0;
 }
 // draws the index lists of one group of triangles; the bones it needs have just been set
 SYS(3981FC) {
