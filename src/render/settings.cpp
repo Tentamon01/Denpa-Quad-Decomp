@@ -1,7 +1,6 @@
 #ifndef DENPA_ORACLE
 #include "settings.h"
 #include "render.h"
-#include "../platform/platform.h"
 #include <cstring>
 namespace render {
 static u32 V[0x130];
@@ -21,7 +20,7 @@ static void constant(u32 v) {
 // In game 2 both shaders have the same fixed numbers; there the length of the program tells them apart: 481 instructions for the ordinary one, 496 for the bent one.
 static void shader_text(u32 n, u32 v) {
     if (n == 0x2cb) g_text = v; else if (n >= 0x2cc) ++g_text;
-    else { static u32 last; if (g_text != last) platform::log("a vertex program of %u instructions", g_text); last = g_text; if (g_text == 496) g_bent = true; else if (g_text == 481) g_bent = false; }
+    else { if (g_text == 496) g_bent = true; else if (g_text == 481) g_bent = false; }
 }
 // lights: their settings (0x140-0x1df), and the 24 tables that say how shine depends on an angle and brightness on distance
 static u32 L[0xa0], TABLE[24][256]; static bool L_new, T_new[24];
