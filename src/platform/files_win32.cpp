@@ -69,8 +69,8 @@ u32 files::read(u32 n, u64 off, void* to, u32 size) { n -= FIRST;
 }
 u64 files::size(u32 n) { n -= FIRST; return n && n < g_files.size() ? g_files[n].saved ? size_of(g_files[n].f) : g_files[n].size : 0; }
 namespace {
-namespace fs = std::filesystem; std::vector<fs::path> g_archives(1);
-fs::path root() { if (const wchar_t* p = _wgetenv(L"DENPA_PORTRAITS")) return fs::path(p) / "save"; wchar_t b[MAX_PATH]; GetModuleFileNameW(nullptr, b, MAX_PATH); const fs::path all = fs::path(b).parent_path() / dev::saves; return GAME == 1 ? all : all / ("game" + std::to_string(GAME)); }      // each game has its own folder: they use the same names inside
+namespace fs = std::filesystem; std::vector<fs::path> g_archives(1); std::vector<bool> g_shut(1);      // shut: only to be read
+fs::path root(int game = GAME) { if (const wchar_t* p = _wgetenv(L"DENPA_PORTRAITS")) return fs::path(p) / "save"; wchar_t b[MAX_PATH]; GetModuleFileNameW(nullptr, b, MAX_PATH); const fs::path all = fs::path(b).parent_path() / dev::saves; return game == 1 ? all : all / ("game" + std::to_string(game)); }      // each game has its own folder: they use the same names inside
 // the four ways the game writes a path (1 nothing, 2 bytes, 3 text, 4 wide text), as one relative path; nothing that could leave the save folder
 fs::path rel(u32 type, const void* p, u32 n) {
     std::wstring w; const u8* b = (const u8*)p;
@@ -81,22 +81,29 @@ fs::path rel(u32 type, const void* p, u32 n) {
     if (w.find(L"..") != std::wstring::npos || w.find(L':') != std::wstring::npos) w = L"refused"; return w;
 }
 fs::path at(u32 a, u32 t, const void* p, u32 n) { return (a < g_archives.size() ? g_archives[a] : root()) / rel(t, p, n); }
+bool shut(u32 a) { return a < g_shut.size() && g_shut[a]; }
 }
 u32 files::open_archive(u32 id, u32 t, const void* p, u32 n) {
     std::error_code ec; fs::path d = root() / std::to_string(id);
+    // the save of an older game: games 2 and 3 can go on with its hero. The path says which game (its number); the older save is only ever read.
+    if (id == 0x567890B4 && n >= 8) {
+        static const struct { u32 number; int game; } G4[] = {{0xa31, 1}, {0xc33, 2}, {0x11de, 3}}; const u32 which = ((const u32*)p)[1];
+        for (const auto& x : G4) if (x.number == which && x.game != GAME) { d = root(x.game) / "4"; const bool there = fs::is_regular_file(d / "savedata.bin", ec); platform::log("the save of game %d: %s", x.game, there ? "found" : "none"); if (!there) return 0; g_archives.push_back(d); g_shut.push_back(true); return (u32)g_archives.size() - 1; }
+        return 0;      // (the save of a demo: there is none)
+    }
     if (id == 6 || id == 7) { d /= rel(t, p, n); if (!fs::exists(d, ec)) return 0; } else fs::create_directories(d, ec);
-    g_archives.push_back(d); return (u32)g_archives.size() - 1;
+    g_archives.push_back(d); g_shut.push_back(false); return (u32)g_archives.size() - 1;
 }
 void files::make_extra(u32 media, u32 lo, u32 hi) { const u32 b[3] = {media & 0xff, lo, hi}; std::error_code ec; fs::create_directories(root() / "6" / rel(2, b, 12), ec); }
 u32 files::open_file(u32 a, u32 t, const void* p, u32 n, u32 flags) {
-    const fs::path f = at(a, t, p, n); std::error_code ec; if (fs::is_directory(f, ec)) return 0; FILE* h = _wfopen(f.c_str(), flags & 2 ? L"r+b" : L"rb");
+    const fs::path f = at(a, t, p, n); std::error_code ec; if (fs::is_directory(f, ec)) return 0; if (shut(a)) flags &= ~6u; FILE* h = _wfopen(f.c_str(), flags & 2 ? L"r+b" : L"rb");
     if (!h && flags & 4) { fs::create_directories(f.parent_path(), ec); h = _wfopen(f.c_str(), L"w+b"); }
     if (!h) return 0; g_files.push_back({h, 0, size_of(h), true}); return FIRST + (u32)g_files.size() - 1;
 }
 void files::make_file(u32 a, u32 t, const void* p, u32 n, u64 size) {
-    const fs::path f = at(a, t, p, n); std::error_code ec; fs::create_directories(f.parent_path(), ec); if (FILE* h = _wfopen(f.c_str(), L"wb")) { fclose(h); fs::resize_file(f, size, ec); }
+    if (shut(a)) return; const fs::path f = at(a, t, p, n); std::error_code ec; fs::create_directories(f.parent_path(), ec); if (FILE* h = _wfopen(f.c_str(), L"wb")) { fclose(h); fs::resize_file(f, size, ec); }
 }
-bool files::remove_file(u32 a, u32 t, const void* p, u32 n) { std::error_code ec; const fs::path f = at(a, t, p, n); return fs::is_regular_file(f, ec) && fs::remove(f, ec); }
+bool files::remove_file(u32 a, u32 t, const void* p, u32 n) { std::error_code ec; const fs::path f = at(a, t, p, n); return !shut(a) && fs::is_regular_file(f, ec) && fs::remove(f, ec); }
 u32 files::write(u32 n, u64 off, const void* from, u32 size) { n -= FIRST;
     if (!n || n >= g_files.size() || !g_files[n].saved || !g_files[n].f) return 0; FILE* f = g_files[n].f; _fseeki64(f, (s64)off, SEEK_SET); const u32 k = (u32)fwrite(from, 1, size, f); fflush(f); return k;
 }
