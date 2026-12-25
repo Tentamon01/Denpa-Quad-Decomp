@@ -15,9 +15,9 @@ SYS(26C460) {
     auto text = [&](u32 p) { u32 n = 0; for (; *G<u16>(p + n * 2); ++n) if (a4) *G<u16>(a4 + n * 2) = *G<u16>(p + n * 2); return n; };
     const u32 most = r1 - 2 < 26 ? digits[r1 - 2] : 0;
     if (most) {      // a number
-        if (!a4) return most; bool fraction = false; for (u32 k = 0; k < 9; ++k) fraction |= *G<u16>(0x4a11ac + k * 2) == r1;
+        used = 1; if (!a4) return most; bool fraction = false; for (u32 k = 0; k < 9; ++k) fraction |= *G<u16>(0x4a11ac + k * 2) == r1;
         u32 v[2] = {*G<u32>(r2), 0}; if (fraction) { const double d = *G<float>(r2); memcpy(v, &d, 8); }
-        const u32 n = sub_2B8700(0x5b9080, 0x20, 0x1f, sub_3C47E0(r1), 0, 0, v[0], v[1]); memcpy(G<u8>(a4), G<u8>(0x5b9080), n * 2); used = 1; return n;
+        const u32 n = sub_2B8700(0x5b9080, 0x20, 0x1f, sub_3C47E0(r1), 0, 0, v[0], v[1]); memcpy(G<u8>(a4), G<u8>(0x5b9080), n * 2); return n;
     }
     switch (r1) {
     case 0x12: used = 1; return text(sub_2FCFD8(*G<u32>(0x540ad8), *G<u32>(r2), 0xffffffff));
