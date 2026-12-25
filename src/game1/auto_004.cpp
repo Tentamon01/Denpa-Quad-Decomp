@@ -4678,7 +4678,7 @@ GFUNC(0x1bbad4, float, sub_1BBAD4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         f3 = f1;
         f0 = fselect((f0 < f1), f1, f0);
     }
-    t2 = *G<u32>(0x2fd664 + (*G<u8>(r0) << 2));
+    t2 = *G<u32>(0x2fd664 + ((u32)*G<u8>(r0) << 2));
     t3 = *G<float>(t2 + (ftos((0.5f + (f0 * 0.5f) * 256.0f)) << 2));
     f3 = 0.5f + (f0 * 0.5f) * 256.0f;
     f4 = 256.0f;

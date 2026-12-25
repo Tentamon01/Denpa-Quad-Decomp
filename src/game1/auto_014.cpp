@@ -4230,7 +4230,7 @@ L_281d00:
     *G<u32>(r7) = t35 | 0x1000000;
     t36 = *G<u8>(fr + 0x19);
     *G<u32>(r7) = ((t35 | 0x1000000) & 0xfdffffff) | (0x2000000 & (t36 << 0x17));
-    t38 = ((((t35 | 0x1000000) & 0xfdffffff) | (0x2000000 & (t36 << 0x17))) & 0xe3ffffff) | (0x1c000000 & (*G<u8>(r11 + 0x3a) << 0x1a));
+    t38 = ((((t35 | 0x1000000) & 0xfdffffff) | (0x2000000 & (t36 << 0x17))) & 0xe3ffffff) | (0x1c000000 & ((u32)*G<u8>(r11 + 0x3a) << 0x1a));
     *G<u32>(r7) = t38;
     t39 = *G<u8>(fr + 0x19);
     *G<u32>(r7) = (t38 & 0xdfffffff) | (0x20000000 & (t39 << 0x1a));
@@ -4280,11 +4280,11 @@ L_281e50:
     t48 = (u32)sub_1F0A80(0, fr + 8, 0x74, 7, 0.0f, 0.0f, *G<u32>(fr + 0));
     t49 = *G<u32>(r7);
     *G<u32>(r7) = ((t49 & 0xffefffff) & 0xfff00fff) | 0x74000;
-    t51 = ((0x600000 & (*G<u8>(fr + 9) << 0x11)) | ((((t49 & 0xffefffff) & 0xfff00fff) | 0x74000) & 0xff1fffff)) & 0xfeffffff;
+    t51 = ((0x600000 & ((u32)*G<u8>(fr + 9) << 0x11)) | ((((t49 & 0xffefffff) & 0xfff00fff) | 0x74000) & 0xff1fffff)) & 0xfeffffff;
     *G<u32>(r7) = t51;
-    t53 = (((t51 & 0xfdffffff) | (0x2000000 & (*G<u8>(fr + 9) << 0x17))) & 0xe3ffffff) | (0x1c000000 & (r8 << 0x1a));
+    t53 = (((t51 & 0xfdffffff) | (0x2000000 & ((u32)*G<u8>(fr + 9) << 0x17))) & 0xe3ffffff) | (0x1c000000 & (r8 << 0x1a));
     *G<u32>(r7) = t53;
-    t55 = (((t53 & 0xdfffffff) | (0x20000000 & (*G<u8>(fr + 9) << 0x1a))) & 0xfffff00f) | (0xff0 & (lslr(1, r9) << 4));
+    t55 = (((t53 & 0xdfffffff) | (0x20000000 & ((u32)*G<u8>(fr + 9) << 0x1a))) & 0xfffff00f) | (0xff0 & (lslr(1, r9) << 4));
     *G<u32>(r7) = t55;
     *G<u32>(r7 + 4) = 1;
     t56 = (u32)sub_1B9204(r4, r7, 0, 0, f0, f1, 0, 0, f2, f3);

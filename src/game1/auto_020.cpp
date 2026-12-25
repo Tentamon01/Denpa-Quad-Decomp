@@ -9408,7 +9408,7 @@ GFUNC(0x205ad4, u32, sub_205AD4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
                 if (t5 == 0) goto L_205ba0;
                 t7 = (u32)sub_202134(*G<u32>(0x2ef780), fr + 0, fr + 4);
                 t8 = *G<u16>(fr + 4);
-                *G<float>(fr + 8) = (float)*G<u16>(fr + 0) - 160.0f;
+                *G<float>(fr + 8) = (float)(u32)*G<u16>(fr + 0) - 160.0f;
                 *G<float>(fr + 0xc) = 120.0f - (float)t8;
                 t11 = (u32)sub_202098(*G<u32>(r4 + 0x10), fr + 8);
                 fl_205b30a = t11;

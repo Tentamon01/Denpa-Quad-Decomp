@@ -5355,7 +5355,7 @@ GFUNC(0x2f2200, u32, sub_2F2200, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
         t6 = (u32)sub_2FD268(fr + 8);
         *G<u8>(r4 + 5) = t6;
         *G<u8>(r4 + 6) = *G<u8>(fr + 0x64);
-        *G<u8>(r4 + 7) = (*G<u8>(fr + 0x62) << 0x1b) >> 0x1e;
+        *G<u8>(r4 + 7) = ((u32)*G<u8>(fr + 0x62) << 0x1b) >> 0x1e;
         *G<u8>(r4 + 8) = *G<u8>(fr + 0x62) >> 5;
         *G<u8>(r4 + 9) = *G<u8>(fr + 0xb);
         *G<u8>(r4 + 0xa) = *G<u8>(fr + 0x62) & 7;

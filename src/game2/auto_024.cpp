@@ -2997,7 +2997,7 @@ GFUNC(0x1d3adc, u32, sub_1D3ADC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
     const Frame fr(40);   // 40 bytes of locals
     *G<u32>(r0 + 0x114) = *G<u32>(r1 + 4);
     t2 = (u32)sub_2CC7C0(r0, r1, 0, 0, f0, f1, 0, 0, f2, f3);
-    t4 = (u32)sub_31F940(*G<u16>(r1 + 0xe) << 3, 0, 0, 0);
+    t4 = (u32)sub_31F940((u32)*G<u16>(r1 + 0xe) << 3, 0, 0, 0);
     *G<u32>(r0 + 0x10c) = t4;
     t5 = *G<u16>(r0 + 0xc0);
     t6 = *G<u16>(r0 + 0xc2);
@@ -3318,7 +3318,7 @@ GFUNC(0x1d3f58, u32, sub_1D3F58, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
     bool cnd_1d3fa0{};
     const Frame fr(32);   // 32 bytes of locals
     t1 = (u32)sub_2CC7C0(r0, r1, 0, 0, f0, f1, 0, 0, f2, f3);
-    t3 = (u32)sub_31F940(*G<u16>(r1 + 0xe) << 2, 0, 0, 0);
+    t3 = (u32)sub_31F940((u32)*G<u16>(r1 + 0xe) << 2, 0, 0, 0);
     *G<u32>(r0 + 0x10c) = t3;
     t4 = *G<u16>(r0 + 0xc0);
     t5 = *G<u16>(r0 + 0xc2);

@@ -2665,7 +2665,7 @@ GFUNC(0x11ab7c, u32, sub_11AB7C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
     r2 = r0 + (((r1 << 3) - r1) << 2);
     if (t1 != 0) {
         *G<u32>(fr + 0) = r3;
-        t6 = vcallx(*G<u32>((r0 + (*G<u8>(r2 + 5) << 2)) + 0x38), 5, r1, r2, r4, f0, f1, *G<u32>(fr + 0));
+        t6 = vcallx(*G<u32>((r0 + ((u32)*G<u8>(r2 + 5) << 2)) + 0x38), 5, r1, r2, r4, f0, f1, *G<u32>(fr + 0));
         r3 = 0;
         r0 = t6;
         r1 = 0;

@@ -152,7 +152,7 @@ GFUNC(0x2acdc4, u32, sub_2ACDC4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     r1 = r3 + 4;
 L_2ace2c:
     t10 = *G<u16>(r1);
-    return t10 | (*G<u8>(r1 + 2) << 0x10);
+    return t10 | ((u32)*G<u8>(r1 + 2) << 0x10);
 }
 
 // 0x2acf3c: machine-generated draft

@@ -494,12 +494,12 @@ GFUNC(0x214a94, u32, sub_214A94, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     t13 = *G<u8>(r1 + 3);
     t14 = *G<u8>(r0 + 0x62);
     *G<u8>(r1 + 3) = (t14 & 0x1f) | (t13 & 0xffffffe0);
-    *G<u8>(r1 + 4) = (((t9 & 0xf) | (t10 & 0xfffffff0)) & 0xffffff0f) | (0xf0 & (*G<u8>(r0 + 0x63) << 4));
-    *G<u8>(r1 + 3) = (((t14 & 0x1f) | (t13 & 0xffffffe0)) & 0xffffff1f) | (0xe0 & (*G<u8>(r0 + 0x68) << 5));
+    *G<u8>(r1 + 4) = (((t9 & 0xf) | (t10 & 0xfffffff0)) & 0xffffff0f) | (0xf0 & ((u32)*G<u8>(r0 + 0x63) << 4));
+    *G<u8>(r1 + 3) = (((t14 & 0x1f) | (t13 & 0xffffffe0)) & 0xffffff1f) | (0xe0 & ((u32)*G<u8>(r0 + 0x68) << 5));
     t17 = *G<u8>(r1 + 5);
     t18 = *G<u8>(r0 + 0x64);
     *G<u8>(r1 + 5) = (t17 & 0xfffffff0) | (t18 & 0xf);
-    *G<u8>(r1 + 5) = (((t17 & 0xfffffff0) | (t18 & 0xf)) & 0xffffff0f) | (0xf0 & (*G<u8>(r0 + 0x69) << 4));
+    *G<u8>(r1 + 5) = (((t17 & 0xfffffff0) | (t18 & 0xf)) & 0xffffff0f) | (0xf0 & ((u32)*G<u8>(r0 + 0x69) << 4));
     t20 = *G<u16>(r1 + 6);
     t21 = *G<u8>(r0 + 0x66);
     *G<u16>(r1 + 6) = (t20 & 0xffffffe0) | (t21 & 0x1f);
@@ -5463,7 +5463,7 @@ L_21a4c8:
     t35 = *G<u8>(r4 + 0xd);
     *G<u32>(r0) = (0x300 | ((r1 >> 8) << 0x13)) | (*G<u8>(r4 + 7) | (t35 << 0xb));
     *G<u32>(r0 + 4) = 0x801f00ac;
-    *G<u32>(r0 + 8) = *G<u8>(r4 + 0xc) - 0x1f3f8000;
+    *G<u32>(r0 + 8) = (u32)*G<u8>(r4 + 0xc) - 0x1f3f8000;
     *G<u32>(r0 + 0xc) = r6;
     t38 = *G<float>(r4 + 0x10);
     t39 = (t38 == 0.0f) || (0xff == (((t38 != 0.0f) ? (f2u(t38) << 1) : f2u(t38)) >> 0x18));

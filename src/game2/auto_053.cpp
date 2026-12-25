@@ -7610,7 +7610,7 @@ GFUNC(0x2bd908, u32, sub_2BD908, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
     f18 = t3;
     r0 = t4;
     if (t4 != 0) {
-        *G<float>((r4 + (*G<u8>(r4 + 0x1db) << 2)) + 0x1dc) = u2f(ftos((1.0f + (float)(s32)(((s32)r2 < (s32)0) ? 0 : r2) * 0.5f)));
+        *G<float>((r4 + ((u32)*G<u8>(r4 + 0x1db) << 2)) + 0x1dc) = u2f(ftos((1.0f + (float)(s32)(((s32)r2 < (s32)0) ? 0 : r2) * 0.5f)));
         t6 = *G<u8>(r4 + 0x1db);
         t8 = (u32)sub_31F33C(*G<u32>(r4 + 0x2cc) + (((t6 << 3) - t6) << 2), 0x1c);
         t9 = *G<u8>(r4 + 0x1db);
@@ -7655,9 +7655,9 @@ GFUNC(0x2bd908, u32, sub_2BD908, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
         f16 = f18;
         f18 = sv_2bd9e4_f18;
     L_2bd9f4:
-        *G<u32>((r4 + (*G<u8>(r4 + 0x1db) << 2)) + 0x22c) = r5;
-        *G<float>((r4 + (*G<u8>(r4 + 0x1db) << 2)) + 0x254) = f16;
-        *G<float>((r4 + (*G<u8>(r4 + 0x1db) << 2)) + 0x27c) = f17;
+        *G<u32>((r4 + ((u32)*G<u8>(r4 + 0x1db) << 2)) + 0x22c) = r5;
+        *G<float>((r4 + ((u32)*G<u8>(r4 + 0x1db) << 2)) + 0x254) = f16;
+        *G<float>((r4 + ((u32)*G<u8>(r4 + 0x1db) << 2)) + 0x27c) = f17;
         t14 = *G<u8>(r4 + 0x1db);
         *G<float>((r4 + (t14 << 2)) + 0x2a4) = f18;
         r1 = r4 + (t14 << 2);
@@ -7672,7 +7672,7 @@ GFUNC(0x2bd908, u32, sub_2BD908, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
             }
             r0 = r0 + 0xf;
         }
-        *G<float>((r4 + (*G<u8>(r4 + 0x1db) << 2)) + 0x204) = u2f(ftos((1.0f + (float)(s32)r0 * 0.5f)));
+        *G<float>((r4 + ((u32)*G<u8>(r4 + 0x1db) << 2)) + 0x204) = u2f(ftos((1.0f + (float)(s32)r0 * 0.5f)));
         t18 = *G<u8>(r4 + 0x1db);
         *G<u8>(r4 + 0x1db) = (t18 + 1) & 0xff;
         if (((t18 + 1) & 0xff) >= 0xa) { *G<u8>(r4 + 0x1db) = ((((t18 + 1) & 0xff) >= 0xa) ? 0 : ((t18 + 1) & 0xff)); }
@@ -7712,7 +7712,7 @@ GFUNC(0x2bdaac, u32, sub_2BDAAC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
     f18 = t3;
     r0 = t4;
     if (t4 != 0) {
-        *G<float>((r4 + (*G<u8>(r4 + 0x1db) << 2)) + 0x1dc) = u2f(ftos((1.0f + (float)(s32)(((s32)r2 < (s32)0) ? 0 : r2) * 0.5f)));
+        *G<float>((r4 + ((u32)*G<u8>(r4 + 0x1db) << 2)) + 0x1dc) = u2f(ftos((1.0f + (float)(s32)(((s32)r2 < (s32)0) ? 0 : r2) * 0.5f)));
         t6 = *G<u8>(r4 + 0x1db);
         t8 = (u32)sub_3216CC(*G<u32>(r4 + 0x2cc) + (((t6 << 3) - t6) << 2), r6, 0x1c, r3);
         t9 = xr.r1;
@@ -7755,10 +7755,10 @@ GFUNC(0x2bdaac, u32, sub_2BDAAC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
         f16 = f18;
         f18 = sv_2bdb7c_f18;
     L_2bdb8c:
-        *G<u32>((r4 + (*G<u8>(r4 + 0x1db) << 2)) + 0x22c) = r5;
-        *G<float>((r4 + (*G<u8>(r4 + 0x1db) << 2)) + 0x254) = f16;
-        *G<float>((r4 + (*G<u8>(r4 + 0x1db) << 2)) + 0x27c) = f17;
-        *G<float>((r4 + (*G<u8>(r4 + 0x1db) << 2)) + 0x2a4) = f18;
+        *G<u32>((r4 + ((u32)*G<u8>(r4 + 0x1db) << 2)) + 0x22c) = r5;
+        *G<float>((r4 + ((u32)*G<u8>(r4 + 0x1db) << 2)) + 0x254) = f16;
+        *G<float>((r4 + ((u32)*G<u8>(r4 + 0x1db) << 2)) + 0x27c) = f17;
+        *G<float>((r4 + ((u32)*G<u8>(r4 + 0x1db) << 2)) + 0x2a4) = f18;
         t14 = *G<u32>(r6);
         r1 = t14;
         r0 = 0;
@@ -7772,7 +7772,7 @@ GFUNC(0x2bdaac, u32, sub_2BDAAC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
             }
             r0 = r0 + 0xf;
         }
-        *G<float>((r4 + (*G<u8>(r4 + 0x1db) << 2)) + 0x204) = u2f(ftos((1.0f + (float)(s32)r0 * 0.5f)));
+        *G<float>((r4 + ((u32)*G<u8>(r4 + 0x1db) << 2)) + 0x204) = u2f(ftos((1.0f + (float)(s32)r0 * 0.5f)));
         t18 = *G<u8>(r4 + 0x1db);
         *G<u8>(r4 + 0x1db) = (t18 + 1) & 0xff;
         if (((t18 + 1) & 0xff) >= 0xa) { *G<u8>(r4 + 0x1db) = ((((t18 + 1) & 0xff) >= 0xa) ? 0 : ((t18 + 1) & 0xff)); }

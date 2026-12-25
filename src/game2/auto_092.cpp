@@ -717,7 +717,7 @@ GFUNC(0x3aece0, u32, sub_3AECE0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 GFUNC(0x3aed14, u32, sub_3AED14, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     u32 t1{}, t3{}, t4{};
     t1 = *G<u32>(r0 + 0x66c);
-    t3 = (u32)sub_31C880(t1 + (*G<u8>(r0 + 0x25) << 4), r1);
+    t3 = (u32)sub_31C880(t1 + ((u32)*G<u8>(r0 + 0x25) << 4), r1);
     t4 = *G<u8>(r0 + 0x25);
     *G<float>(r0 + 0x658) = (float)t4;
     *G<u8>(r0 + 0x25) = t4 + 3;
@@ -1837,7 +1837,7 @@ L_3afb80:
     *G<u32>(r5 + 0xf0) = *G<u32>(r4 + 0x6c);
     *G<u32>(r5 + 0xec) = *G<u32>(r4 + 0x70);
     t16 = *G<u32>(r6 + 4);
-    t18 = *G<u32>((t16 + 0xc) + (*G<u16>(r4 + 0x52) << 2));
+    t18 = *G<u32>((t16 + 0xc) + ((u32)*G<u16>(r4 + 0x52) << 2));
     t19 = *G<u32>(r6 + 0xc);
     t22 = vcall(t19, 3, t18 + (t16 + 0xc), *G<u32>(*G<u32>(t19) + 0xc), r3);
     t42 = xr.s3;

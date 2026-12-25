@@ -2248,11 +2248,11 @@ GFUNC(0x30ab88, u32, sub_30AB88, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
     f1 = t1;
     f2 = t2;
     if (t1 > f0) {
-        t4 = *G<u32>(0x4b7ab4 + (*G<u8>(r0 + 8) << 2));
+        t4 = *G<u32>(0x4b7ab4 + ((u32)*G<u8>(r0 + 8) << 2));
         return fcallx(t4, t4, 0x4b7ab4, r2, r3, f0, f1, 0, 0, f2, f3);
     }
     if (f2 <= f0) {
-        t6 = *G<u32>(0x4b7ac0 + (*G<u8>(r0 + 9) << 2));
+        t6 = *G<u32>(0x4b7ac0 + ((u32)*G<u8>(r0 + 9) << 2));
         return fcallx(t6, t6, 0x4b7ac0, r2, r3, f0, f1, 0, 0, f2, f3);
     }
     return (xr.s0 = f0, r0);

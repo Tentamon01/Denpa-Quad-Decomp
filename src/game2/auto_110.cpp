@@ -892,7 +892,7 @@ L_419570:
     r0 = t48 + (u32)(s16)r6;
     goto L_419584;
 L_41957c:
-    r0 = *G<u16>(r5) - r1;
+    r0 = (u32)*G<u16>(r5) - r1;
 L_419584:
     *G<u16>(r5) = r0;
     return r0;
@@ -3142,7 +3142,7 @@ GFUNC(0x41b23c, u32, sub_41B23C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     r1 = r3 + 4;
 L_41b2a4:
     t10 = *G<u16>(r1);
-    return t10 | (*G<u8>(r1 + 2) << 0x10);
+    return t10 | ((u32)*G<u8>(r1 + 2) << 0x10);
 }
 
 // 0x41b2b4: machine-generated draft

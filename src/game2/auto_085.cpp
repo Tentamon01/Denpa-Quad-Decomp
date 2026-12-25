@@ -5292,7 +5292,7 @@ GFUNC(0x37a374, u32, sub_37A374, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
                     }
                     t24 = *G<u32>(r4);
                     *G<u32>(r5) = *G<u32>(r5) & ~lslr(r8, t24);
-                    *G<u16>(r5 + 0xc) = *G<u16>(r5 + 0xc) - 1;
+                    *G<u16>(r5 + 0xc) = (u32)*G<u16>(r5 + 0xc) - 1;
                     t27 = (u32)sub_320240(r11);
                     t28 = xr.r1;
                     r1 = t28;
@@ -5388,7 +5388,7 @@ GFUNC(0x37a520, u32, sub_37A520, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     L_37a59c:
         t10 = *G<u32>(r6);
         *G<u32>(r4) = *G<u32>(r4) & ~lslr(r7, t10);
-        *G<u16>(r4 + 0xc) = *G<u16>(r4 + 0xc) - 1;
+        *G<u16>(r4 + 0xc) = (u32)*G<u16>(r4 + 0xc) - 1;
         return sub_320240(r5);
     L_37a5c4:
         *G<u32>(r4 + 4) = 0;

@@ -59,7 +59,7 @@ class MainForm : Form
     static readonly GameInfo[] Games =
     {
         new(1, "The Denpa Men", "They Came By Wave", "BD2900DA82A5D64802535C5EA725D9BFFCBD172CFC5926EC8CE49054E71623B5"),
-        new(2, "The Denpa Men 2", "Beyond the Waves"),
+        new(2, "The Denpa Men 2", "Beyond the Waves", "583FAF3D7AFE911060E3C5950571AE7A0C0DB2FA283E4FAEA58B644BE526B20A"),
         new(3, "The Denpa Men 3", "The Rise of Digitoll"),
         new(4, "Denpa Ningen no RPG FREE!", "Japanese, free-to-play"),
     };
@@ -190,7 +190,7 @@ class MainForm : Form
     {
         string exe = P(g.Exe), data = P("data", g.Number.ToString()), rom = RomPath(g);
         bool hasRom = rom != null && File.Exists(Path.Combine(data, "code.bin")), built = File.Exists(exe), ready = g.Playable && hasRom && built;
-        string status = !g.Playable ? "Not decompiled yet" : ready ? "Ready to play" : !built ? g.Exe + " is missing" : "Choose your game file";
+        string status = !g.Playable ? "Not decompiled yet" : ready ? g.Number == 1 ? "Ready to play" : "Early version" : !built ? g.Exe + " is missing" : "Choose your game file";
         Color accent = Theme.GameAccent[g.Number - 1];
         var card = new CardPanel { Accent = accent, Band = 10 };
         var logo = BannerArt.Logo(root, g.Number);
@@ -227,7 +227,7 @@ class MainForm : Form
         };
         PillButton Small(string text, Action a) { var b = new PillButton { Text = text, Small = true, Base = Color.FromArgb(120, 150, 200), Size = new Size(66, 34) }; b.Click += (_, _) => a(); return b; }
         var file = Small("File…", () => ChooseRom(g));
-        var saves = Small("Saves", () => OpenFolder(P("save"))); saves.Visible = g.Playable;
+        var saves = Small("Saves", () => OpenFolder(g.Number == 1 ? P("save") : P("save", "game" + g.Number))); saves.Visible = g.Playable;
         card.Controls.AddRange(new Control[] { art, dot, play, file, saves });
         card.Resize += (_, _) =>
         {

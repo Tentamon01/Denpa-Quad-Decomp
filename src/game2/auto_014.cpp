@@ -6787,7 +6787,7 @@ GFUNC(0x17e4bc, u32, sub_17E4BC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     if (t3 > r0) { *G<u8>(t1 + 0x180) = ((t3 > r0) ? 1 : t3); }
     t4 = (u32)sub_309A20(t1 + 0x16c, ((t3 <= r0) ? 0xffffffff : r0));
     *G<u32>(t1 + 0x17c) = t4;
-    return *G<u32>(0x49020c + (*G<u8>(t4 + 0x10) << 2));
+    return *G<u32>(0x49020c + ((u32)*G<u8>(t4 + 0x10) << 2));
 }
 
 // 0x17e510: machine-generated draft

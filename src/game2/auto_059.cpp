@@ -8211,7 +8211,7 @@ GFUNC(0x2e62a8, u32, sub_2E62A8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     r4 = t1;
     r0 = ((t1 != 0) ? t2 : r0);
     if (!(cnd_2e62a8)) {
-        t4 = *G<u32>(r0 + (*G<u8>(r4 + 0xa) << 2));
+        t4 = *G<u32>(r0 + ((u32)*G<u8>(r4 + 0xa) << 2));
         t6 = (u32)sub_2C8A6C(*G<u32>(0x540898), t4);
         r1 = 0;
         r6 = 0x540898;
@@ -8221,7 +8221,7 @@ GFUNC(0x2e62a8, u32, sub_2E62A8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
         r14 = 0;
         if (t6 != 0) {
             t7 = *G<u32>(r4 + 0xc);
-            t9 = *G<u32>(t7 + (*G<u8>(r4 + 0xa) << 2));
+            t9 = *G<u32>(t7 + ((u32)*G<u8>(r4 + 0xa) << 2));
             t11 = (u32)sub_2C8A4C(*G<u32>(r6), t9);
             if (t11 != 0) { t12 = *G<u32>(r4); }
             r0 = ((t11 != 0) ? t12 : t11);
@@ -8985,7 +8985,7 @@ GFUNC(0x2e6c24, u32, sub_2E6C24, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
 EXTRA_RESULTS(0x2e6ca0, 2)
 GFUNC(0x2e6ca0, u32, sub_2E6CA0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     u32 t2{};
-    *G<u32>((r0 + 0x187c) + (*G<u16>(r0 + 0x19bc) << 2)) = r1;
+    *G<u32>((r0 + 0x187c) + ((u32)*G<u16>(r0 + 0x19bc) << 2)) = r1;
     t2 = *G<u16>(r0 + 0x19bc);
     *G<u16>(r0 + 0x19bc) = t2 + 1;
     return (xr.r1 = t2 + 1, r0 + 0x197c);

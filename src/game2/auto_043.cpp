@@ -46,7 +46,7 @@ GFUNC(0x27548c, u32, sub_27548C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
     if ((r2 & 0xff) != 0) {
         t2 = (u32)sub_31F940(r0 << 2, 0, 0, r3);
         *G<u32>(r4 + 0x14) = t2;
-        t4 = (u32)sub_3216CC(t2, r6, *G<u8>(r4 + 0xd) << 2, 0);
+        t4 = (u32)sub_3216CC(t2, r6, (u32)*G<u8>(r4 + 0xd) << 2, 0);
         *G<u32>(fr + 4) = 2;
         *G<u32>(fr + 8) = r7;
         *G<u32>(fr + 0xc) = r7;
@@ -4664,7 +4664,7 @@ GFUNC(0x279274, u32, sub_279274, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     t1 = *G<u32>(r0 + 0xc);
     t2 = *G<u16>(r1);
     *G<u32>(r0 + 0xc) = ((t1 & 0xfffff8ff) & 0xffffff01) | (0xfffe07ff & (t2 << 1));
-    t4 = (0x3f800 & (*G<u16>(r1 + 2) << 0xb)) | ((((t1 & 0xfffff8ff) & 0xffffff01) | (0xfffe07ff & (t2 << 1))) & 0xfffc07ff);
+    t4 = (0x3f800 & ((u32)*G<u16>(r1 + 2) << 0xb)) | ((((t1 & 0xfffff8ff) & 0xffffff01) | (0xfffe07ff & (t2 << 1))) & 0xfffc07ff);
     *G<u32>(r0 + 0xc) = t4;
     return r0;
 }

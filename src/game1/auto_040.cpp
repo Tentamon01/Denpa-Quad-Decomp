@@ -2124,7 +2124,7 @@ L_2ab0e4:
     r0 = t48 + (u32)(s16)r6;
     goto L_2ab0f8;
 L_2ab0f0:
-    r0 = *G<u16>(r5) - r1;
+    r0 = (u32)*G<u16>(r5) - r1;
 L_2ab0f8:
     *G<u16>(r5) = r0;
     return r0;

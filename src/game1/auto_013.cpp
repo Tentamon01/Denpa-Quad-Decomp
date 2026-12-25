@@ -2433,9 +2433,9 @@ GFUNC(0x236fa0, u32, sub_236FA0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     *G<u8>(r0 + 8) = r1;
     t1 = (u32)HAND(Game_Alloc(r1 << 2));
     *G<u32>(r0 + 0xc) = t1;
-    t3 = (u32)HAND(Game_Alloc(*G<u8>(r0 + 8) << 1));
+    t3 = (u32)HAND(Game_Alloc((u32)*G<u8>(r0 + 8) << 1));
     *G<u32>(r0 + 0x10) = t3;
-    t5 = (u32)HAND(Game_Alloc(*G<u8>(r0 + 8) << 1));
+    t5 = (u32)HAND(Game_Alloc((u32)*G<u8>(r0 + 8) << 1));
     *G<u32>(r0 + 0x14) = t5;
     t6 = *G<u8>(r0 + 8);
     r4 = r0;
@@ -3598,7 +3598,7 @@ GFUNC(0x23e4e0, u32, sub_23E4E0, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     r0 = t1;
     if (t1 != 0) {
         t2 = *G<u16>(r4);
-        t4 = *G<u32>((r6 + (*G<u16>(0x131e + r6) << 2)) + 0x10a0);
+        t4 = *G<u32>((r6 + ((u32)*G<u16>(0x131e + r6) << 2)) + 0x10a0);
         r0 = t4;
         r1 = t2;
         r2 = r5 + (r5 << 2);
@@ -3744,7 +3744,7 @@ GFUNC(0x23efa4, u32, sub_23EFA4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     if (t1 != 0) {
         r0 = (((r4 != 0) && (r4 != 1)) ? 0 : r0);
         if (!((r4 != 0) && (r4 != 1))) {
-            t3 = *G<u32>((r5 + (*G<u16>(0x131e + r5) << 2)) + 0x10a0);
+            t3 = *G<u32>((r5 + ((u32)*G<u16>(0x131e + r5) << 2)) + 0x10a0);
             *G<u16>(t3 + 0x1e) = r4;
             t4 = *G<u32>(t3);
             *G<u32>(t3) = t4 | 0x40000000;

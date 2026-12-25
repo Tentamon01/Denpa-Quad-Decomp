@@ -17,7 +17,7 @@ static std::atomic<int>& value(const char* key) {
 static std::atomic<int> g_detail{(int)GetPrivateProfileIntA("picture", "detail", 0, path())}; static std::atomic<bool> g_sharp{GetPrivateProfileIntA("picture", "textures", 1, path()) != 0}, g_edges{GetPrivateProfileIntA("picture", "edges", 1, path()) != 0};
 static std::atomic<bool> g_smooth{GetPrivateProfileIntA("picture", "smooth", 1, path()) != 0};
 static std::atomic<int> g_layout{(int)GetPrivateProfileIntA("picture", "layout", 1, path())};
-int layout() { static const bool alone = GetEnvironmentVariableA("DENPA_PORTRAITS", nullptr, 0) != 0; return alone || sides() < 2 ? 0 : (int)g_layout; }
+int layout() { static const bool alone = GetEnvironmentVariableA("DENPA_PORTRAITS", nullptr, 0) != 0; return GAME != 1 || alone || sides() < 2 ? 0 : (int)g_layout; }      // (the panels know only game 1 so far)
 static std::atomic<int> g_sides{(int)GetPrivateProfileIntA("picture", "sides", 2, path())};
 static void change(const char* key, int by) { const int v = clamp(value(key) + by); value(key) = v; char t[8]; snprintf(t, sizeof t, "%d", v); WritePrivateProfileStringA("sound", key, t, path()); }
 static std::atomic<bool>& cheats_flag(); static std::atomic<bool> g_audience{GetPrivateProfileIntA("picture", "audience", 1, path()) != 0}; bool audience() { return g_audience; }

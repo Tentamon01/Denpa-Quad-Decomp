@@ -1261,7 +1261,7 @@ GFUNC(0x2d9ef8, u32, sub_2D9EF8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     float t18{}, t19{};
     const Frame fr(24);   // 24 bytes of locals
     t1 = (u32)sub_2D8144(r0, 0, 0, r3);
-    t3 = *G<u32>((r0 + (*G<u8>(r0 + 0x3ee) << 2)) + 0x370);
+    t3 = *G<u32>((r0 + ((u32)*G<u8>(r0 + 0x3ee) << 2)) + 0x370);
     t4 = *G<u32>(r0 + 0x30c);
     *G<u32>(r0 + 0x2cc) = t3;
     if ((t4 != 0) && (1 != 0)) { t5 = *G<u32>(r0 + 0x310); }
@@ -3397,7 +3397,7 @@ GFUNC(0x2dbf0c, u32, sub_2DBF0C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
     r1 = 1;
     if (r5 == 0) goto L_2dbfb8;
 L_2dbf98:
-    *G<u32>((r9 + 0x1a0) + (*G<u16>(r9 + 0x1f0) << 2)) = r0;
+    *G<u32>((r9 + 0x1a0) + ((u32)*G<u16>(r9 + 0x1f0) << 2)) = r0;
     t9 = *G<u16>(r9 + 0x1f0);
     *G<u16>(r9 + 0x1f0) = t9 + 1;
     return t9 + 1;
