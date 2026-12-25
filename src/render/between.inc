@@ -19,6 +19,10 @@ static bool alike(const Order& a, const Order& b) {
     return !a.clear && !b.clear && a.s.program == b.s.program && a.s.bools == b.s.bools && a.quads == b.quads && a.indices == b.indices && a.idx.size() == b.idx.size() && a.v.size() == b.v.size() && a.s.tex[0].address == b.s.tex[0].address
         && (a.s.program != MODEL || a.place == b.place) && (a.s.program != LAYOUT || still_same(a.s.c, b.s.c, 6, 32));
 }
+// how differently two 2D orders are placed (0: exactly the same): the same box's pieces are drawn by orders that are alike in all else
+static float placed_apart(const Order& a, const Order& b) {
+    float d = 0; const int rows[2][2] = {{0, 7}, {32, a.s.program == LAYOUT ? 64 : 32}}; for (auto& r : rows) for (int i = r[0]; i < r[1]; ++i) for (int k = 0; k < 4; ++k) d += fabsf(a.s.c[i][k] - b.s.c[i][k]); return d;
+}
 static const float FAR_AWAY = 120;      // a thing that moves farther than this in one step was put somewhere else
 static bool camera_cut(const Order& a, const Order& b) {
     if (turned(a.s.c, b.s.c, 90) < 0.94f) return true; float d = 0;
@@ -33,10 +37,10 @@ static void to_the_middle(Order& o, const Order& a) {
     case MODEL: {
         middle(c, b, 86, 93); const bool skin = o.s.bools & 6; if (apart(c, b, 0) > FAR_AWAY || turned(c, b, 25) < 0) break;
         middle(c, b, 0, 7); middle(c, b, 20, 25); for (int r = 25; r < (skin ? 79 : 28); r += 3) if (apart(c, b, r) < FAR_AWAY) middle(c, b, r, r + 3);
-        for (int r = 11; r < 20; ++r) { bool near_ = true; for (int k = 0; k < 4; ++k) near_ = near_ && fabsf(c[r][k] - b[r][k]) < 0.25f; if (near_) middle(c, b, r, r + 1); } break;      // (moving textures jump back to their start now and then)
+        for (int r = 11; r < 20; ++r) { bool near_ = true; for (int k = 0; k < 4; ++k) near_ = near_ && fabsf(c[r][k] - b[r][k]) < 0.06f; if (near_) middle(c, b, r, r + 1); } break;      // (moving textures creep; a jump is another picture on the same sheet, such as a face)
     }
     case PARTICLE: if (apart(c, b, 34) > FAR_AWAY) { middle(c, b, 86, 93); break; } middle(c, b, 25, 40); middle(c, b, 86, 93); corners({0, 1, 3, 4, 8}, 25); break;
-    case LAYOUT: middle(c, b, 0, 6); for (int r = 32; r < 64; ++r) { bool near_ = true; for (int k = 0; k < 4; ++k) near_ = near_ && fabsf(c[r][k] - b[r][k]) < 40; if (near_) middle(c, b, r, r + 1); } break;
+    case LAYOUT: for (int r = 0; r < 6; ++r) { bool near_ = true; for (int k = 0; k < 4; ++k) near_ = near_ && fabsf(c[r][k] - b[r][k]) < 80; if (near_) middle(c, b, r, r + 1); } for (int r = 32; r < 64; ++r) { bool near_ = true; for (int k = 0; k < 4; ++k) near_ = near_ && fabsf(c[r][k] - b[r][k]) < 40; if (near_) middle(c, b, r, r + 1); } break;
     case WORDS: if (apart(c, b, 4) < 40) middle(c, b, 0, 7); break;
     default: middle(c, b, 0, 4); if (apart(c, b, 4) < 40) middle(c, b, 4, 7); if (o.s.program != WINDOW && o.s.program != LIT) corners({0, 1}, 24); break;
     }
@@ -49,12 +53,15 @@ static bool make_between(int n, const Step& now, const Step& old, const Surface&
     // first every model that stands where it stood is paired with itself: the map is made of many copies of the same tile, and one that has just come into view would otherwise take its
     // neighbour's partner and be drawn halfway over to it, leaving its own place open (the sea shows through as a blue line)
     for (int i = 0; i < (only_3d ? now.kept : last); ++i) {
-        const Order& o = now.orders[i]; if (o.clear || o.s.program != MODEL) continue;
+        const Order& o = now.orders[i]; if (o.clear) continue;
+        if (o.s.program != MODEL) { for (int k = 0; k < (only_3d ? old.kept : old.count); ++k) if (!used[k] && alike(o, old.orders[k]) && placed_apart(o, old.orders[k]) == 0) { used[k] = 1; pair[i] = k; ++pairs; break; } continue; }
         for (int k = 0; k < (only_3d ? old.kept : old.count); ++k) if (!used[k] && alike(o, old.orders[k]) && apart(o.s.c, old.orders[k].s.c, 0) + apart(o.s.c, old.orders[k].s.c, 25) < 0.5f) { used[k] = 1; pair[i] = k; ++pairs; break; }
     }
     for (int i = 0; i < (only_3d ? now.kept : last); ++i) {
         const Order& o = now.orders[i]; if (o.clear || pair[i] >= 0) continue; int best = -1; float near_ = 0;
-        for (int k = 0; k < (only_3d ? old.kept : old.count); ++k) if (!used[k] && alike(o, old.orders[k])) { if (o.s.program != MODEL) { best = k; break; } const float d = apart(o.s.c, old.orders[k].s.c, 0) + apart(o.s.c, old.orders[k].s.c, 25); if (best < 0 || d < near_) best = k, near_ = d; }
+        for (int k = 0; k < (only_3d ? old.kept : old.count); ++k) if (!used[k] && alike(o, old.orders[k])) { const float d = o.s.program != MODEL ? placed_apart(o, old.orders[k]) : apart(o.s.c, old.orders[k].s.c, 0) + apart(o.s.c, old.orders[k].s.c, 25); if (best < 0 || d < near_) best = k, near_ = d; }
+        static const bool told = getenv("DENPA_PAIR") != nullptr;      // (for tests: where "the first alike" would have been another order)
+        if (told && best >= 0 && o.s.program != MODEL) for (int k = 0; k < best; ++k) if (!used[k] && alike(o, old.orders[k])) { fprintf(stderr, "PAIR program %d order %d: %d instead of the first %d, apart %.1f against %.1f\n", (int)o.s.program, i, best, k, placed_apart(o, old.orders[best]), placed_apart(o, old.orders[k])); break; }
         if (best >= 0) { used[best] = 1; pair[i] = best; ++pairs; }
     }
     bool cut = false, any = false; for (int i = 0; i < now.count; ++i) if (pair[i] >= 0 && now.orders[i].s.program == MODEL) { any = true; if (camera_cut(now.orders[i], old.orders[pair[i]])) cut = true; }
