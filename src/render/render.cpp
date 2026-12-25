@@ -177,8 +177,8 @@ static Surface* surface(const Target& t) {
     Surface s; s.colour = t.colour; s.depth = t.depth; make(s, t.width, t.height); platform::log("picture %ux%u at %08x, depth %08x", t.width, t.height, t.colour, t.depth); g_surface.push_back(s); return &g_surface.back();
 }
 // pictures the game has put aside to use as textures later (the title draws its island at half the rate and shows it twice)
-struct Saved { u32 address, line, w, h; GLuint tex, fbo; }; static std::vector<Saved> g_saved;          // line: bytes from one row of 8x8 blocks to the next
-struct Part { u32 address, w, h; GLuint tex, fbo; }; static std::vector<Part> g_parts;                   // textures that have such a picture somewhere inside
+struct Saved { u32 address, line, w, h; GLuint tex, fbo; u32 depth, mark; }; static std::vector<Saved> g_saved;          // line: bytes from one row of 8x8 blocks to the next
+struct Part { u32 address, w, h; GLuint tex, fbo; u32 mark; }; static std::vector<Part> g_parts;                   // textures that have such a picture somewhere inside
 static void sheet(GLuint& tex, GLuint& fbo, u32 w, u32 h) {
     if (!tex) { glGenTextures(1, &tex); glGenFramebuffers(1, &fbo); } glBindTexture(GL_TEXTURE_2D, tex); glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8_, w * g_scale, h * g_scale, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
     glBindFramebuffer(GL_FRAMEBUFFER_, fbo); glFramebufferTexture2D(GL_FRAMEBUFFER_, GL_COLOR_ATTACHMENT0_, GL_TEXTURE_2D, tex, 0);
@@ -186,11 +186,38 @@ static void sheet(GLuint& tex, GLuint& fbo, u32 w, u32 h) {
 static void blit(GLuint from, GLuint to, u32 w, u32 h, u32 from_y, u32 to_y) {
     glDisable(GL_SCISSOR_TEST); glColorMask(1, 1, 1, 1); glBindFramebuffer(GL_READ_FRAMEBUFFER_, from); glBindFramebuffer(GL_DRAW_FRAMEBUFFER_, to); const u32 k = g_scale; glBlitFramebuffer(0, from_y * k, w * k, (from_y + h) * k, 0, to_y * k, w * k, (to_y + h) * k, GL_COLOR_BUFFER_BIT, GL_NEAREST);
 }
+// The game's memory never gets these pictures. When something else is written where one would lie, the picture kept here is out of date.
+static u32 mark_of(u32 address) { u32 m = 1; for (u32 i = 0; i < 32; ++i) m = m * 31 + *(const u32*)(uintptr_t)(address + i * 64); return m; }
+// the depth of a drawn picture as a texture of three bytes: the highest one is its red
+static bool save_depth(u32 from, u32 to, u32 bytes, u32 line, u32 gap) {
+    const u32 w = line / 24, h = w ? bytes / line * 8 : 0; const Surface* s = nullptr; for (const Surface& x : g_surface) if (x.depth == from && x.w == w && x.h == h && x.zbuf) s = &x; if (!s) return false;
+    static GLuint tex, fbo, prog; static u32 tw, th; const u32 k = g_scale;
+    if (!prog) prog = build("#version 330 core\nvoid main() { gl_Position = vec4((gl_VertexID & 1) * 4 - 1, (gl_VertexID >> 1) * 4 - 1, 0, 1); }", "",
+        "#version 330 core\nout vec4 c; uniform sampler2D t; void main() { uint d = uint(texelFetch(t, ivec2(gl_FragCoord.xy), 0).r * 16777215.0 + 0.5); c = vec4(d >> 16, d >> 8 & 255u, d & 255u, 255u) / 255.0; }", "depth");
+    if (!prog) return false; glActiveTexture(GL_TEXTURE0_);
+    if (tw != w * k || th != h * k) {
+        if (!tex) { glGenTextures(1, &tex); glGenFramebuffers(1, &fbo); } tw = w * k; th = h * k; glBindTexture(GL_TEXTURE_2D, tex); glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH24_STENCIL8_, tw, th, 0, 0x84F9 /* depth and stencil */, 0x84FA /* 24 and 8 bits */, nullptr);
+        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+        glBindFramebuffer(GL_FRAMEBUFFER_, fbo); glFramebufferTexture2D(GL_FRAMEBUFFER_, GL_DEPTH_STENCIL_ATTACHMENT_, GL_TEXTURE_2D, tex, 0);
+    }
+    Saved* t = nullptr; for (Saved& x : g_saved) if (x.address == to) t = &x; if (!t) { g_saved.push_back({to, 0, 0, 0, 0, 0, 0, 0}); t = &g_saved.back(); }
+    if (t->w != w || t->h != h) { t->w = w; t->h = h; sheet(t->tex, t->fbo, w, h); } t->line = line + gap; t->depth = 1; t->mark = mark_of(to);
+    glDisable(GL_SCISSOR_TEST); glBindFramebuffer(GL_READ_FRAMEBUFFER_, s->fbo); glBindFramebuffer(GL_DRAW_FRAMEBUFFER_, fbo); glBlitFramebuffer(0, 0, tw, th, 0, 0, tw, th, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+    glBindFramebuffer(GL_FRAMEBUFFER_, t->fbo); glViewport(0, 0, tw, th); glDisable(GL_DEPTH_TEST); glDisable(GL_BLEND); glDisable(GL_CULL_FACE); glDisable(GL_STENCIL_TEST); glColorMask(1, 1, 1, 1);
+    glUseProgram(prog); glBindTexture(GL_TEXTURE_2D, tex); glUniform1i(glGetUniformLocation(prog, "t"), 0); for (int i = 0; i < 9; ++i) glDisableVertexAttribArray(i); glDrawArrays(GL_TRIANGLES, 0, 3); return true;
+}
+// a picture that was put aside comes back to the screen it is from
+static void effect_seen(u32 colour);
+static bool put_back(u32 from, u32 to, u32 bytes, u32 line) {
+    const u32 w = line / 32, h = w ? bytes / line * 8 : 0; for (const Saved& x : g_saved) if (x.address == from && !x.depth && x.w == w && x.h == h)
+        for (const Surface& s : g_surface) if (s.colour == to && s.w == w && s.h >= h) { blit(x.fbo, s.fbo, w, h, 0, s.h - h); effect_seen(to); return true; }
+    return false;
+}
 void save(u32 from, u32 to, u32 bytes, u32 line, u32 gap) {      // line, gap: bytes per eight rows that are written and left out
-    if (!g_ready || !line) return; const u32 w = line / 32, h = bytes / line * 8; const Surface* s = nullptr;
+    if (!g_ready || !line || save_depth(from, to, bytes, line, gap)) return; const u32 w = line / 32, h = bytes / line * 8; const Surface* s = nullptr;
     for (const Surface& x : g_surface) if (x.colour == from && x.w == w && x.h >= h && (!s || x.h < s->h)) s = &x; if (!s) return; if (h >= 384) put_aside(from);
-    Saved* t = nullptr; for (Saved& x : g_saved) if (x.address == to) t = &x; if (!t) { g_saved.push_back({to, 0, 0, 0, 0, 0}); t = &g_saved.back(); }
-    if (t->w != w || t->h != h) { t->w = w; t->h = h; sheet(t->tex, t->fbo, w, h); } t->line = line + gap; blit(s->fbo, t->fbo, w, h, s->h - h, 0);
+    Saved* t = nullptr; for (Saved& x : g_saved) if (x.address == to) t = &x; if (!t) { g_saved.push_back({to, 0, 0, 0, 0, 0, 0, 0}); t = &g_saved.back(); }
+    t->depth = 0; t->mark = mark_of(to); if (t->w != w || t->h != h) { t->w = w; t->h = h; sheet(t->tex, t->fbo, w, h); } t->line = line + gap; blit(s->fbo, t->fbo, w, h, s->h - h, 0);
 }
 // a small picture drawn in a part of the screen (the faces of the Denpa Men, their portraits) becomes a texture, or a part of one: its points go to the game's memory in the order textures have
 // there. line, gap: bytes per eight rows that belong to the picture and that are passed over, on both sides
@@ -205,7 +232,7 @@ static void read_small(const Surface& s, u32 x0, u32 y0, u32 w, u32 h, std::vect
 // Game 2 draws its portraits twice as large into a corner of the screen, moves that corner elsewhere, shrinks it by half and only then puts it into its place in a texture
 static struct { u32 address, w, h; std::vector<u8> px; } g_part;
 void put_part_aside(u32 from, u32 to, u32 bytes, u32 from_line, u32 from_gap) {
-    if (!g_ready || from_line < 256) return; const u32 w = from_line / 32, h = bytes / from_line * 8, wide = (from_line + from_gap) / 32;
+    if (!g_ready || from_line < 256 || put_back(from, to, bytes, from_line)) return; const u32 w = from_line / 32, h = bytes / from_line * 8, wide = (from_line + from_gap) / 32;
     for (const Surface& s : g_surface) {
         if (from < s.colour || from >= s.colour + s.w * s.h * 4 || s.w != wide) continue; const u32 x0 = (from - s.colour) % (wide * 32) / 32, y0 = (from - s.colour) / (wide * 32) * 8; if (x0 + w > s.w || y0 + h > s.h) return;
         read_small(s, x0, s.h - y0 - h, w, h, g_part.px); g_part.address = to; g_part.w = w; g_part.h = h; return;
@@ -249,14 +276,21 @@ void store(u32 from, u32 to, u32 bytes, u32 from_line, u32 from_gap, u32 line, u
 // a texture is about to be used: put the saved picture where it lies in it (the first row in memory is the top one)
 static const Part* part(const Texture& x) { for (const Part& p : g_parts) if (p.address == x.address && p.w == x.width && p.h == x.height) return &p; return nullptr; }
 static void fetch_saved(const Texture& x) {
-    if (!x.on || x.format != 0) return; const u32 line = x.width * 32;
+    if (!x.on || x.format > 1) return; const u32 line = x.width * (x.format ? 24 : 32);
     for (const Saved& s : g_saved) {
-        const u32 at = s.address - x.address; if (s.address < x.address || s.line != line || at % line || at / line * 8 + s.h > x.height) continue;
-        const Part* p = part(x); if (!p) { Part n = {x.address, x.width, x.height, 0, 0}; sheet(n.tex, n.fbo, n.w, n.h); g_parts.push_back(n); p = &g_parts.back(); }
+        const u32 at = s.address - x.address; if (s.address < x.address || s.depth != x.format || s.line != line || s.mark != mark_of(s.address) || at % line || at / line * 8 + s.h > x.height) continue;
+        const Part* p = part(x); if (!p) { Part n = {x.address, x.width, x.height, 0, 0, 0}; sheet(n.tex, n.fbo, n.w, n.h); g_parts.push_back(n); p = &g_parts.back(); } const_cast<Part*>(p)->mark = mark_of(x.address);
         blit(s.fbo, p->fbo, s.w, s.h, 0, x.height - at / line * 8 - s.h); return;
     }
 }
-static u32 saved_texture(const Texture& x) { const Part* p = x.format == 0 ? part(x) : nullptr; return p ? p->tex : 0; }
+static u32 saved_texture(const Texture& x) { const Part* p = x.format < 2 ? part(x) : nullptr; return p && p->mark == mark_of(x.address) ? p->tex : 0; }
+// a texture with such a picture in it, made half as large
+bool halve_kept(u32 from, u32 to, u32 w, u32 h) {
+    if (!g_ready) return false; const Texture whole = {0, 1, from, w, h, 0, 0, 0, 0, 0}, half = {0, 1, to, w / 2, h / 2, 0, 0, 0, 0, 0}; fetch_saved(whole); if (!saved_texture(whole)) return false;
+    if (!part(half)) { Part n = {to, w / 2, h / 2, 0, 0, 0}; sheet(n.tex, n.fbo, n.w, n.h); g_parts.push_back(n); } const Part *a = part(whole), *b = part(half); const u32 k = g_scale;
+    glDisable(GL_SCISSOR_TEST); glColorMask(1, 1, 1, 1); glBindFramebuffer(GL_READ_FRAMEBUFFER_, a->fbo); glBindFramebuffer(GL_DRAW_FRAMEBUFFER_, b->fbo); glBlitFramebuffer(0, 0, w * k, h * k, 0, 0, w / 2 * k, h / 2 * k, GL_COLOR_BUFFER_BIT, GL_LINEAR);
+    const_cast<Part*>(b)->mark = mark_of(to); return true;
+}
 static GLenum factor(u32 f) {
     static const GLenum t[16] = {GL_ZERO, GL_ONE, GL_SRC_COLOR, GL_ONE_MINUS_SRC_COLOR, GL_DST_COLOR, GL_ONE_MINUS_DST_COLOR, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_DST_ALPHA, GL_ONE_MINUS_DST_ALPHA, 0x8001, 0x8002, 0x8003, 0x8004, GL_SRC_ALPHA_SATURATE, GL_ONE}; return t[f & 15];
 }
@@ -346,6 +380,7 @@ static void clear(Surface& s, GLbitfield what) { glBindFramebuffer(GL_FRAMEBUFFE
 static std::string g_why;
 #include "between.inc"
 static Surface* middle_surface() { return g_between ? g_into : nullptr; }
+static void effect_seen(u32 colour) { step_of(colour).whole = true; }
 static void put_aside(u32 colour) { Step& now = step_of(colour); if (now.kept < 0) now.kept = now.count; }
 static void draw_quads(int n) { settle_tables(); if (S.target.width) if (Order* o = remember(S.target.colour)) { o->s = S; o->quads = n; o->indices = o->place = o->strip = 0; } submit_quads(n); }
 static void submit_quads(int n) {

@@ -66,4 +66,47 @@ SYS(314CF4) {
 }
 // the end: r1: change to the other set of corners
 SYS(314BF4) { UNUSED; W(r0 + 0xf50) = W(r0 + 0xf54) = W(r0 + 0xf48) = 0; if (r1) { W(r0 + 0xf44) = 0; B(r0 + 0xf58) = !B(r0 + 0xf58); } return 0; }
+// Full-screen effects (what is out of focus gets blurred in close-up scenes): they fill in blocks of settings and hand them to these routines.
+// r1 is the place in the game's own list of commands, which has to come back; nothing is written there.
+// six steps of the texture combiner, 24 bytes each: 0 what to do, 1 three operands, 4 three sources, 9, a, d the same for the transparency, 7 and 10 scale, 12 colour
+SYS(310954) {
+    UNUSED; render::Stage s[6]; u32 update = 0; static const u8 colour_bit[4] = {8, 9, 10, 11};
+    for (u32 i = 0; i < 6; ++i) {
+        const u32 b = r0 + i * 24; auto at = [&](u32 o) { return (u32)B(b + o); }; u32 colour; memcpy(&colour, G<u8>(b + 0x12), 4);
+        s[i] = {at(4) | at(5) << 4 | at(6) << 8 | at(13) << 16 | at(14) << 20 | at(15) << 24, at(1) | at(2) << 4 | at(3) << 8 | at(10) << 12 | at(11) << 16 | at(12) << 20, at(0) | at(9) << 16, colour, at(7) | at(16) << 16};
+    }
+    for (u32 i = 0; i < 4; ++i) update |= (u32)B(r0 + 0x20 + i * 24) << colour_bit[i] | (u32)B(r0 + 0x29 + i * 24) << (colour_bit[i] + 4);
+    render::stages(0, 6, s); render::combiner_buffer(update, W(r0 + 0x90)); return r1;
+}
+// how to draw: +0 blending, +30 test of the transparency, +54 depth, +58 which colours are written, +5c which sides are left out
+SYS(310CC4) {
+    UNUSED; auto at = [&](u32 o) { return (u32)B(r0 + o); }; u32 colour; memcpy(&colour, G<u8>(r0 + 7), 4);
+    render::blend({at(0) != 0, at(1) | at(2) << 8, at(0) ? at(3) | at(5) << 4 | at(4) << 8 | at(6) << 12 : 0u, colour}); render::alpha({at(0x30) != 0, at(0x32), at(0x31)});
+    render::depth({at(0x54) != 0, at(0x56), at(0x55) != 0, (u32)B(W(r0 + 0x58) + 0x50) & 15}); render::cull(!at(0x5c) ? 0 : (at(0x5d) ? at(0x5e) == 1 : !at(0x5e)) ? 2 : 1); render::light(false); return r1;
+}
+// three textures: +0 where, +4 width, +6 height, +8 format, +9 and +a beyond the edges (below, beside), +b near, +c far; the second one starts at 3c, the third at 60
+SYS(137604) {
+    UNUSED; static const u32 start[3] = {0, 0x3c, 0x60}; const bool on[3] = {B(r0 + 0x1c) != 5, B(r0 + 0x58) != 0, B(r0 + 0x7c) != 0};
+    for (u32 i = 0; i < 3; ++i) {
+        const u32 t = r0 + start[i]; u32 border; memcpy(&border, G<u8>(t + 0x16), 4);
+        if (on[i]) render::texture({i, 1, W(t), *G<u16>(t + 4), *G<u16>(t + 6), B(t + 8), B(t + 10), B(t + 9), (B(t + 11) ? 1u : 0u) | (B(t + 12) >= 3 ? 2u : 0u), border}); else render::texture({i, 0});
+    }
+    return r1;
+}
+// both ways to start a pass: the game's own routine prepares the blocks above; the picture's size, projection and camera come here
+static void whole_screen(u32 screen, u32 projection, u32 camera) {
+    const u32 app = W(0x540af8); const s16* size = G<s16>(app + 0xc + screen * 4); const int high = !screen && !B(app + 0xcc) && W(app + 4) & 4 ? size[1] * 2 : size[1];
+    render::viewport(0, 0, high, size[0]); render::scissor({1, 0, 0, high, size[0]}); render::program(render::TEXTURED, 0, 0);
+    render::constants_xyzw(0, 4, G<float>(projection)); render::constants_xyzw(4, 3, G<float>(camera)); for (u32 i = 0; i < 3; ++i) render::texture({i, 0});
+}
+static u32 g_unused[0x1000];      // (the commands for the original's graphics chip go to a place nobody reads)
+// r1 screen, r2 projection, r3 camera, then the values of the pass
+SYS(122110) {
+    UNUSED; const u32 to = (u32)(uintptr_t)g_unused; whole_screen(r1, r2, r3); static const GuestFn blocks = fn_lookup(0x12DE64); W(r0 + 0xf54) = to;
+    return W(r0 + 0xf50) = blocks(r0, to, r1, r2, 0, 0, r3, a4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+}
+SYS(1220AC) {
+    UNUSED; const u32 to = (u32)(uintptr_t)g_unused; whole_screen(r1, r2, r3); static const GuestFn blocks = fn_lookup(0x12DA78); W(r0 + 0xf54) = to;
+    return W(r0 + 0xf50) = blocks(r0, to, r1, r2, 0, 0, r3, a4, 0, 0, a5, a6, 0, 0, a7, 0, 0, 0, 0, 0, 0);
+}
 #endif

@@ -1052,30 +1052,6 @@ GFUNC(0x2cd41c, u32, sub_2CD41C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
 
 // 0x2cd44c: machine-generated draft
 // not decompiled yet: sub_124824, sub_31FFF4, sub_320240, sub_320294, sub_32F374
-GFUNC(0x2cd44c, u32, sub_2CD44C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    u32 r14{};
-    u32 t1{}, t10{}, t12{}, t13{}, t2{}, t3{}, t5{}, t6{}, t8{}, t9{};
-    const Frame fr(16);   // 16 bytes of locals
-    t1 = (u32)sub_124824(fr + 0, 4, 0xd0000);
-    if ((t1 >> 0x1f) != 0) { t2 = (u32)sub_31FFF4(t1, 0x2cd46c); }
-    t3 = (u32)sub_320294(0x5d4e3c, 0, 0, 0);
-    t5 = (u32)sub_32F374(0x4df000);
-    r2 = 0;
-    r1 = 0;
-    r0 = t5 & 0x80000000;
-    r3 = 0;
-    r14 = 0;
-    if (((s32)(t5 & 0x80000000) < 0)) {
-        t6 = (u32)sub_320240(0x5d4e3c);
-        return 0;
-    }
-    t8 = *G<u8>(0x4e102c);
-    t9 = *G<u8>(0x4e102d);
-    t10 = (u32)sub_320240(0x5d4e3c);
-    t12 = *G<u16>(fr + 0);
-    t13 = ((t12 < (t8 | (t9 << 8))) ? 0 : ((t12 >= (t8 | (t9 << 8))) ? 1 : (t8 | (t9 << 8))));
-    return t13;
-}
 
 // 0x2cd450: machine-generated draft
 // not decompiled yet: sub_124824, sub_31FFF4, sub_320240, sub_320294, sub_32F374

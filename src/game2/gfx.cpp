@@ -36,7 +36,7 @@ static void carry_out(const u32* e) {
     case 2: for (int k = 1; k < 7; k += 3) if (e[k]) { render::clear_colour(e[k], e[k + 1]); render::clear_depth(e[k], (e[k + 1] & 0xffffff) / 16777215.0f, e[k + 1] >> 24); } break;
     case 3:
         if (e[3] >> 16 != 400) {      // not a screen: a small picture is made half as large, or goes to the game's memory
-            if (e[5] >> 24 & 3) render::halve(e[1], e[2]); else if ((e[5] >> 12 & 7) == 4 && !(e[5] & 0x22)) render::fetch(e[1], e[3] & 0xffff, e[3] >> 16, e[2]); break;
+            if (e[5] >> 24 & 3 || e[1] == e[2]) { if (!render::halve(e[1], e[2])) render::halve_kept(e[1], e[2], e[3] & 0xffff, e[3] >> 16); } else if ((e[5] >> 12 & 7) == 4 && !(e[5] & 0x22)) render::fetch(e[1], e[3] & 0xffff, e[3] >> 16, e[2]); break;
         }
         { const u32 app = *G<u32>(0x540af8); render::half_rate = app && *G<u8>(app + 0x11a) != 60; } render::sharp_textures = options::sharp_textures() && !getenv("DENPA_PORTRAITS"); render::between_on = options::smooth() && !getenv("DENPA_PORTRAITS"); render::textures_changed(); render::show(e[1], (e[4] >> 16) == 320, e[3] & 0xffff); break;      // (both screens are drawn 400 lines high here; the lower one is cut to 320)
     case 4: if (e[4] >> 16 && e[2] >= 0x1f000000 && e[2] < 0x1f600000) render::put_part_aside(e[1], e[2], e[3], (e[4] & 0xffff) * 16, (e[4] >> 16) * 16);

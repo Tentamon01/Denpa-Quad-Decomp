@@ -3968,24 +3968,6 @@ GFUNC(0x270c8c, u32, sub_270C8C, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
 
 // 0x270cf4: machine-generated draft
 // not decompiled yet: sub_12F5F8, sub_31D9B0, sub_38C080, sub_38C230
-GFUNC(0x270cf4, u32, sub_270CF4, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    u32 t1{}, t10{}, t2{}, t3{}, t7{}, t8{}, t9{};
-    const Frame fr(40);   // 40 bytes of locals
-    *G<u32>(fr + 4) = 0;
-    *G<u32>(fr + 0x10) = 0;
-    t1 = (u32)sub_38C230(0x406, 0, r2);
-    t2 = ((t1 >> 0x1f) != 0) && (t1 != (((t1 >> 0x1f) != 0) ? 0xc8a0cffc : (t1 >> 0x1f)));
-    if (t2 != 0) { t3 = (u32)sub_12F5F8(0, 0, 0, 0, 0.0f, 0.0f, 0, 0, 0.0f, 0.0f); }
-    t7 = (u32)sub_38C080(0x406, r1, 0xf80, *G<u32>(0x54d010));
-    t8 = *G<u32>(0x5411e0);
-    t9 = *G<u32>(0x5411e4);
-    *G<u32>(fr + 0) = 0;
-    *G<u32>(fr + 8) = t8;
-    *G<u32>(fr + 0xc) = t9;
-    t10 = (u32)sub_31D9B0(fr + 0x10, r1, 0xf80, fr + 4, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12));
-    *G<u8>(r0) = t10;
-    return t10;
-}
 
 // 0x270d84: machine-generated draft
 // not decompiled yet: sub_2F7B1C, sub_31F33C, sub_322234

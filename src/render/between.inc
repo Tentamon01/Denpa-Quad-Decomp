@@ -3,7 +3,7 @@
 // untouched. Instead this makes the picture between two steps: every drawing order of a step is remembered, paired with the order that drew the same thing one step earlier, and drawn once more
 // halfway. That picture is shown first, the step itself one refresh later. (Included by render.cpp.)
 struct Order { State s; u32 quads = 0, indices = 0, place = 0, strip = 0; std::vector<float> v; std::vector<u32> idx; int clear = 0; float value[5]{}; };      // clear: 1 colour (value 0-3), 2 depth (value 4) and stencil
-struct Step { u32 colour, depth; std::vector<Order> orders; int count = 0, kept = -1; };      // kept: orders before the game put the 3D picture aside (-1: it did not)
+struct Step { u32 colour, depth; std::vector<Order> orders; int count = 0, kept = -1; bool whole = false; };      // kept: orders before the game put the 3D picture aside (-1: it did not); whole: a full-screen effect used copies of the picture, which cannot be repeated for a picture in between
 bool between_on = true, half_rate = true; static bool g_between; static Surface* g_into; static std::vector<Step> g_steps; static Step g_before[2]; static Surface g_middle[2], g_later[2]; static bool g_pending[2]; static u32 g_made, g_cuts;
 static Step& step_of(u32 colour) { for (Step& s : g_steps) if (s.colour == colour) return s; g_steps.push_back({colour, 0}); return g_steps.back(); }
 static Order* remember(u32 colour) { if (!between_on || g_between || trace) return nullptr; Step& s = step_of(colour); if (s.count >= 3000) return nullptr; if ((int)s.orders.size() == s.count) s.orders.emplace_back(); Order& o = s.orders[s.count++]; o.clear = 0; o.quads = 0; o.v.clear(); o.idx.clear(); return &o; }
@@ -44,7 +44,7 @@ static void to_the_middle(Order& o, const Order& a) {
 static void submit_mesh(const std::vector<float>& v, const std::vector<u32>& idx, u32 strip); static void submit_quads(int n);
 // all orders of a step have arrived: draw the picture between it and the one before. False: there is none (first step, a cut, nothing moved)
 static bool make_between(int n, const Step& now, const Step& old, const Surface& real) {
-    int last = now.count; const bool only_3d = !half_rate; if (only_3d) { if (n || now.kept < 0 || old.kept < 0) return false; }
+    if (now.whole || old.whole) return false; int last = now.count; const bool only_3d = !half_rate; if (only_3d) { if (n || now.kept < 0 || old.kept < 0) return false; }
     if (!now.count || !old.count) return false; static std::vector<u8> used; used.assign(old.count, 0); static std::vector<int> pair; pair.assign(now.count, -1); int pairs = 0;
     for (int i = 0; i < (only_3d ? now.kept : last); ++i) {
         const Order& o = now.orders[i]; if (o.clear) continue; int best = -1; float near_ = 0;
@@ -69,7 +69,7 @@ static void show_step(u32 colour, int n, const Surface& s, u32 h) {
     if (!between_on) g_before[n].count = 0;
     g_pending[n] = false; if (between_on && make_between(n, now, g_before[n], s)) { copy(g_middle[n], g_screen[n]); copy(s, g_later[n]); g_pending[n] = true; } else copy(s, g_screen[n]);
     if (between_on && (half_rate || (n == 0 && now.kept >= 0))) { std::swap(now, g_before[n]); now.colour = colour; }      // (at the full rate only the steps that draw the 3D anew count)
-    for (Step& x : g_steps) { x.count = 0; x.kept = -1; } step_of(colour).colour = colour;
+    for (Step& x : g_steps) { x.count = 0; x.kept = -1; x.whole = false; } step_of(colour).colour = colour;
 }
 // after the window has been filled: the picture that waits is next
 void next_picture() { g_sharp_now = 0; for (int n = 0; n < 2; ++n) if (g_pending[n]) { std::swap(g_screen[n], g_later[n]); g_pending[n] = false; } }

@@ -119,7 +119,12 @@ SYS(3927B0) { UNUSED; return 0; }                                               
 SYS(392800) { UNUSED; return 0; }                                                                             // network connection, request 2a
 SYS(392884) { UNUSED; return 0; }                                                                             // network connection, request 29
 SYS(3928D4) { UNUSED; return 0; }                                                                             // network connection, request 28
-SYS(392964) { UNUSED; return 0; }                                                                             // network connection, request 3
+SYS(392964) { UNUSED; return 0xE0A09D2E; }                                                                    // network connection, request 3: connect. There is no such network, so this fails at once,
+                                                                                                              // as on a console without a connection ("done" here made the game wait for it forever: "Communicating...")
+// The console's own window for online matters: r1 what to show (+0: 2 = the network's user agreement, 0 = the error with the number at +4; the answer goes to +f70), r0 gets the result.
+// There is no such window on a PC, and the game would wait forever for the console to open it. It counts as closed at once, the agreement as accepted; the connection itself then fails.
+SYS(270CF4) { UNUSED; *G<u32>(r1 + 0xf70) = 1; *G<u8>(r0) = 0; return 0; }
+SYS(2CD44C) { UNUSED; return 1; }                                                                             // was the console's network agreement accepted? Not needed on a PC
 SYS(3929A4) { UNUSED; return 0; }                                                                             // network connection, request 4
 SYS(121070) { UNUSED; *G<u32>(r0) = 1; return 0; }      // number of this program
 // calls r2 with room for r1 words

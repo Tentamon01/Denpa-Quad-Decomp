@@ -43,7 +43,7 @@ void main() { clear(); vec4 p = rows(4, v0); p.w = 1.0; place(rows(0, p)); col =
 )";
 // position, colour, one texture
 static const char* TEXTURED = R"(
-void main() { clear(); vec4 p = rows(4, v0); p.w = 1.0; place(rows(0, p)); col = v1; uv0 = vec3(v2.xy, 0); }
+void main() { clear(); vec4 p = rows(4, v0); p.w = 1.0; place(rows(0, p)); col = v1; uv0 = vec3(v2.xy, 0); uv1 = v2.xy; uv2 = v2.xy; }
 )";
 // lit model with proj / view / user matrices
 static const char* LIT = R"(

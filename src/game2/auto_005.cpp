@@ -44,52 +44,9 @@ GFUNC(0x122024, u32, sub_122024, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, floa
 
 // 0x1220ac: machine-generated draft
 // not decompiled yet: sub_12DA78, sub_3127B4
-GFUNC(0x1220ac, u32, sub_1220AC, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3, u32 a6, u32 a7, float f4, float f5, u32 a8, u32 a9, float f6, float f7, u32 a10, u32 a11)) {
-    u32 t5{}, t6{}, t7{};
-    float t1{}, t2{}, t3{}, t4{};
-    const Frame fr(96, 32);   // 64 bytes of locals, 8 stack arguments
-    *G<u32>(fr + 64) = a4;
-    *G<u32>(fr + 68) = a5;
-    *G<u32>(fr + 72) = a6;
-    *G<u32>(fr + 76) = a7;
-    *G<u32>(fr + 80) = a8;
-    *G<u32>(fr + 84) = a9;
-    *G<u32>(fr + 88) = a10;
-    *G<u32>(fr + 92) = a11;
-    t1 = *G<float>(fr + 0x40);
-    t2 = *G<float>(fr + 0x44);
-    t3 = *G<float>(fr + 0x48);
-    t4 = *G<float>(fr + 0x4c);
-    t5 = (u32)sub_3127B4(0x208, fr + 0x14);
-    t6 = *G<u32>(fr + 0x14);
-    *G<u32>(r0 + 0xf54) = t6;
-    *G<float>(fr + 4) = t1;
-    *G<float>(fr + 8) = t2;
-    *G<float>(fr + 0xc) = t3;
-    *G<float>(fr + 0x10) = t4;
-    *G<u32>(fr + 0) = r3;
-    t7 = (u32)sub_12DA78(r0, t6, r1, r2, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4), 0.0f, 0.0f, *G<u32>(fr + 8), *G<u32>(fr + 12), 0.0f, 0.0f, *G<u32>(fr + 16), *G<u32>(fr + 20), 0.0f, 0.0f, *G<u32>(fr + 24), *G<u32>(fr + 28));
-    *G<u32>(r0 + 0xf50) = t7;
-    return t7;
-}
 
 // 0x122110: machine-generated draft
 // not decompiled yet: sub_12DE64, sub_3127B4
-GFUNC(0x122110, u32, sub_122110, (u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4)) {
-    u32 t2{}, t3{}, t4{};
-    float t1{};
-    const Frame fr(44, 4);   // 40 bytes of locals, 1 stack arguments
-    *G<u32>(fr + 40) = a4;
-    t1 = *G<float>(fr + 0x28);
-    t2 = (u32)sub_3127B4(0x208, fr + 8);
-    t3 = *G<u32>(fr + 8);
-    *G<u32>(r0 + 0xf54) = t3;
-    *G<u32>(fr + 0) = r3;
-    *G<float>(fr + 4) = t1;
-    t4 = (u32)sub_12DE64(r0, t3, r1, r2, 0.0f, 0.0f, *G<u32>(fr + 0), *G<u32>(fr + 4));
-    *G<u32>(r0 + 0xf50) = t4;
-    return t4;
-}
 
 // 0x12216c: machine-generated draft
 // not decompiled yet: sub_31F33C, sub_31F940
