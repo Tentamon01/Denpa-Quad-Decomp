@@ -184,19 +184,48 @@ static void read_small(const Surface& s, u32 x0, u32 y0, u32 w, u32 h, std::vect
         u8* o = &out[((size_t)y * w + x) * 4]; for (int n = 0; n < 3; ++n) o[n] = (u8)(a ? (c[n] + a / 2) / a : plain[n] / (k * k)); o[3] = (u8)((a + k * k / 2) / (k * k));
     }
 }
+// Game 2 draws its portraits twice as large into a corner of the screen, moves that corner elsewhere, shrinks it by half and only then puts it into its place in a texture
+static struct { u32 address, w, h; std::vector<u8> px; } g_part;
+void put_part_aside(u32 from, u32 to, u32 bytes, u32 from_line, u32 from_gap) {
+    if (!g_ready || from_line < 256) return; const u32 w = from_line / 32, h = bytes / from_line * 8, wide = (from_line + from_gap) / 32;
+    for (const Surface& s : g_surface) {
+        if (from < s.colour || from >= s.colour + s.w * s.h * 4 || s.w != wide) continue; const u32 x0 = (from - s.colour) % (wide * 32) / 32, y0 = (from - s.colour) / (wide * 32) * 8; if (x0 + w > s.w || y0 + h > s.h) return;
+        read_small(s, x0, s.h - y0 - h, w, h, g_part.px); g_part.address = to; g_part.w = w; g_part.h = h; return;
+    }
+}
+bool halve(u32 from, u32 to) {
+    if (!g_part.address || g_part.address != from) return false; const u32 w = g_part.w / 2, h = g_part.h / 2; std::vector<u8> out((size_t)w * h * 4);
+    for (u32 y = 0; y < h; ++y) for (u32 x = 0; x < w; ++x) for (int n = 0; n < 4; ++n) {
+        u32 sum = 2; for (u32 j = 0; j < 4; ++j) sum += g_part.px[((size_t)(y * 2 + (j >> 1)) * g_part.w + x * 2 + (j & 1)) * 4 + n]; out[((size_t)y * w + x) * 4 + n] = (u8)(sum / 4);
+    }
+    g_part.px.swap(out); g_part.w = w; g_part.h = h; g_part.address = to; return true;
+}
+bool part_waits(u32 from, u32 bytes) { return g_part.address && g_part.address == from && bytes == g_part.w * g_part.h * 4; }
+bool fetch(u32 from, u32 w, u32 h, u32 to) {      // a drawn picture into memory, line by line, four bits per colour
+    if (!g_ready) return false; for (const Surface& s : g_surface) if (s.colour == from && s.w >= w && s.h >= h) {
+        std::vector<u8> px; read_small(s, 0, s.h - h, w, h, px); u16* d = G<u16>(to);
+        for (u32 y = 0; y < h; ++y) for (u32 x = 0; x < w; ++x) { const u8* p = &px[((size_t)(h - 1 - y) * w + x) * 4]; d[y * w + x] = (u16)(p[0] >> 4 << 12 | p[1] >> 4 << 8 | p[2] >> 4 << 4 | p[3] >> 4); }
+        return true;
+    }
+    return false;
+}
+static void into_texture(const std::vector<u8>& px, u32 w, u32 h, u32 to, u32 line, u32 gap) {
+    u8* d = G<u8>(to); u32 left = line;
+    for (u32 by = 0; by < h; by += 8) for (u32 bx = 0; bx < w; bx += 8) {
+        for (u32 i = 0; i < 64; ++i) {      // 8x8 points in Z order
+            const u32 x = bx + (i & 1) + (i >> 1 & 2) + (i >> 2 & 4), y = by + (i >> 1 & 1) + (i >> 2 & 2) + (i >> 3 & 4); const u8* p = &px[((size_t)(h - 1 - y) * w + x) * 4]; d[i * 4] = p[3]; d[i * 4 + 1] = p[2]; d[i * 4 + 2] = p[1]; d[i * 4 + 3] = p[0];
+        }
+        d += 256; left -= 256; if (left < 256) { d += left + gap; left = line; }
+    }
+    textures_changed();
+}
 void store(u32 from, u32 to, u32 bytes, u32 from_line, u32 from_gap, u32 line, u32 gap) {
+    if (!from_gap && line >= 256 && part_waits(from, bytes)) { into_texture(g_part.px, g_part.w, g_part.h, to, line, gap); g_part.address = 0; return; }
     if (!g_ready || from_line < 256 || line < 256) return; const u32 w = from_line / 32, h = bytes / from_line * 8, wide = (from_line + from_gap) / 32;
     for (const Surface& s : g_surface) {
         if (from < s.colour || from >= s.colour + s.w * s.h * 4 || s.w != wide) continue; const u32 x0 = (from - s.colour) % (wide * 32) / 32, y0 = (from - s.colour) / (wide * 32) * 8; if (x0 + w > s.w || y0 + h > s.h) return;
         static std::vector<u8> px; read_small(s, x0, s.h - y0 - h, w, h, px);
-        u8* d = G<u8>(to); u32 left = line;
-        for (u32 by = 0; by < h; by += 8) for (u32 bx = 0; bx < w; bx += 8) {
-            for (u32 i = 0; i < 64; ++i) {      // 8x8 points in Z order
-                const u32 x = bx + (i & 1) + (i >> 1 & 2) + (i >> 2 & 4), y = by + (i >> 1 & 1) + (i >> 2 & 2) + (i >> 3 & 4); const u8* p = &px[((size_t)(h - 1 - y) * w + x) * 4]; d[i * 4] = p[3]; d[i * 4 + 1] = p[2]; d[i * 4 + 2] = p[1]; d[i * 4 + 3] = p[0];
-            }
-            d += 256; left -= 256; if (left < 256) { d += left + gap; left = line; }
-        }
-        textures_changed(); return;
+        into_texture(px, w, h, to, line, gap); return;
     }
 }
 // a texture is about to be used: put the saved picture where it lies in it (the first row in memory is the top one)

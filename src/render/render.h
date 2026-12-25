@@ -31,5 +31,5 @@ void tick(); bool top_is_empty(); bool save_top(const char* path); bool read_top
 extern bool trace;     // for tests: writes every step down
 extern u32 drawn;      // draws since the start
 // textures.cpp
-void store(u32 from, u32 to, u32 bytes, u32 from_line, u32 from_gap, u32 line, u32 gap); u32 texture_id(const Texture&); bool decode(const u8* data, u32 w, u32 h, u32 format, u8* rgba);
+void store(u32 from, u32 to, u32 bytes, u32 from_line, u32 from_gap, u32 line, u32 gap); void put_part_aside(u32 from, u32 to, u32 bytes, u32 from_line, u32 from_gap); bool halve(u32 from, u32 to); bool part_waits(u32 from, u32 bytes); bool fetch(u32 from, u32 w, u32 h, u32 to); u32 texture_id(const Texture&); bool decode(const u8* data, u32 w, u32 h, u32 format, u8* rgba);
 }

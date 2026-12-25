@@ -34,8 +34,13 @@ static void carry_out(const u32* e) {
     case 0: memcpy(G<u8>(e[2]), G<u8>(e[1]), e[3]); render::textures_changed(); break;
     case 1: render::run(G<u8>(e[1]), e[2]); break;
     case 2: for (int k = 1; k < 7; k += 3) if (e[k]) { render::clear_colour(e[k], e[k + 1]); render::clear_depth(e[k], (e[k + 1] & 0xffffff) / 16777215.0f, e[k + 1] >> 24); } break;
-    case 3: { const u32 app = *G<u32>(0x540af8); render::half_rate = app && *G<u8>(app + 0x11a) != 60; } render::sharp_textures = options::sharp_textures() && !getenv("DENPA_PORTRAITS"); render::between_on = options::smooth() && !getenv("DENPA_PORTRAITS"); render::textures_changed(); render::show(e[1], (e[4] >> 16) == 320, e[3] & 0xffff); break;      // (both screens are drawn 400 lines high here; the lower one is cut to 320)
-    case 4: if (e[4] >> 16) render::store(e[1], e[2], e[3], (e[4] & 0xffff) * 16, (e[4] >> 16) * 16, (e[5] & 0xffff) * 16, (e[5] >> 16) * 16);
+    case 3:
+        if (e[3] >> 16 != 400) {      // not a screen: a small picture is made half as large, or goes to the game's memory
+            if (e[5] >> 24 & 3) render::halve(e[1], e[2]); else if ((e[5] >> 12 & 7) == 4 && !(e[5] & 0x22)) render::fetch(e[1], e[3] & 0xffff, e[3] >> 16, e[2]); break;
+        }
+        { const u32 app = *G<u32>(0x540af8); render::half_rate = app && *G<u8>(app + 0x11a) != 60; } render::sharp_textures = options::sharp_textures() && !getenv("DENPA_PORTRAITS"); render::between_on = options::smooth() && !getenv("DENPA_PORTRAITS"); render::textures_changed(); render::show(e[1], (e[4] >> 16) == 320, e[3] & 0xffff); break;      // (both screens are drawn 400 lines high here; the lower one is cut to 320)
+    case 4: if (e[4] >> 16 && e[2] >= 0x1f000000 && e[2] < 0x1f600000) render::put_part_aside(e[1], e[2], e[3], (e[4] & 0xffff) * 16, (e[4] >> 16) * 16);
+            else if (e[4] >> 16 || render::part_waits(e[1], e[3])) render::store(e[1], e[2], e[3], (e[4] & 0xffff) * 16, (e[4] >> 16) * 16, (e[5] & 0xffff) * 16, (e[5] >> 16) * 16);
             else render::save(e[1], e[2], e[3], (e[5] & 0xffff) * 16, (e[5] >> 16) * 16); break;
     default: break;
     }
@@ -67,6 +72,7 @@ static DWORD WINAPI graphics_thread(void*) {
             os::leave(); if (!got) break;
             const u32 kind = e[0] & 0xff; if (kind < 5) ++g_count[kind];
             static int shown = 0; static const int list = getenv("DENPA_REQUESTS") ? atoi(getenv("DENPA_REQUESTS")) : 1 << 30;      // for tests: the 200 requests from the one with this number on
+            static const bool copies = getenv("DENPA_COPIES"); if (copies && (kind == 4 || (kind == 3 && e[5]))) platform::log("copy %u: %08x %08x %08x %08x %08x %08x %08x", kind, e[1], e[2], e[3], e[4], e[5], e[6], e[7]);      // for tests
             if (shown++ < 40 || render::trace || (shown > list && shown < list + 200)) platform::log("%u graphics request %u: %08x %08x %08x %08x %08x %08x %08x", render::drawn, kind, e[1], e[2], e[3], e[4], e[5], e[6], e[7]);
             const double t = platform::time_seconds(); carry_out(e); const double d = platform::time_seconds() - t; g_time[0] += d; if (d > g_longest) g_longest = d;
             os::enter();
