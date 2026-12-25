@@ -5,6 +5,7 @@
 #include "engine.h"
 #include "title.h"
 #include "../ctr/autolib.h"
+#include "repairs.h"
 #undef GFUNC
 #define GFUNC GFUNC_AUTO
 
@@ -783,6 +784,7 @@ GFUNC(0x2d36c8, u32, sub_2D36C8, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
     t1 = *G<u8>(r0 + 0xa4);
     r2 = t1;
     if (t1 == 1) {
+        repairs::sea(r0, r1);      // (added by hand)
         return sub_212644(r0, r1);
     }
     return r0;

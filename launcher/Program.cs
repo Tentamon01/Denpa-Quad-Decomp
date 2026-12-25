@@ -276,6 +276,8 @@ class MainForm : Form
         var own = new CheckBox { Text = "Denpa Men made in this launcher move into the Denpa Men House.", BackColor = Color.Transparent, AutoSize = true, Location = new Point(28, p + 40 + 5 * 32 + 10), Checked = Options.Get("game", "library", 1) != 0 };
         own.CheckedChanged += (_, _) => Options.Set("game", "library", own.Checked ? 1 : 0); card.Controls.Add(own);
         var audience = new CheckBox { Text = "The Denpa Men beside the screens move and cheer.", BackColor = Color.Transparent, AutoSize = true, Location = new Point(520, p + 40 + 4 * 32 + 9), Checked = Options.Get("picture", "audience", 1) != 0 }; audience.CheckedChanged += (_, _) => Options.Set("picture", "audience", audience.Checked ? 1 : 0); card.Controls.Add(audience);
+        var repairs = new CheckBox { Text = "Small glitches of the original game are repaired.", BackColor = Color.Transparent, AutoSize = true, Location = new Point(520, p + 40 + 5 * 32 + 10), Checked = Options.Get("game", "repairs", 1) != 0 };
+        repairs.CheckedChanged += (_, _) => Options.Set("game", "repairs", repairs.Checked ? 1 : 0); card.Controls.Add(repairs);
         var cheats = new CheckBox { Text = "Cheats: unlocked by playing, in the game's own menu (F1).", BackColor = Color.Transparent, AutoSize = true, Location = new Point(28, p + 40 + 6 * 32 + 10), Checked = Options.Get("game", "cheats", 1) != 0 };
         cheats.CheckedChanged += (_, _) => Options.Set("game", "cheats", cheats.Checked ? 1 : 0); card.Controls.Add(cheats);
         void All(string label, int x, bool on)      // every extra at once; the choices above follow
