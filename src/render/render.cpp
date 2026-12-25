@@ -217,7 +217,7 @@ void save(u32 from, u32 to, u32 bytes, u32 line, u32 gap) {      // line, gap: b
     if (!g_ready || !line || save_depth(from, to, bytes, line, gap)) return; const u32 w = line / 32, h = bytes / line * 8; const Surface* s = nullptr;
     for (const Surface& x : g_surface) if (x.colour == from && x.w == w && x.h >= h && (!s || x.h < s->h)) s = &x; if (!s) return; if (h >= 384) put_aside(from);
     Saved* t = nullptr; for (Saved& x : g_saved) if (x.address == to) t = &x; if (!t) { g_saved.push_back({to, 0, 0, 0, 0, 0, 0, 0}); t = &g_saved.back(); }
-    t->depth = 0; t->mark = mark_of(to); if (t->w != w || t->h != h) { t->w = w; t->h = h; sheet(t->tex, t->fbo, w, h); } t->line = line + gap; blit(s->fbo, t->fbo, w, h, s->h - h, 0);
+    t->depth = 0; t->mark = mark_of(to); if (t->w != w || t->h != h) { t->w = w; t->h = h; sheet(t->tex, t->fbo, w, h); } t->line = line + gap; blit(s->fbo, t->fbo, w, h, h == 320 && s->h == 400 ? 0 : s->h - h, 0);      // (the lower screen's picture is drawn in the first 320 of the 400 lines, where show() takes it)
 }
 // a small picture drawn in a part of the screen (the faces of the Denpa Men, their portraits) becomes a texture, or a part of one: its points go to the game's memory in the order textures have
 // there. line, gap: bytes per eight rows that belong to the picture and that are passed over, on both sides

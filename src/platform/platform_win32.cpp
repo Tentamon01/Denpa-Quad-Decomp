@@ -78,6 +78,20 @@ bool platform::pump() {
     static bool f9 = false; const bool now9 = GetForegroundWindow() == g_hwnd && (GetAsyncKeyState(VK_F9) & 0x8000);    // DENPA_PLAY: F9 asks for a picture of the screen
     if (now9 && !f9 && getenv("DENPA_PLAY")) if (const char* r = getenv("DENPA_REMOTE")) if (FILE* q = fopen(r, "wb")) { fputs("1:P", q); fclose(q); SetWindowTextW(g_hwnd, L"Screenshot taken"); }
     f9 = now9;
+    // DENPA_PLAY with DENPA_REMOTE: F8 switches between scripts and the keyboard; while <remote>.manual exists the scripts wait
+    static bool f7 = false; const bool now7 = GetForegroundWindow() == g_hwnd && (GetAsyncKeyState(VK_F7) & 0x8000);    // F7: <remote>.fight asks the test tools to finish this fight
+    if (now7 && !f7 && getenv("DENPA_PLAY") && getenv("DENPA_REMOTE")) { char flag[600]; snprintf(flag, sizeof flag, "%s.fight", getenv("DENPA_REMOTE")); if (FILE* q = fopen(flag, "wb")) { fclose(q); SetWindowTextW(g_hwnd, L"Fight script started (F7)"); } }
+    f7 = now7;
+    static bool f8 = false, manual = false; const bool now8 = GetForegroundWindow() == g_hwnd && (GetAsyncKeyState(VK_F8) & 0x8000);
+    if (getenv("DENPA_PLAY") && getenv("DENPA_REMOTE")) {
+        if (now8 && !f8) {
+            manual = !manual; char flag[600]; snprintf(flag, sizeof flag, "%s.manual", getenv("DENPA_REMOTE"));
+            if (manual) { if (FILE* q = fopen(flag, "wb")) fclose(q); } else remove(flag);
+            SetWindowTextW(g_hwnd, manual ? L"MANUAL: you play, scripts wait (F8: scripts)" : L"SCRIPT: scripts play (F8: manual)");
+        }
+        f8 = now8;
+        if (!manual) return g_open;
+    }
     u32 b = 0; auto key = [&](int vk, u32 bit) { if (GetAsyncKeyState(vk) & 0x8000) b |= bit; };
     key('Z', 1); key('X', 2); key(VK_SHIFT, 4); key(VK_RETURN, 8); key(VK_RIGHT, 0x10); key(VK_LEFT, 0x20); key(VK_UP, 0x40); key(VK_DOWN, 0x80);
     key(VK_F1, 0x1000000); key('E', 0x100); key('Q', 0x200); key('A', 0x400); key('S', 0x800);
