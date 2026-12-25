@@ -11,6 +11,13 @@ SYS(3F27F0) {
 void models_ready();
 SYS(2BB114) { UNUSED; static const bool once = (models_ready(), true); (void)once; W(r0 + 0xe8) = r1; W(r0 + 0xec) = r2; W(r0 + 0xf0) = r3; W(r0 + 0xf4) = a4; render::viewport(r1, r2, r3, a4); return 0; }
 SYS(2F35F0) { UNUSED; W(r0 + 0xfc) = r1; W(r0 + 0x100) = r2; W(r0 + 0x104) = r3; W(r0 + 0x108) = a4; render::scissor({*G<u8>(r0 + 0xf8), (s32)r1, (s32)r2, (s32)r3, (s32)a4}); return 0; }
+// adds finished settings to the drawing list. A page with its own cut-out (the shop's list: a ninth row is only there for scrolling) sends its rectangle this way:
+// words: 3 or 0 (inside only, off), 802f0065, first point, last point (y << 16 | x)
+SYS(2D0B78) {
+    UNUSED; const u32 to = W(0x54cc90), n = r1 & ~3u; memcpy(G<u8>(to), G<u8>(r0), n); W(0x54cc90) = to + n;
+    if (n >= 16 && W(r0 + 4) == 0x802f0065) { const u32 a = W(r0 + 8), b = W(r0 + 12); render::scissor({W(r0) == 3, (s32)(a & 0xffff), (s32)(a >> 16), (s32)((b & 0xffff) - (a & 0xffff)) + 1, (s32)((b >> 16) - (a >> 16)) + 1}); }
+    return to + n;
+}
 // r1: 0 top screen, 1 bottom, others keep the size and background; r2: what to clear (1 colour, 2 depth, 4 stencil)
 // +4: 4: the picture has a second buffer (+168, +170); +cc: 0: the upper screen is drawn twice as high
 SYS(2BAF88) {

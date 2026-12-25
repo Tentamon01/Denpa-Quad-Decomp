@@ -4585,66 +4585,6 @@ L_2d0bc8:
 
 // 0x2d0b78: machine-generated draft
 // not decompiled yet: sub_130000, sub_130010, sub_3185F8, sub_31C1A4, sub_31C4D4
-GFUNC(0x2d0b78, u32, sub_2D0B78, (u32 r0, u32 r1, u32 r2, u32 r3, float f0)) {
-    u32 r4{}, r5{}, r6{}, r7{}, r8{}, r14{};
-    u32 t1{}, t10{}, t11{}, t12{}, t13{}, t15{}, t16{}, t17{}, t18{}, t2{}, t3{}, t4{}, t5{}, t7{}, t8{}, t9{};
-    t1 = *G<u32>(0x5d4d4c);
-    t2 = *G<u32>(0x54cc90);
-    t3 = *G<u32>(t1 + 4);
-    *G<u32>(t1 + 0xc) = t2 - t3;
-    r6 = r1;
-    r8 = r0;
-    r5 = 0x5d4cb0;
-    r7 = 0x54cc90;
-    r4 = t1;
-    r0 = t2;
-    r1 = t2 - t3;
-    if (r2 == 0) goto L_2d0bc8;
-    t4 = (u32)sub_31C1A4(r0, r8, r6, r3);
-    t5 = *G<u32>(r7);
-    *G<u32>(r7) = t5 + (r6 & 0xfffffffc);
-    r2 = 0;
-    r1 = r6 & 0xfffffffc;
-    r0 = t5 + (r6 & 0xfffffffc);
-    r3 = 0;
-    r14 = 0;
-L_2d0bc4:
-    return r0;
-L_2d0bc8:
-    if (*G<u32>(r4 + 0x14) != r1) { t7 = (u32)sub_31C4D4(); }
-    t8 = *G<u32>(r4 + 0x14);
-    t9 = *G<u32>(r4 + 0xc);
-    r0 = t8;
-    r1 = t9;
-    if (t8 != t9) goto L_2d0bc4;
-    t10 = *G<u32>(r4 + 0x20);
-    t11 = *G<u32>(r4 + 0x18);
-    *G<u8>(t11 + (((t10 << 3) - t10) << 2)) = 1;
-    *G<u32>((t11 + (((t10 << 3) - t10) << 2)) + 8) = r6;
-    *G<u32>((t11 + (((t10 << 3) - t10) << 2)) + 4) = r8;
-    t12 = *G<u32>((t11 + (((t10 << 3) - t10) << 2)) + 0xc);
-    *G<u32>((t11 + (((t10 << 3) - t10) << 2)) + 0xc) = t12 | 2;
-    t13 = (u32)sub_130000(t12 | 2, 0, 0, r3);
-    *G<u32>(r4 + 0x20) = *G<u32>(r4 + 0x20) + 1;
-    t15 = *G<u32>(r5 + 0xa0);
-    r1 = 0;
-    r0 = t15;
-    r7 = 1;
-    r2 = 0;
-    r3 = 0;
-    r14 = 0;
-    if (t15 == r4) {
-        t16 = *G<u8>(r5 + 0x12);
-        r0 = t16;
-        if (t16 != 0) {
-            t17 = *G<u8>(r5 + 0x11);
-            if (t17 == 0) { *G<u8>(r5 + 0x11) = r7; }
-            if (t17 == 0) { t18 = (u32)sub_3185F8(); }
-            r0 = ((t17 == 0) ? t18 : t17);
-        }
-    }
-    return sub_130010(r0);
-}
 
 // 0x2d0c58: machine-generated draft
 // not decompiled yet: sub_26C7C8, sub_322234
