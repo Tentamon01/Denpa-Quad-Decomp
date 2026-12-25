@@ -118,9 +118,11 @@ SYS(291064) { UNUSED; if (ready()) voices::master(f0); return 1; }
 SYS(290FF4) { UNUSED; if (ready()) voices::bus_volume((int)(r1 & 1), f0); return 1; }
 SYS(290F88) { UNUSED; if (ready()) voices::bus_effect((int)(r1 & 1), (r2 & 0xffff) != 0); return 1; }
 
-// ---- music and effects have a volume each. The sound's number in the archive tells which it is: songs and jingles are 0, 1 and 79 to 115 ----
+// ---- music and effects have a volume each. Songs and jingles are numbers 0 to 50 of the main archive; the voices are in an archive of their own with the same numbers.
+// The players of the main archive lie in one array ----
 static float player_volume(u32 sound) {
-    const u32 id = W(sound + 0x9c); if (id == 0xFFFFFFFF) return 1.0f; const u32 n = id & 0xffff; const float v = (n < 2 || (n >= 79 && n <= 115) ? options::music() : options::effects()) / 100.0f; return v * v;
+    const u32 id = W(sound + 0x9c); if (id == 0xFFFFFFFF) return 1.0f; const u32 n = id & 0xffff; const u32 all = W(0x540C78), player = W(sound + 0x10);
+    const bool main = all && player >= W(all + 0x244) && player < W(all + 0x248); const float v = (main && n <= 50 ? options::music() : options::effects()) / 100.0f; return v * v;
 }
 // a sound's values for the next step, from its own settings, its fades and its group
 SYS(3B2B08) {
