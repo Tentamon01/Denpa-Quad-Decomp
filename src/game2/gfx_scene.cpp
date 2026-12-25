@@ -8,7 +8,8 @@ SYS(3F27F0) {
     UNUSED; for (u32 i = 0; i < 3; ++i) render::texture({i, 0}); render::Stage s[6]; for (render::Stage& x : s) x = {0x0fff0fff, 0, 0, 0xffffffff, 0}; s[0].source = 0; render::stages(0, 6, s);
     render::combiner_buffer(0, 0); render::blend({0, 0, 0x7676, 0}); render::alpha({0, 1, 0}); render::depth({0, 1, 1, 15}); render::cull(0); render::light(false); return 0;
 }
-SYS(2BB114) { UNUSED; W(r0 + 0xe8) = r1; W(r0 + 0xec) = r2; W(r0 + 0xf0) = r3; W(r0 + 0xf4) = a4; render::viewport(r1, r2, r3, a4); return 0; }
+void models_ready();
+SYS(2BB114) { UNUSED; static const bool once = (models_ready(), true); (void)once; W(r0 + 0xe8) = r1; W(r0 + 0xec) = r2; W(r0 + 0xf0) = r3; W(r0 + 0xf4) = a4; render::viewport(r1, r2, r3, a4); return 0; }
 SYS(2F35F0) { UNUSED; W(r0 + 0xfc) = r1; W(r0 + 0x100) = r2; W(r0 + 0x104) = r3; W(r0 + 0x108) = a4; render::scissor({*G<u8>(r0 + 0xf8), (s32)r1, (s32)r2, (s32)r3, (s32)a4}); return 0; }
 // r1: 0 top screen, 1 bottom, others keep the size and background; r2: what to clear (1 colour, 2 depth, 4 stencil)
 // +4: 4: the picture has a second buffer (+168, +170); +cc: 0: the upper screen is drawn twice as high

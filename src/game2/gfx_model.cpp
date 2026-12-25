@@ -39,6 +39,13 @@ static void particles(u32 r0, u32 element, u32 model, u32 shape) {
     static int told = 0; if (told++ < 6) platform::log("particles: %u of %u, facing %x", count, W(list + 0xc8), W(W(streams + 0x24)) & 0xffff); render::mesh(m);
 }
 // r1: element of the drawing queue (+18 shape, +1c material, +28 which index list), r2: model
+// Some models (the sea) have a routine of their own that sets their material and adds settings of its own just before they are drawn. Its settings have to come here, too.
+static GuestFn g_before;
+static u32 before_model(u32 r0, u32 r1, u32 r2, u32 r3, float f0, float f1, u32 a4, u32 a5, float f2, float f3, u32 a6, u32 a7, float f4, float f5, u32 a8, u32 a9, float f6, float f7, u32 a10, u32 a11, u32 a12) {
+    aside(); const u32 r = g_before(r0, r1, r2, r3, f0, f1, a4, a5, f2, f3, a6, a7, f4, f5, a8, a9, f6, f7, a10, a11, a12);
+    back(); return r;
+}
+void models_ready() { g_before = fn_lookup(0x21A294); static FnReg mine(0x21A294, &before_model, "before_model"); }
 SYS(395E1C) {
     UNUSED; if (portrait::on && !portrait::is_mine(r2)) return 0; const u32 shape = rel(rel(W(r2 + 8) + 0xc8) + W(r1 + 0x18) * 4); if (shape && W(shape) == 0x10000002) { particles(r0, r1, r2, shape); return 0; } if (!shape || W(shape) != 0x10000001) return 0;
     { static const char* no = getenv("DENPA_NOT"); const u32 d = W(r2 + 8), nm = d ? rel(d + 0xc) : 0; static const u32 one = getenv("DENPA_NOT_SHAPE") ? atoi(getenv("DENPA_NOT_SHAPE")) : ~0u; if (no && nm && strstr(G<char>(nm), no) && (one == ~0u || one == W(r1 + 0x18))) return 0; }      /*NOT*/

@@ -22,7 +22,7 @@ GL_LIST(X)
 namespace render {
 u32 drawn = 0; bool trace = false; static u32 lit_pixels(u32 w, u32 h);
 // ---------------------------------------------------------------- recording: [mark | kind][bytes of data] data, in units of 8 bytes, at the game's current list position (0x2f01a8)
-enum : u32 { MARK = 0x9C4D0000, TARGET = 1, VIEWPORT, SCISSOR, PROGRAM, TEXTURE, STAGES, BUFFER, BLEND, ALPHA, DEPTH, CULL, CONSTANTS, LIGHT, QUADS, MESH, FOG, STENCIL, LIGHTS, TABLE };
+enum : u32 { MARK = 0x9C4D0000, TARGET = 1, VIEWPORT, SCISSOR, PROGRAM, TEXTURE, STAGES, BUFFER, BLEND, ALPHA, DEPTH, CULL, CONSTANTS, LIGHT, QUADS, MESH, FOG, STENCIL, LIGHTS, TABLE, NOISE, NOISE_TABLES };
 // Data of more than 8 bytes is kept outside the list, which only holds its number: the game sizes its lists for its own commands, some of them tightly, and ours would not always fit.
 // A place in a list owns its data until something else is recorded there, so lists that the game keeps and draws again stay valid.
 static std::unordered_map<u32, std::vector<u8>> g_data; static SRWLOCK g_data_lock = SRWLOCK_INIT; enum : u32 { OUTSIDE = 0x80000000 };
@@ -44,6 +44,8 @@ void combiner_buffer(u32 update, u32 colour) { const u32 v[2] = {update, colour}
 // the mask with which shadows are drawn. test: bit 0 on, 4-6 comparison, 8-15 bits that may be written, 16-23 value, 24-31 bits compared; actions: 0-2 test failed, 4-6 hidden, 8-10 drawn
 void stencil(u32 test, u32 actions) { const u32 v[2] = {test, actions}; put(STENCIL, v, 8); }
 void lights(const u32* v) { put(LIGHTS, v, 640); }
+void noise(const u32* v) { put(NOISE, v, 32); }
+void noise_tables(const u32* v) { put(NOISE_TABLES, v, 896 * 4); }
 void light_table(u32 n, const u32* v) { const u32 k[2] = {n, 0}; put(TABLE, k, 8, v, 1024); }
 void fog(u32 colour, const u32* table) { const u32 v[2] = {colour, 0}; put(FOG, v, 8, table, 512); }
 void blend(const Blend& b) { put(BLEND, &b, sizeof b); }
@@ -59,7 +61,7 @@ void mesh(const Mesh& m) { if (only_background && g_recording != MODEL) return; 
 // ---------------------------------------------------------------- playing
 static struct State {
     Target target{}; s32 view[4]{0, 0, 240, 400}; Rect scissor{}; u32 program = 0, bools = 0, loops = 0; Texture tex[3]{}; Stage stage[6]{}; u32 buffer_update = 0, buffer = 0; Blend blend{}; Alpha alpha{};
-    Depth depth{0, 1, 1, 15}; u32 cull = 0; bool light = false; u32 tables = 0; float c[96][4]{}; u32 stencil = 0, stencil_actions = 0, lights[160]{}; float fog[128][2]{}, fog_colour[4]{};
+    Depth depth{0, 1, 1, 15}; u32 cull = 0; bool light = false; u32 tables = 0, noise[8]{}, patterns = 0; float c[96][4]{}; u32 stencil = 0, stencil_actions = 0, lights[160]{}; float fog[128][2]{}, fog_colour[4]{};
 } S;
 struct Surface { u32 colour = 0, depth = 0, w = 0, h = 0; GLuint fbo = 0, tex = 0, zbuf = 0; };
 static std::vector<Surface> g_surface; static Surface g_screen[2];
@@ -95,8 +97,24 @@ void light_up(vec4 t[3]) {
         plain.rgb += (tint(ls[a + 2]) * facing + tint(ls[a + 3])) * near; shine.rgb += s * near;
     }
     plain.rgb += tint(ls[0x80]); plain = clamp(plain, 0.0, 1.0); shine = clamp(shine, 0.0, 1.0); }
+// the computed pattern: a place is moved by noise, brought into 0..1, turned into one number and that into a colour. how: settings, number of colours, smooth, first colour; wave: height, start, speed, which place / the same for the other direction
+uniform int pattern; uniform sampler2D patterns; uniform ivec4 how; uniform vec4 wave[2]; vec4 woven = vec4(0);
+int mix1(int v) { const int T[16] = int[16](0, 4, 10, 8, 4, 9, 7, 12, 5, 15, 13, 14, 11, 15, 2, 11); return ((v % 9 + 2) * 3 & 15) ^ T[(v / 9) & 15]; }
+float mix2(ivec2 p) { const int T[16] = int[16](10, 2, 15, 8, 0, 7, 4, 5, 5, 13, 2, 6, 13, 9, 3, 14); int u = mix1(p.x), v = mix1(p.y); v += (u & 3) == 1 ? 4 : 0; v ^= (u & 1) * 6; v += 10 + u; v &= 15; v ^= T[u]; return -1.0 + float(v) * 2.0 / 15.0; }
+float along(int row, float x) { x = clamp(x, 0.0, 1.0) * 128.0; int i = min(int(x), 127); vec4 e = texelFetch(patterns, ivec2(i, row), 0); return e.x + e.y * (x - float(i)); }
+float fold(float x, int m) { if (m == 0) return x > 1.0 ? 0.0 : x; if (m == 1) return min(x, 1.0); if (m == 2) return fract(x); if (m == 3) return int(x) % 2 == 0 ? fract(x) : 1.0 - fract(x); return x > 0.5 ? 1.0 : 0.0; }
+float shifted(float other, int m, int f) { float s = f == 3 ? 1.0 : 0.5; return m == 1 ? s * float((int(other) / 2) % 2) : m == 2 ? s * float(((int(other) + 1) / 2) % 2) : 0.0; }
+float number(vec2 p, int f) { float l = length(p); return f == 0 ? p.x : f == 1 ? p.x * p.x : f == 2 ? p.y : f == 3 ? p.y * p.y : f == 4 ? (p.x + p.y) * 0.5 : f == 5 ? (p.x * p.x + p.y * p.y) * 0.5 : f == 6 ? min(l, 1.0) : f == 7 ? min(p.x, p.y) : f == 8 ? max(p.x, p.y) : min(((p.x + p.y) * 0.5 + l) * 0.5, 1.0); }
+vec4 weave(vec2 p) {
+    int h = how.x, cu = h & 7, cv = (h >> 3) & 7; p = abs(p); vec2 move = vec2(shifted(p.y, (h >> 16) & 3, cu), shifted(p.x, (h >> 18) & 3, cv));
+    if (((h >> 15) & 1) != 0) {
+        vec2 q = 9.0 * vec2(wave[0].z, wave[1].z) * abs(p + vec2(wave[0].y, wave[1].y)), f = fract(q); ivec2 i = ivec2(q);
+        float a = mix2(i) * (f.x + f.y), b = mix2(i + ivec2(1, 0)) * (f.x + f.y - 1.0), c = mix2(i + ivec2(0, 1)) * (f.x + f.y - 1.0), d = mix2(i + ivec2(1, 1)) * (f.x + f.y - 2.0), x = along(0, f.x), y = along(0, f.y);
+        p = abs(p + mix(mix(a, b, x), mix(c, d, x), y) * vec2(wave[0].x, wave[1].x)); }
+    p += move; p = vec2(fold(p.x, cu), fold(p.y, cv)); float at = along(1, number(p, (h >> 6) & 15)) * float(max(how.y - 1, 0)); int i = int(at); vec4 r = texelFetch(patterns, ivec2((how.w + i) & 255, 3), 0);
+    if (how.z != 0) r += texelFetch(patterns, ivec2((how.w + i) & 255, 4), 0) * (at - float(i)); if (((h >> 14) & 1) != 0) r.a = along(2, number(p, (h >> 10) & 15)); return clamp(r, 0.0, 1.0); }
 vec4 pick(int s, int n, vec4 t[3], vec4 buf, vec4 prev) {
-    if (s == 0) return col; if (s == 1) return lit != 0 ? plain : vec4(0); if (s == 2) return lit != 0 ? shine : vec4(0); if (s >= 3 && s <= 5) return t[s - 3]; if (s == 13) return buf; if (s == 14) return fixedc[n]; if (s == 15) return prev; return vec4(0); }
+    if (s == 6) return woven; if (s == 0) return col; if (s == 1) return lit != 0 ? plain : vec4(0); if (s == 2) return lit != 0 ? shine : vec4(0); if (s >= 3 && s <= 5) return t[s - 3]; if (s == 13) return buf; if (s == 14) return fixedc[n]; if (s == 15) return prev; return vec4(0); }
 vec3 rgb(int m, vec4 c) { vec3 v = m < 2 ? c.rgb : m < 4 ? c.aaa : m < 6 ? c.rrr : m == 8 || m == 9 ? c.ggg : c.bbb; return (m & 1) != 0 ? 1.0 - v : v; }
 float one(int m, vec4 c) { float v = m < 2 ? c.a : m < 4 ? c.r : m < 6 ? c.g : c.b; return (m & 1) != 0 ? 1.0 - v : v; }
 vec3 join(int f, vec3 a, vec3 b, vec3 c) {
@@ -104,7 +122,7 @@ vec3 join(int f, vec3 a, vec3 b, vec3 c) {
     if (f == 6 || f == 7) return vec3(clamp(4.0 * dot(a - 0.5, b - 0.5), 0.0, 1.0)); if (f == 8) return clamp(a * b + c, 0.0, 1.0); return min(a + b, 1.0) * c; }
 void main() {
     vec4 t[3]; t[0] = on[0] != 0 ? texture(tex0, uv0.xy) : vec4(1); t[1] = on[1] != 0 ? texture(tex1, uv1) : vec4(1); t[2] = on[2] != 0 ? texture(tex2, on[2] == 2 ? uv1 : uv2) : vec4(1);
-    if (lit != 0) light_up(t); vec4 buf = buffer0, later = buffer0, prev = vec4(0);
+    if (pattern != 0) woven = weave(wave[0].w == 1.0 ? uv1 : wave[0].w == 2.0 ? uv2 : uv0.xy); if (lit != 0) light_up(t); vec4 buf = buffer0, later = buffer0, prev = vec4(0);
     for (int n = 0; n < 6; ++n) {
         int s = st[n].x, o = st[n].y, f = st[n].z, k = st[n].w; vec3 a[3]; float b[3];
         for (int i = 0; i < 3; ++i) { a[i] = rgb((o >> (4 * i)) & 15, pick((s >> (4 * i)) & 15, n, t, buf, prev)); b[i] = one((o >> (12 + 4 * i)) & 7, pick((s >> (16 + 4 * i)) & 15, n, t, buf, prev)); }
@@ -265,6 +283,24 @@ static void settle_tables() {
     }
     g_tables[g_tables_now]->used = clock; S.tables = g_tables_now;
 }
+// The computed pattern's tables as a picture of 256 x 5: noise, meaning of a place, the same for clearness (value and step), colours, steps between the colours. Few different sets exist.
+static std::vector<std::pair<std::vector<u32>, GLuint>> g_patterns;
+static void keep_patterns(const u32* v) {
+    for (size_t i = 0; i < g_patterns.size(); ++i) if (!memcmp(g_patterns[i].first.data(), v, 896 * 4)) { S.patterns = (u32)i + 1; return; }
+    if (g_patterns.size() >= 256) { S.patterns = 256; return; }
+    static float t[5][256][4]; memset(t, 0, sizeof t); auto step = [](u32 x) { return (float)((s32)(x << 8) >> 20) * 2.0f / 4095.0f; };
+    for (int k = 0; k < 3; ++k) for (int i = 0; i < 128; ++i) { const u32 x = v[k * 128 + i]; t[k][i][0] = (x & 0xfff) / 4095.0f; t[k][i][1] = step(x); }
+    for (int i = 0; i < 256; ++i) for (int c = 0; c < 4; ++c) { t[3][i][c] = (v[384 + i] >> c * 8 & 255) / 255.0f; t[4][i][c] = (float)(s8)(v[640 + i] >> c * 8) * 2.0f / 255.0f; }
+    GLuint id; glGenTextures(1, &id); glActiveTexture(GL_TEXTURE0_ + 4); glBindTexture(GL_TEXTURE_2D, id); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST); glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glTexImage2D(GL_TEXTURE_2D, 0, 0x8814 /* RGBA32F */, 256, 5, 0, GL_RGBA, GL_FLOAT, t); g_patterns.push_back({std::vector<u32>(v, v + 896), id}); S.patterns = (u32)g_patterns.size();
+}
+static void set_noise(GLuint p) {
+    bool used = false; for (const Stage& x : S.stage) for (int i = 0; i < 6; ++i) used |= (x.source >> (i < 3 ? i * 4 : 4 + i * 4) & 15) == 6;
+    used = used && S.patterns; glUniform1i(glGetUniformLocation(p, "pattern"), used); if (!used) return;
+    const u32* n = S.noise; const GLint how[4] = {(GLint)n[0], (GLint)(n[4] >> 11 & 255), (GLint)(n[4] & 1), (GLint)(n[5] & 255)}; auto half = [](u32 x) { return number(x & 0xffff, 5, 10); };
+    const float wave[8] = {(float)(s16)n[1] / 4095.0f, half(n[1] >> 16), half(n[3]), (float)n[6], (float)(s16)n[2] / 4095.0f, half(n[2] >> 16), half(n[3] >> 16), 0};
+    glActiveTexture(GL_TEXTURE0_ + 4); glBindTexture(GL_TEXTURE_2D, g_patterns[S.patterns - 1].second); glUniform1i(glGetUniformLocation(p, "patterns"), 4); glUniform4iv(glGetUniformLocation(p, "how"), 1, how); glUniform4fv(glGetUniformLocation(p, "wave"), 2, wave);
+}
 static void set_lights(GLuint p, u32 slot) {
     static GLint at[PROGRAMS][5]; static bool known[PROGRAMS]; GLint* const U = at[slot];
     if (!known[slot]) { static const char* N[5] = {"tables", "ls", "lpos", "lspot", "lfall"}; for (int i = 0; i < 5; ++i) U[i] = glGetUniformLocation(p, N[i]); known[slot] = true; }
@@ -303,7 +339,7 @@ static bool prepare() {
     glUniform1i(U[TEX0], 0); glUniform1i(U[TEX1], 1); glUniform1i(U[TEX2], 2); glUniform1iv(U[ON], 3, on);
     for (int i = 0; i < 6; ++i) { const Stage& x = S.stage[i]; const GLint v[4] = {(GLint)x.source, (GLint)x.operand, (GLint)x.function, (GLint)x.scale}; memcpy(st + i * 4, v, 16); colour4(fx + i * 4, x.colour); }
     glUniform4iv(U[ST], 6, st); glUniform4fv(U[FIXED], 6, fx); float e[4]; colour4(e, S.buffer); glUniform4fv(U[BUFFER0], 1, e); glUniform1i(U[UPDATE], S.buffer_update);
-    const GLint a[4] = {(GLint)S.alpha.on, (GLint)S.alpha.function, (GLint)S.alpha.reference, 0}; glUniform4iv(U[ATEST], 1, a); glUniform1i(U[LIT], S.light); if (S.light) set_lights(p, S.program);
+    const GLint a[4] = {(GLint)S.alpha.on, (GLint)S.alpha.function, (GLint)S.alpha.reference, 0}; glUniform4iv(U[ATEST], 1, a); glUniform1i(U[LIT], S.light); set_noise(p); if (S.light) set_lights(p, S.program);
     for (int i = 0; i < 16; ++i) b[i] = S.bools >> i & 1; glUniform4fv(U[C_], 96, &S.c[0][0]); glUniform1iv(U[B_], 16, b); const GLint l[4] = {(GLint)(S.loops & 255), (GLint)(S.loops >> 8 & 1), 0, 0}; glUniform4iv(U[LOOPS], 1, l); if ((S.buffer_update & 7) == 5) { glUniform2fv(U[FOGT], 128, &S.fog[0][0]); glUniform4fv(U[FOGC], 1, S.fog_colour); } ++drawn; return true;
 }
 static void clear(Surface& s, GLbitfield what) { glBindFramebuffer(GL_FRAMEBUFFER_, s.fbo); glDisable(GL_SCISSOR_TEST); glColorMask(1, 1, 1, 1); glDepthMask(GL_TRUE); glStencilMask(255); glClear(what); }
@@ -352,7 +388,7 @@ void run(const u8* p, u32 bytes) {
         if (outside) { AcquireSRWLockExclusive(&g_data_lock); const auto x = g_data.find(q[2]); const bool ok = x != g_data.end() && x->second.size() == size; if (ok) memcpy(&h[2], x->second.data(), size); ReleaseSRWLockExclusive(&g_data_lock); if (!ok) { p += 16; continue; } }
         else memcpy(&h[2], q + 2, size);
         const u32* d = &h[2]; if (trace) {
-            static const char* N[] = {"", "target", "viewport", "scissor", "program", "texture", "stages", "buffer", "blend", "alpha", "depth", "cull", "constants", "light", "quads", "mesh", "fog", "stencil", "lights", "table"}; char b[400]; int n = snprintf(b, sizeof b, "  %s", N[h[0] & 31]);
+            static const char* N[] = {"", "target", "viewport", "scissor", "program", "texture", "stages", "buffer", "blend", "alpha", "depth", "cull", "constants", "light", "quads", "mesh", "fog", "stencil", "lights", "table", "noise", "noise tables"}; char b[400]; int n = snprintf(b, sizeof b, "  %s", N[h[0] & 31]);
             for (u32 i = 0; i < h[1] / 4 && i < 16; ++i) { const float f = *(const float*)&d[i]; n += (h[0] & 15) == CONSTANTS && i > 1 ? snprintf(b + n, sizeof b - n, " %g", f) : snprintf(b + n, sizeof b - n, " %x", d[i]); } platform::log("%s", b);
         }
         switch (h[0] & 0xffff) {
@@ -364,6 +400,8 @@ void run(const u8* p, u32 bytes) {
         case STAGES: if (d[0] + d[1] <= 6) memcpy(&S.stage[d[0]], d + 2, d[1] * sizeof(Stage)); break;
         case LIGHTS: memcpy(S.lights, d, sizeof S.lights); if (trace) for (u32 i = 0; i < 160; i += 8) { u32 any = 0; for (u32 k = 0; k < 8; ++k) any |= d[i + k]; if (any) platform::log("   %x: %x %x %x %x %x %x %x %x", 0x140 + i, d[i], d[i + 1], d[i + 2], d[i + 3], d[i + 4], d[i + 5], d[i + 6], d[i + 7]); } break;
         case TABLE: if (d[0] < 24) for (int i = 0; i < 256; ++i) { const u32 v = d[2 + i]; g_table[d[0]][i][0] = (v & 0xfff) / 4095.0f; g_table[d[0]][i][1] = (v >> 23 & 1 ? -1 : 1) * (float)(v >> 12 & 0x7ff) / 2047.0f; } g_table_new = true; break;
+        case NOISE: memcpy(S.noise, d, sizeof S.noise); break;
+        case NOISE_TABLES: keep_patterns(d); break;
         case STENCIL: S.stencil = d[0]; S.stencil_actions = d[1]; break;
         case FOG: colour4(S.fog_colour, d[0]); for (int i = 0; i < 128; ++i) { const u32 v = d[2 + i]; S.fog[i][0] = (v >> 13 & 0x7ff) / 2047.0f; S.fog[i][1] = (float)((s32)(v << 19) >> 19) / 2047.0f; } break;
         case BUFFER: S.buffer_update = d[0]; S.buffer = d[1]; break;
