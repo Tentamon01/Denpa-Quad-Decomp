@@ -126,7 +126,7 @@ void pc_pad() {
     // <frame>:L<x>.<y>[/<frames>] turns the camera (hundredths of a degree),
     // and <file>.done appears after the last entry
     static const char* const remote = getenv("DENPA_REMOTE"); static char sent[4096]; static u32 last = 0, pictures = 0; g_picture[0] = 0; g_test_look[0] = g_test_look[1] = 0;
-    if (remote) if (FILE* q = fopen(remote, "rb")) { sent[fread(sent, 1, sizeof sent - 1, q)] = 0; fclose(q); remove(remote); test = sent; base = total; last = 1; pictures = 0; }
+    if (remote) if (FILE* q = fopen(remote, "rb")) { sent[fread(sent, 1, sizeof sent - 1, q)] = 0; fclose(q); remove(remote); test = sent; base = total; last = 1; if (!getenv("DENPA_PLAY")) pictures = 0; }
     const u32 frame = total - base; u32 end = 0;
     if (test) for (const char* s = test; s;) {
         unsigned f = 0, b = 0, hold = 8; int x = 0, y = 0; char what = 0; const char* e = strchr(s, ','); const char* h = strchr(s, '/'); if (h && (!e || h < e)) hold = (unsigned)atoi(h + 1);

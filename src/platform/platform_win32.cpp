@@ -28,12 +28,12 @@ bool platform::init(const char* title, int width, int height) {
     RegisterClassW(&wc);
     // Windows must not enlarge the picture by itself (blurred); the window starts as large as fits well, in halves of the original size
     typedef BOOL(WINAPI * Aware)(HANDLE); if (Aware f = (Aware)GetProcAddress(GetModuleHandleW(L"user32.dll"), "SetProcessDpiAwarenessContext")) f((HANDLE)-4);
-    const bool shown = !test_run() || getenv("DENPA_WINDOW");      // (DENPA_WINDOW: a test in a window like the player's, behind the others)
+    const bool shown = !test_run() || getenv("DENPA_WINDOW") || getenv("DENPA_PLAY");      // (DENPA_WINDOW: a test in a window like the player's, behind the others)
     if (shown) { RECT a{}; SystemParametersInfoW(SPI_GETWORKAREA, 0, &a, 0); int n = 2; while ((n + 1) * height / 2 <= (a.bottom - a.top) * 9 / 10 && (n + 1) * width / 2 <= (a.right - a.left) * 9 / 10) ++n; width = width * n / 2; height = height * n / 2; }
     RECT r{0, 0, width, height}; AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, FALSE);
     wchar_t wt[128]; MultiByteToWideChar(CP_UTF8, 0, title, -1, wt, 128);
     g_hwnd = CreateWindowW(wc.lpszClassName, wt, WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT, r.right - r.left, r.bottom - r.top, nullptr, nullptr, wc.hInstance, nullptr);
-    if (!g_hwnd) return false; if (!getenv("DENPA_PORTRAITS")) ShowWindow(g_hwnd, !platform::test_run() ? SW_SHOWNORMAL : shown ? SW_SHOWNOACTIVATE : SW_SHOWMINNOACTIVE);
+    if (!g_hwnd) return false; if (!getenv("DENPA_PORTRAITS")) ShowWindow(g_hwnd, !platform::test_run() || getenv("DENPA_PLAY") ? SW_SHOWNORMAL : shown ? SW_SHOWNOACTIVATE : SW_SHOWMINNOACTIVE);
     g_dc = GetDC(g_hwnd);
     PIXELFORMATDESCRIPTOR pfd{}; pfd.nSize = sizeof pfd; pfd.nVersion = 1; pfd.dwFlags = PFD_DRAW_TO_WINDOW | PFD_SUPPORT_OPENGL | PFD_DOUBLEBUFFER;
     pfd.iPixelType = PFD_TYPE_RGBA; pfd.cColorBits = 32; pfd.cDepthBits = 24;
@@ -74,7 +74,10 @@ static void pad(platform::Input& in, u32& b) {
 }
 bool platform::pump() {
     MSG m; while (PeekMessageW(&m, nullptr, 0, 0, PM_REMOVE)) { TranslateMessage(&m); DispatchMessageW(&m); }
-    if (test_run()) return g_open;
+    if (test_run() && !getenv("DENPA_PLAY")) return g_open;              // (DENPA_PLAY: someone plays a test run by hand; it stays silent)
+    static bool f9 = false; const bool now9 = GetForegroundWindow() == g_hwnd && (GetAsyncKeyState(VK_F9) & 0x8000);    // DENPA_PLAY: F9 asks for a picture of the screen
+    if (now9 && !f9 && getenv("DENPA_PLAY")) if (const char* r = getenv("DENPA_REMOTE")) if (FILE* q = fopen(r, "wb")) { fputs("1:P", q); fclose(q); SetWindowTextW(g_hwnd, L"Screenshot taken"); }
+    f9 = now9;
     u32 b = 0; auto key = [&](int vk, u32 bit) { if (GetAsyncKeyState(vk) & 0x8000) b |= bit; };
     key('Z', 1); key('X', 2); key(VK_SHIFT, 4); key(VK_RETURN, 8); key(VK_RIGHT, 0x10); key(VK_LEFT, 0x20); key(VK_UP, 0x40); key(VK_DOWN, 0x80);
     key(VK_F1, 0x1000000); key('E', 0x100); key('Q', 0x200); key('A', 0x400); key('S', 0x800);
