@@ -74,10 +74,11 @@ int jukebox(int argc, char** argv) {
     }
     for (u32 i = 0; i < b.arc.sounds.size(); ++i) { SoundInfo s; const char* n = csar_sound_name(b.arc, i); if (csar_sound(b.arc, i, s) && s.kind == 0x2203 && (!strncmp(n, "BGM_", 4) || !strncmp(n, "ME_", 3))) { char t[160]; snprintf(t, sizeof t, "song %u %s", i, n); say("%s\n", t); } }
     if (argc > 3 && !strcmp(argv[3], "instruments")) { instruments(b.arc); return 0; }
-    options::look(); b.volume = options::music() / 100.0f; b.volume *= b.volume; const bool heard = platform::audio_start(RATE, [](void* p, s16* o, u32 n) { ((Box*)p)->fill(o, n); }, &b); say(heard ? "ready\n" : "ready silent\n");
+    options::look(); b.volume = options::music() / 100.0f;      // (not squared as in the game: at a low setting a song on its own could hardly be heard)
+     const bool heard = platform::audio_start(RATE, [](void* p, s16* o, u32 n) { ((Box*)p)->fill(o, n); }, &b); say(heard ? "ready\n" : "ready silent\n");
     std::thread([heard] {      // the volume may change; without a sound device this thread takes the sound
         const double t0 = platform::time_seconds(); u64 taken = 0; static s16 o[960];
-        for (int k = 0;; ++k) { if (!heard) while (taken < (u64)((platform::time_seconds() - t0) * RATE)) { b.fill(o, 480); taken += 480; } Sleep(10); if (k % 50) continue; options::look(); const float v = options::music() / 100.0f; b.volume = v * v; if (b.on) { char t[60]; snprintf(t, sizeof t, "at %.1f %d", b.made / (double)RATE, b.loudest); say("%s\n", t); } }
+        for (int k = 0;; ++k) { if (!heard) while (taken < (u64)((platform::time_seconds() - t0) * RATE)) { b.fill(o, 480); taken += 480; } Sleep(10); if (k % 50) continue; options::look(); b.volume = options::music() / 100.0f; if (b.on) { char t[60]; snprintf(t, sizeof t, "at %.1f %d", b.made / (double)RATE, b.loudest); say("%s\n", t); } }
     }).detach();
     static char line[1 << 20];
     while (fgets(line, sizeof line, stdin)) {
