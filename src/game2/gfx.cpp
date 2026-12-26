@@ -103,6 +103,8 @@ void pc_vblank() {
     }
     // for tests: DENPA_TRACE=<frame>[:<last frame>:<step>] lists everything drawn in that frame and the next two, or in every <step>th frame up to the last
     static u32 trace[3]; static const int traced = getenv("DENPA_TRACE") ? sscanf(getenv("DENPA_TRACE"), "%u:%u:%u", &trace[0], &trace[1], &trace[2]) : 0;
+    static const char* switch_file = getenv("DENPA_TRACE_FILE");      // (for tests: everything is listed while this file exists)
+    if (switch_file) { const bool was = render::trace; FILE* f = fopen(switch_file, "rb"); render::trace = f != nullptr; if (f) fclose(f); if (render::trace && !was) platform::log("== frame %u", frame); }
     if (traced) { const bool was = render::trace; render::trace = frame >= trace[0] && (traced < 3 ? frame < trace[0] + 3 : frame <= trace[1] && (frame - trace[0]) % (trace[2] ? trace[2] : 1) == 0); if (render::trace && !was) platform::log("== frame %u", frame); }
     if (frame % 300 == 0) { platform::log("frame %u: %u copies, %u lists, %u fills, %u transfers, %u draws; %.1f ms drawing, %.1f ms showing, longest %.1f; %u never seen, %u shown twice", frame, g_count[0], g_count[1], g_count[2], g_count[3], render::drawn, g_time[0] / 0.3, g_time[1] / 0.3, g_longest * 1000, g_unseen, g_held); g_unseen = g_held = 0; g_time[0] = g_time[1] = g_longest = 0; }
     void pc_pad(); pc_pad(); void pc_look(); pc_look();

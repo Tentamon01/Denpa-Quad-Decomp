@@ -411,6 +411,7 @@ static void draw_mesh(const Mesh& m) {
         v.swap(w); idx.swap(q);
     }
     if (S.target.width) if (Order* o = remember(S.target.colour)) { o->s = S; o->indices = m.indices; o->place = m.a[0].address; o->strip = m.strip; o->v = v; o->idx = idx; }
+    if (trace && S.program == COLOUR && !idx.empty()) for (u32 i = 0; i < 4 && (size_t)i * 36 + 36 <= v.size(); ++i) platform::log("   corner %g %g | %g %g %g %g | %g %g %g %g", v[i * 36], v[i * 36 + 1], v[i * 36 + 4], v[i * 36 + 5], v[i * 36 + 6], v[i * 36 + 7], v[i * 36 + 8], v[i * 36 + 9], v[i * 36 + 10], v[i * 36 + 11]);
     submit_mesh(v, idx, m.strip);
 }
 static void submit_mesh(const std::vector<float>& v, const std::vector<u32>& idx, u32 strip) {
@@ -462,6 +463,7 @@ void run(const u8* p, u32 bytes) {
 void clear_colour(u32 at, u32 c) { if (!g_ready) return; if (only_background) c = only_background; if (Order* o = remember(at)) { o->clear = 1; for (int i = 0; i < 4; ++i) o->value[i] = (c >> (24 - i * 8) & 255) / 255.0f; } glClearColor((c >> 24) / 255.0f, (c >> 16 & 255) / 255.0f, (c >> 8 & 255) / 255.0f, (c & 255) / 255.0f); for (Surface& s : g_surface) if (s.colour == at) clear(s, GL_COLOR_BUFFER_BIT); }
 void clear_depth(u32 at, float v, u32 mask) { if (!g_ready) return; for (const Surface& s : g_surface) if (s.depth == at) { if (Order* o = remember(s.colour)) { o->clear = 2; o->value[4] = v; o->quads = mask; } break; } glClearDepth(v); glClearStencil((GLint)mask); for (Surface& s : g_surface) if (s.depth == at) clear(s, GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT); }
 static u32 lit_pixels(u32 w, u32 h) {      // for the trace: how much of the picture bound for reading is not black
+    static const bool light = getenv("DENPA_TRACE_LIGHT") != nullptr; if (light) return 0;      // (reading the picture back would change the timing)
     static u32 px[400 * 400]; glReadPixels(0, 0, w, h, GL_RGBA, GL_UNSIGNED_BYTE, px); u32 n = 0; for (u32 i = 0; i < w * h; ++i) n += (px[i] & 0xffffff) != 0;
     static u32 last[400 * 400]; u32 c = 0; for (u32 i = 0; i < w * h; ++i) c += px[i] != last[i]; memcpy(last, px, w * h * 4); platform::log("   changed %u", c); return n;
 }
