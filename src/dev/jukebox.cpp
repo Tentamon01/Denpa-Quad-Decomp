@@ -87,7 +87,7 @@ int jukebox(int argc, char** argv) {
     { std::lock_guard<std::mutex> l(b.lock); b.stop(); } done(); TerminateProcess(GetCurrentProcess(), 0); return 0;
 }
 bool command(int argc, char** argv, int* r) {
-    if (argc > 2 && !strcmp(argv[1], "--jukebox")) { *r = jukebox(argc, argv); return true; }
+    if (argc > 2 && !strcmp(argv[1], "--jukebox")) { platform::audio_patient = true; *r = jukebox(argc, argv); return true; }
     if (argc > 3 && !strcmp(argv[1], "--ogg")) { int n = 0; wchar_t** w = CommandLineToArgvW(GetCommandLineW(), &n); *r = n > 3 && ogg::from_wav(w[2], w[3], true) ? 0 : 1; return true; }
     return false;
 }

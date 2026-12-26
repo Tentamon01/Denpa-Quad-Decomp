@@ -8,16 +8,17 @@
 #include <vector>
 #pragma comment(lib, "winmm.lib")
 namespace platform {
+bool audio_patient = false;
 static HWAVEOUT g_out; static std::thread g_thread; static std::atomic<bool> g_run{false};
 static const int kMost = 8;
-static int g_buffers = 4; static const int kFrames = 512; static HANDLE g_done;      // the jukebox and the music maker take more buffers: nothing there has to answer at once
+static int g_buffers = 4; static const int kFrames = 512; static HANDLE g_done;      // (audio_patient: more buffers, where nothing has to answer at once)
 static std::vector<s16> g_buf[kMost]; static WAVEHDR g_hdr[kMost];
 bool audio_start(u32 rate, void (*fill)(void*, s16*, u32), void* user) {
     if (strstr(GetCommandLineA(), "--portraits") || test_run()) return false;      // the hidden copy that draws faces and the tests stay silent, whatever else goes wrong
     log("sound: the device is opened");
     WAVEFORMATEX fmt = {}; fmt.wFormatTag = WAVE_FORMAT_PCM; fmt.nChannels = 2; fmt.nSamplesPerSec = rate; fmt.wBitsPerSample = 16;
     fmt.nBlockAlign = 4; fmt.nAvgBytesPerSec = rate * 4;
-    if (strstr(GetCommandLineA(), "--jukebox")) g_buffers = kMost;
+    if (audio_patient) g_buffers = kMost;
     g_done = CreateEventW(nullptr, FALSE, FALSE, nullptr);      // set by Windows whenever a buffer has been played
     if (waveOutOpen(&g_out, WAVE_MAPPER, &fmt, (DWORD_PTR)g_done, 0, CALLBACK_EVENT) != MMSYSERR_NOERROR) return false;
     // A process without a window of its own is slowed down by Windows (longer naps, a slower processor): the sound must not be.
